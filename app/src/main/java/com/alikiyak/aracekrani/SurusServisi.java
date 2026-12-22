@@ -45,6 +45,7 @@ public class SurusServisi extends Service implements LocationListener {
     private long sonKayit;
     private WindowManager wm;
     private Balon balon;
+    private TelefonEs es;
 
     static boolean izin(Context c) {
         return c.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
@@ -72,6 +73,8 @@ public class SurusServisi extends Service implements LocationListener {
         km = Depo.km(this);
         lm = (LocationManager) getSystemService(LOCATION_SERVICE);
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        es = new TelefonEs(this, el);
+        es.start();
     }
 
     @Override public int onStartCommand(Intent i, int f, int id) {
@@ -214,6 +217,7 @@ public class SurusServisi extends Service implements LocationListener {
     }
 
     @Override public void onDestroy() {
+        es.kapat();
         el.removeCallbacksAndMessages(null);
         if (dinliyor) lm.removeUpdates(this);
         if (balon != null) try { wm.removeView(balon); } catch (RuntimeException ignored) { }

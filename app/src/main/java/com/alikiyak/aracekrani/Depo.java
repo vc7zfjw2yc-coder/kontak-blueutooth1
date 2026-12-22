@@ -18,7 +18,10 @@ final class Depo {
         k.toplam = say(p, "toplam", 0);
         k.oran = say(p, "oran", 1);
         k.sonAyar = say(p, "sonAyar", -1);
+        k.telEl = say(p, "telEl", -1);
+        k.elleGirildi = p.getBoolean("elleGirildi", false);
         k.hamBeri = say(p, "hamBeri", 0);
+        k.hamToplam = say(p, "hamToplam", 0);
         k.lat = say(p, "lat", 0);
         k.lon = say(p, "lon", 0);
         k.konumVar = p.contains("lat");
@@ -39,9 +42,11 @@ final class Depo {
         SharedPreferences.Editor e = kayit(c).edit()
                 .putString("toplam", "" + km.toplam).putString("oran", "" + km.oran)
                 .putString("sonAyar", "" + km.sonAyar).putString("hamBeri", "" + km.hamBeri)
+                .putString("hamToplam", "" + km.hamToplam)
                 .putString("simdi", km.simdi == null ? "" : KmHesap.yolYaz(km.simdi))
                 .putString("gunler", km.gunYaz())
-                .putString("yakit", km.yakitYaz());
+                .putString("yakit", km.yakitYaz())
+                .putString("telEl", "" + km.telEl).putBoolean("elleGirildi", km.elleGirildi);
         if (km.konumVar) e.putString("lat", "" + km.lat).putString("lon", "" + km.lon);
         e.apply();
         if (km.gecmisDegisti) {

@@ -136,6 +136,7 @@ public class MainActivity extends Activity {
         cz.bugun = Bicim.km1(k.bugun(n));
         cz.ay = Bicim.km1(k.ay(n));
         cz.toplam = Bicim.km0(k.toplam);
+        cz.ham = "GPS " + Bicim.km1(k.hamToplam) + " km · " + oranYazi(k);
         KmHesap.Yolculuk y = k.simdi;
         cz.yol = Bicim.km1(y == null ? 0 : y.metre);
         cz.sure = y == null ? "0 dk" : Bicim.sure(y.son - y.bas);
@@ -167,11 +168,12 @@ public class MainActivity extends Activity {
         l.add("+  LPG aldım");
         l.add("+  Benzin aldım");
         for (KmHesap.Yakit y : k.yakitlar)
-            l.add(YAKIT_AD[y.tur == 0 ? 0 : 1] + ", " + gunAyYil.format(new Date(y.saat)) + "\n" + Bicim.km0(y.metre) + " km'de");
+            l.add(YAKIT_AD[y.tur == 0 ? 0 : 1] + ", " + gunAyYil.format(new Date(y.saat)) + "\n" + Bicim.km0(y.metre) + " km'de" + (y.tel ? " (iPhone'dan)" : ""));
         new AlertDialog.Builder(this).setTitle("Yakıt")
                 .setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, l), (d, w) -> {
                     if (w < 2) { yakitGir(w, System.currentTimeMillis(), ""); return; }
                     final KmHesap.Yakit y = k.yakitlar.get(w - 2);
+                    if (y.tel) { mesaj("Bu kayıt iPhone'dan geldi, oradan değiştir."); return; }
                     new AlertDialog.Builder(this).setMessage("Bu yakıt kaydı silinsin mi?\n\n" + l.get(w))
                             .setPositiveButton("Sil", (d2, w2) -> { k.yakitlar.remove(y); Depo.kaydet(this); doldur(); ekran.invalidate(); })
                             .setNegativeButton("Vazgeç", null).show();
@@ -364,12 +366,15 @@ public class MainActivity extends Activity {
         f.setTimeZone(TimeZone.getTimeZone("Europe/Istanbul"));
         s.setTimeZone(TimeZone.getTimeZone("Europe/Istanbul"));
         List<String> l = new ArrayList<>();
+        l.add("Bu yolculuk: " + Bicim.km1(k.simdi == null ? 0 : k.simdi.metre) + " km\nGPS ile toplam (ham): " + Bicim.km1(k.hamToplam)
+                + " km\nTahmini km (gösterge): " + Bicim.km0(k.toplam) + " km\nDüzeltme oranı " + oranYazi(k)
+                + (ayar.contains("telefon") ? " (iPhone'dan)" : ""));
         for (KmHesap.Yolculuk y : k.gecmis)
             l.add(f.format(new Date(y.bas)) + "–" + s.format(new Date(y.son)) + "\n" + Bicim.km1(y.metre) + " km, "
                     + Bicim.sure(y.son - y.bas) + ", ortalama " + Math.round(y.ortalama()) + ", en yüksek " + Math.round(y.enYuksek) + " km/sa");
-        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("Yolculuklar").setPositiveButton("Kapat", null);
-        if (l.isEmpty()) b.setMessage("Henüz biten yolculuk yok. Araç 10 dakika durunca yolculuk buraya kaydedilir.");
-        else b.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, l), null);
+        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("Yolculuk takibi").setPositiveButton("Kapat", null);
+        if (k.gecmis.isEmpty()) l.add("Henüz biten yolculuk yok. Araç 10 dakika durunca yolculuk buraya kaydedilir.");
+        b.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, l), null);
         if (k.simdi != null) b.setNeutralButton("Bu yolculuğu bitir", (d, w) -> { k.bitir(); Depo.kaydet(this); doldur(); ekran.invalidate(); });
         b.show();
     }
@@ -386,6 +391,8 @@ public class MainActivity extends Activity {
                 "Hız uyarısı: " + (sn > 0 ? sn + " km/sa" : "kapalı"),
                 "Araç açılınca kendiliğinden başla: " + (!acilis ? "kapalı" : ust ? "açık" : "izin bekliyor"),
                 "Ana ekran olarak ayarla",
+                "iPhone eşleşmesi: " + esYazi(),
+                "Düzeltme oranı: " + oranYazi(k),
                 "İzinler (konum)",
                 "Cihaz bilgisi (gerçek Android ve RAM)"};
         new AlertDialog.Builder(this).setTitle("Ayarlar  ·  Design: Ali Kıyak").setItems(m, (d, w) -> {
@@ -396,7 +403,9 @@ public class MainActivity extends Activity {
                 case 3: sinirSec(); break;
                 case 4: anahtar("acilis", acilis); break;
                 case 5: ac(new Intent(Settings.ACTION_HOME_SETTINGS)); break;
-                case 6:
+                case 6: esPencere(); break;
+                case 7: oranGir(); break;
+                case 8:
                     if (SurusServisi.izin(this)) {
                         LocationManager lm = (LocationManager) getSystemService(LOCATION_SERVICE);
                         if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) mesaj("Konum izni ve GPS açık.");
@@ -406,6 +415,42 @@ public class MainActivity extends Activity {
                 default: cihaz();
             }
         }).setPositiveButton("Kapat", null).show();
+    }
+
+    private static String oranYazi(KmHesap k) { return String.format(TR, "×%.3f", k.oran); }
+
+    private void oranGir() {
+        final KmHesap k = Depo.km(this);
+        if (ayar.contains("telefon")) { mesaj("Düzeltme oranı iPhone'dan geliyor, oradan değişir."); return; }
+        final EditText e = new EditText(this);
+        e.setInputType(InputType.TYPE_CLASS_TEXT);
+        e.setText(String.format(TR, "%.3f", k.oran));
+        new AlertDialog.Builder(this).setTitle("Düzeltme oranı").setView(e)
+                .setMessage("GPS km'si bu sayıyla çarpılır. 1 yazarsan düzeltme yapılmaz.")
+                .setPositiveButton("Kaydet", (d, w) -> {
+                    double v = 0;
+                    try { v = Double.parseDouble(e.getText().toString().trim().replace(',', '.')); } catch (NumberFormatException ignored) { }
+                    if (v < 0.86 || v > 1.19) { mesaj("Kaydedilmedi. Oran 0,86 ile 1,19 arasında olmalı."); return; }
+                    k.oran = v;
+                    Depo.kaydet(this);
+                    doldur(); ekran.invalidate();
+                }).setNegativeButton("Vazgeç", null).show();
+    }
+
+    private String esYazi() {
+        long t = ayar.getLong("esZaman", 0);
+        return t == 0 ? "henüz yok" : trBicim("dd.MM HH:mm").format(new Date(t));
+    }
+
+    private void esPencere() {
+        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("iPhone eşleşmesi")
+                .setMessage("Son eşleşme: " + esYazi() + "\n\nİki cihaz aynı Wi-Fi'de olmalı. iPhone'da Araçlarım'ı, Fatura Takip içindeki Araç bölümünü açınca km ve yakıt kayıtları buraya gelir. Yeni telefon kullanacaksan önce eşleşmeyi sıfırla.")
+                .setPositiveButton("Kapat", null);
+        if (ayar.contains("telefon")) b.setNeutralButton("Eşleşmeyi sıfırla", (d, w) -> {
+            ayar.edit().remove("telefon").remove("esZaman").apply();
+            mesaj("Sıfırlandı. İlk bağlanan telefonla yeniden eşleşir.");
+        });
+        b.show();
     }
 
     private void anahtar(String a, boolean simdi) {

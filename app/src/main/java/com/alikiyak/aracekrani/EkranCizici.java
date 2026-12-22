@@ -14,7 +14,7 @@ class EkranCizici {
     // gösterilecek değerler
     float hiz; int sinir = 120; boolean gps;
     String saat = "", tarih = "", bugun = "", ay = "", toplam = "";
-    String yol = "", sure = "", ort = "", enYuksek = "", haritaAlt = "";
+    String yol = "", sure = "", ort = "", enYuksek = "", haritaAlt = "", ham = "";
     final String[] ad = new String[4];
     final Bitmap[] simge = new Bitmap[4];
     /** Son yakıttan beri: LPG, benzin */
@@ -147,8 +147,9 @@ class EkranCizici {
         // yolculuk
         RectF y = yolKart;
         kart(c, y, basili == YOLCULUK ? KART2 : KART);
-        yazi(c, "Bu yolculuk", y.left + 24 * u, y.centerY() - 26 * u, 19, SOLUK, false, S, 0);
-        yazi(c, yol + " km", y.left + 24 * u, y.centerY() + 28 * u, 44, YAZI, true, S, y.width() * .42f);
+        yazi(c, "Bu yolculuk", y.left + 24 * u, y.centerY() - 32 * u, 19, SOLUK, false, S, 0);
+        yazi(c, yol + " km", y.left + 24 * u, y.centerY() + 15 * u, 44, YAZI, true, S, y.width() * .42f);
+        yazi(c, ham, y.left + 24 * u, y.centerY() + 42 * u, 17, SOLUK, false, S, y.width() * .44f);
         float ex = y.left + y.width() * .52f, dx = y.right - 24 * u;
         String[] e1 = {"Süre", "Ortalama", "En yüksek"}, e2 = {sure, ort, enYuksek};
         for (int i = 0; i < 3; i++) {

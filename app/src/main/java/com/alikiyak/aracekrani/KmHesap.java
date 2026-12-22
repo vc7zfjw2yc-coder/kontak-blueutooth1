@@ -20,13 +20,14 @@ public class KmHesap {
         public double ortalama() { return hareketMs < 1000 ? 0 : metre / (hareketMs / 1000.0) * 3.6; }
     }
 
-    public static class Yakit { public int tur; public long saat; public double metre; }
+    public static class Yakit { public int tur; public long saat; public double metre; public boolean tel; }
     public static final int LPG = 0, BENZIN = 1;
     public final List<Yakit> yakitlar = new ArrayList<>();   // en yeni başta
 
     public double toplam;            // araç göstergesi (metre)
     public double oran = 1;          // gösterge / GPS düzeltmesi
     public double sonAyar = -1;      // en son elle girilen gösterge (metre)
+    public double hamToplam;         // GPS'in saydığı bütün yol, düzeltmesiz (metre)
     public double hamBeri;           // o zamandan beri ham GPS metresi
     public Yolculuk simdi;           // süren yolculuk, yoksa null
     public final List<Yolculuk> gecmis = new ArrayList<>();
@@ -78,6 +79,7 @@ public class KmHesap {
         double m = ham * oran;
         if (simdi == null) { simdi = new Yolculuk(); simdi.bas = saat - ms; }
         hamBeri += ham;
+        hamToplam += ham;
         toplam += m;
         simdi.metre += m; simdi.hareketMs += ms; simdi.son = saat;
         if (v * 3.6 > simdi.enYuksek) simdi.enYuksek = v * 3.6;
@@ -109,6 +111,37 @@ public class KmHesap {
         return t;
     }
 
+    // ---- iPhone (Araçlarım) ile eşleşme ----
+    public double telEl = -1;        // telefonda elle girilmiş son gösterge km'si
+    public boolean elleGirildi;      // araçta elle girildi, telefona henüz gitmedi
+
+    /**
+     * Telefonun km'si gelince göstergeyi eşitler; telefona yazılacak km toplam'dadır.
+     * Yol giderken aracın sayımı esastır. Telefon öndeyse (araç ekranı kapalıyken gidilen yol),
+     * telefonda km elle değiştiyse ya da araçta km hiç yoksa telefonunki alınır.
+     */
+    public void telefonEsle(double telKm, double telOran, double el, double telHam) {
+        if (telOran > 0.85 && telOran < 1.2) oran = telOran;
+        if (telKm > 0) {
+            double fark = telKm - toplam / 1000;
+            boolean telElle = telEl >= 0 && Math.abs(el - telEl) > 0.01;
+            boolean aracElle = elleGirildi && !telElle && Math.abs(fark) <= 1000;
+            if (!aracElle && (toplam < 1e6 || telElle || fark > 0.5 || fark < -1000)) {
+                toplam = telKm * 1000;
+                sonAyar = -1; hamBeri = 0;
+            }
+        }
+        if (telHam > 0 && telKm > 0) hamToplam = Math.max(0, telHam * 1000 + (toplam - telKm * 1000) / oran);
+        telEl = el;
+        elleGirildi = false;
+    }
+
+    /** Telefondan gelen yakıtlar eskilerinin yerine geçer, araçta girilenler kalır. */
+    public void telefonYakit(List<Yakit> gelen) {
+        for (int i = yakitlar.size() - 1; i >= 0; i--) if (yakitlar.get(i).tel) yakitlar.remove(i);
+        for (Yakit y : gelen) yakitEkle(y.tur, y.saat, y.metre / 1000).tel = true;
+    }
+
     /** Göstergeyi ayarlar. Yeterli yol varsa önerilen yeni oranı, yoksa 0 döndürür. */
     public double gostergeGir(double km) {
         double m = km * 1000, oneri = 0;
@@ -116,18 +149,19 @@ public class KmHesap {
             double r = (m - sonAyar) / hamBeri;
             if (r > 0.9 && r < 1.1) oneri = r;
         }
-        toplam = m; sonAyar = m; hamBeri = 0;
+        toplam = m; sonAyar = m; hamBeri = 0; elleGirildi = true;
         return oneri;
     }
 
     // ---- yakıt ----
-    public void yakitEkle(int tur, long saat, double km) {
+    public Yakit yakitEkle(int tur, long saat, double km) {
         Yakit y = new Yakit();
         y.tur = tur; y.saat = saat; y.metre = km * 1000;
         int i = 0;
         while (i < yakitlar.size() && yakitlar.get(i).metre > y.metre) i++;
         yakitlar.add(i, y);
         while (yakitlar.size() > 300) yakitlar.remove(yakitlar.size() - 1);
+        return y;
     }
     public Yakit sonYakit(int tur) {
         for (Yakit y : yakitlar) if (y.tur == tur) return y;
@@ -140,13 +174,13 @@ public class KmHesap {
     }
     public String yakitYaz() {
         StringBuilder b = new StringBuilder();
-        for (Yakit y : yakitlar) b.append(y.tur).append(';').append(y.saat).append(';').append(y.metre / 1000).append('\n');
+        for (Yakit y : yakitlar) b.append(y.tur).append(';').append(y.saat).append(';').append(y.metre / 1000).append(y.tel ? ";t" : "").append('\n');
         return b.toString();
     }
     public void yakitOku(String s) {
         for (String l : s.split("\n")) {
             String[] p = l.split(";");
-            if (p.length == 3) try { yakitEkle(Integer.parseInt(p[0]), Long.parseLong(p[1]), Double.parseDouble(p[2])); } catch (RuntimeException ignored) { }
+            if (p.length >= 3) try { yakitEkle(Integer.parseInt(p[0]), Long.parseLong(p[1]), Double.parseDouble(p[2])).tel = p.length > 3; } catch (RuntimeException ignored) { }
         }
     }
 
