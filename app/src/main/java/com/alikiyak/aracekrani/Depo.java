@@ -1,0 +1,52 @@
+package com.alikiyak.aracekrani;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+/** Kayıtlar ve ayarlar. */
+final class Depo {
+    private static KmHesap km;
+    private Depo() { }
+
+    static SharedPreferences ayar(Context c) { return c.getSharedPreferences("ayar", Context.MODE_PRIVATE); }
+    private static SharedPreferences kayit(Context c) { return c.getSharedPreferences("km", Context.MODE_PRIVATE); }
+
+    static KmHesap km(Context c) {
+        if (km != null) return km;
+        SharedPreferences p = kayit(c);
+        KmHesap k = new KmHesap();
+        k.toplam = say(p, "toplam", 0);
+        k.oran = say(p, "oran", 1);
+        k.sonAyar = say(p, "sonAyar", -1);
+        k.hamBeri = say(p, "hamBeri", 0);
+        k.lat = say(p, "lat", 0);
+        k.lon = say(p, "lon", 0);
+        k.konumVar = p.contains("lat");
+        k.simdi = KmHesap.yolOku(p.getString("simdi", ""));
+        k.gunOku(p.getString("gunler", ""));
+        k.yakitOku(p.getString("yakit", ""));
+        k.gecmisOku(c.getSharedPreferences("gecmis", Context.MODE_PRIVATE).getString("liste", ""));
+        km = k;
+        return k;
+    }
+
+    private static double say(SharedPreferences p, String a, double v) {
+        try { return Double.parseDouble(p.getString(a, String.valueOf(v))); } catch (RuntimeException e) { return v; }
+    }
+
+    static void kaydet(Context c) {
+        if (km == null) return;
+        SharedPreferences.Editor e = kayit(c).edit()
+                .putString("toplam", "" + km.toplam).putString("oran", "" + km.oran)
+                .putString("sonAyar", "" + km.sonAyar).putString("hamBeri", "" + km.hamBeri)
+                .putString("simdi", km.simdi == null ? "" : KmHesap.yolYaz(km.simdi))
+                .putString("gunler", km.gunYaz())
+                .putString("yakit", km.yakitYaz());
+        if (km.konumVar) e.putString("lat", "" + km.lat).putString("lon", "" + km.lon);
+        e.apply();
+        if (km.gecmisDegisti) {
+            km.gecmisDegisti = false;
+            c.getSharedPreferences("gecmis", Context.MODE_PRIVATE).edit().putString("liste", km.gecmisYaz()).apply();
+        }
+    }
+}

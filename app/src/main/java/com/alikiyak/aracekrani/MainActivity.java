@@ -1,0 +1,504 @@
+package com.alikiyak.aracekrani;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.AlertDialog;
+import android.app.DatePickerDialog;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
+import android.location.LocationManager;
+import android.media.AudioManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.StatFs;
+import android.os.Environment;
+import android.provider.Settings;
+import android.text.InputType;
+import android.view.HapticFeedbackConstants;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.ArrayAdapter;
+import android.widget.EditText;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.TimeZone;
+
+public class MainActivity extends Activity {
+    private static final Locale TR = new Locale("tr", "TR");
+    /** Araç ekranlarında iPhone'u yansıtan uygulamaların bilinen adları */
+    private static final String[] CARPLAY = {"zlink", "tlink", "carplay", "car play", "speedplay", "autokit", "auto kit",
+            "phonemirror", "carlink", "carbit", "easyconn", "car auto", "phonelink", "phone link"};
+    private static final String[][] KUTULAR = {
+            {"müzik", "music", "spotify"}, {"radyo", "radio"}, {"bluetooth", "telefon", "phone"}, {"kamera", "camera", "dvr"}};
+
+    private final Handler el = new Handler(Looper.getMainLooper());
+    private final EkranCizici cz = new EkranCizici();
+    private Ekran ekran;
+    private SharedPreferences ayar;
+    private float hedef;
+    private final SimpleDateFormat saatB = new SimpleDateFormat("HH:mm", TR), tarihB = new SimpleDateFormat("d MMM EEE", TR);
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        ayar = Depo.ayar(this);
+        ekran = new Ekran(this);
+        setContentView(ekran);
+        if (!ayar.getBoolean("ilk", false)) otomatikSec();
+        kutulariYukle();
+        if (!SurusServisi.izin(this)) izinIste();
+    }
+
+    private void izinIste() {
+        List<String> l = new ArrayList<>();
+        l.add(Manifest.permission.ACCESS_FINE_LOCATION);
+        l.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+        if (Build.VERSION.SDK_INT >= 33) l.add("android.permission.POST_NOTIFICATIONS");
+        requestPermissions(l.toArray(new String[0]), 1);
+    }
+
+    @Override public void onRequestPermissionsResult(int k, String[] a, int[] s) {
+        super.onRequestPermissionsResult(k, a, s);
+        if (SurusServisi.izin(this)) { SurusServisi.baslat(this); ustteIzin(); }
+        else mesaj("Km sayabilmem için konum izni gerekli. Ayarlar'dan tekrar isteyebilirsin.");
+    }
+
+    /** CarPlay üstündeki küçük gösterge ve otomatik açılış için */
+    private void ustteIzin() {
+        if (Settings.canDrawOverlays(this) || ayar.getBoolean("ustteSoruldu", false)) return;
+        ayar.edit().putBoolean("ustteSoruldu", true).apply();
+        new AlertDialog.Builder(this).setTitle("Bir izin daha")
+                .setMessage("CarPlay açıkken hızını köşede gösterebilmem ve araç açılınca kendiliğinden başlayabilmem için \"diğer uygulamaların üzerinde göster\" iznini aç.")
+                .setPositiveButton("İzni aç", (d, w) -> ustteAc()).setNegativeButton("Şimdi değil", null).show();
+    }
+    private void ustteAc() { ac(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
+
+    @Override protected void onResume() {
+        super.onResume();
+        tamEkran();
+        SurusServisi.baslat(this);
+        SurusServisi.onde(true);
+        SurusServisi.videoAcik = false;
+        el.removeCallbacks(tik);
+        el.post(tik);
+    }
+    @Override protected void onPause() {
+        super.onPause();
+        el.removeCallbacks(tik);
+        SurusServisi.onde(false);
+        Depo.kaydet(this);
+    }
+    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) tamEkran(); }
+    @Override public void onBackPressed() { moveTaskToBack(true); }
+
+    @SuppressWarnings("deprecation")
+    private void tamEkran() {
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+    }
+
+    private final Runnable tik = new Runnable() {
+        @Override public void run() { doldur(); ekran.invalidate(); el.postDelayed(this, 500); }
+    };
+
+    private void doldur() {
+        KmHesap k = Depo.km(this);
+        long n = System.currentTimeMillis();
+        Date d = new Date(n);
+        cz.saat = saatB.format(d);
+        cz.tarih = tarihB.format(d);
+        cz.gps = SurusServisi.gpsVar();
+        hedef = (float) SurusServisi.hizKmh(this);
+        cz.sinir = ayar.getInt("sinir", 120);
+        cz.bugun = Bicim.km1(k.bugun(n));
+        cz.ay = Bicim.km1(k.ay(n));
+        cz.toplam = Bicim.km0(k.toplam);
+        KmHesap.Yolculuk y = k.simdi;
+        cz.yol = Bicim.km1(y == null ? 0 : y.metre);
+        cz.sure = y == null ? "0 dk" : Bicim.sure(y.son - y.bas);
+        cz.ort = Math.round(y == null ? 0 : y.ortalama()) + " km/sa";
+        cz.enYuksek = Math.round(y == null ? 0 : y.enYuksek) + " km/sa";
+        for (int i = 0; i < 2; i++) {
+            KmHesap.Yakit f = k.sonYakit(i);
+            cz.yakitKm[i] = f == null ? null : Bicim.km0(Math.max(0, k.toplam - f.metre));
+            cz.yakitAlt[i] = f == null ? "" : gunAy.format(new Date(f.saat)) + " · " + Bicim.km0(f.metre) + " km · " + gunYaz(KmHesap.gunFarki(f.saat, n));
+        }
+        String h = ayar.getString("harita", "");
+        cz.haritaAlt = h.isEmpty() ? "seçmek için dokun" : "telefondan açılır";
+    }
+
+    private final SimpleDateFormat gunAy = trBicim("dd.MM"), gunAyYil = trBicim("dd.MM.yyyy");
+    private static SimpleDateFormat trBicim(String s) {
+        SimpleDateFormat f = new SimpleDateFormat(s, TR);
+        f.setTimeZone(TimeZone.getTimeZone("Europe/Istanbul"));
+        return f;
+    }
+    private static String gunYaz(long g) { return g == 0 ? "bugün" : g + " gün"; }
+
+    // ---- yakıt ----
+    private static final String[] YAKIT_AD = {"LPG", "Benzin"};
+
+    private void yakit() {
+        final KmHesap k = Depo.km(this);
+        final List<String> l = new ArrayList<>();
+        l.add("+  LPG aldım");
+        l.add("+  Benzin aldım");
+        for (KmHesap.Yakit y : k.yakitlar)
+            l.add(YAKIT_AD[y.tur == 0 ? 0 : 1] + ", " + gunAyYil.format(new Date(y.saat)) + "\n" + Bicim.km0(y.metre) + " km'de");
+        new AlertDialog.Builder(this).setTitle("Yakıt")
+                .setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, l), (d, w) -> {
+                    if (w < 2) { yakitGir(w, System.currentTimeMillis(), ""); return; }
+                    final KmHesap.Yakit y = k.yakitlar.get(w - 2);
+                    new AlertDialog.Builder(this).setMessage("Bu yakıt kaydı silinsin mi?\n\n" + l.get(w))
+                            .setPositiveButton("Sil", (d2, w2) -> { k.yakitlar.remove(y); Depo.kaydet(this); doldur(); ekran.invalidate(); })
+                            .setNegativeButton("Vazgeç", null).show();
+                }).setNegativeButton("Kapat", null).show();
+    }
+
+    private void yakitGir(final int tur, final long saat, String yazilan) {
+        final KmHesap k = Depo.km(this);
+        if (k.toplam < 1000) { mesaj("Önce aracın göstergesindeki km'yi gir."); kmGir(); return; }
+        final EditText e = new EditText(this);
+        e.setInputType(InputType.TYPE_CLASS_NUMBER);
+        e.setText(yazilan.isEmpty() ? String.valueOf((long) (k.toplam / 1000)) : yazilan);
+        e.setSelectAllOnFocus(true);
+        new AlertDialog.Builder(this).setTitle(YAKIT_AD[tur] + " aldım, " + gunAyYil.format(new Date(saat))).setView(e)
+                .setMessage("Yakıt aldığında göstergede yazan km:")
+                .setPositiveButton("Kaydet", (d, w) -> {
+                    String t = e.getText().toString().trim();
+                    if (t.isEmpty() || t.length() > 7 || Integer.parseInt(t) > k.toplam / 1000 + 1) {
+                        mesaj("Kaydedilmedi. Yakıt km'si şimdiki göstergeden büyük olamaz.");
+                        return;
+                    }
+                    k.yakitEkle(tur, saat, Integer.parseInt(t));
+                    Depo.kaydet(this);
+                    doldur(); ekran.invalidate();
+                })
+                .setNeutralButton("Tarihi değiştir", (d, w) -> {
+                    final Calendar c = Calendar.getInstance(TimeZone.getTimeZone("Europe/Istanbul"));
+                    c.setTimeInMillis(saat);
+                    new DatePickerDialog(this, (v, yil, ay, gun) -> {
+                        c.set(yil, ay, gun);
+                        yakitGir(tur, Math.min(c.getTimeInMillis(), System.currentTimeMillis()), e.getText().toString().trim());
+                    }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show();
+                })
+                .setNegativeButton("Vazgeç", null).show();
+    }
+
+    // ---- uygulamalar ----
+    private static class Uyg { String ad, kim; ResolveInfo r; @Override public String toString() { return ad; } }
+
+    private List<Uyg> uygulamalar() {
+        PackageManager pm = getPackageManager();
+        List<Uyg> l = new ArrayList<>();
+        for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
+            if (r.activityInfo.packageName.equals(getPackageName())) continue;
+            Uyg u = new Uyg();
+            u.r = r;
+            u.ad = String.valueOf(r.loadLabel(pm));
+            u.kim = new ComponentName(r.activityInfo.packageName, r.activityInfo.name).flattenToString();
+            l.add(u);
+        }
+        Collections.sort(l, (a, b) -> a.ad.compareToIgnoreCase(b.ad));
+        return l;
+    }
+
+    private static Uyg ara(List<Uyg> l, String[] adlar, boolean paket) {
+        for (String s : adlar) for (Uyg u : l)
+            if (u.ad.toLowerCase(TR).contains(s) || u.ad.toLowerCase(Locale.US).contains(s)
+                    || (paket && u.r.activityInfo.packageName.toLowerCase(Locale.US).contains(s))) return u;
+        return null;
+    }
+
+    private void otomatikSec() {
+        List<Uyg> l = uygulamalar();
+        SharedPreferences.Editor e = ayar.edit().putBoolean("ilk", true);
+        Uyg h = ara(l, CARPLAY, true);
+        if (h != null) { e.putString("harita", h.kim); l.remove(h); }
+        for (int i = 0; i < 4; i++) {
+            Uyg u = ara(l, KUTULAR[i], false);
+            if (u != null) { e.putString("kutu" + i, u.kim); l.remove(u); }
+        }
+        e.apply();
+    }
+
+    private void kutulariYukle() {
+        PackageManager pm = getPackageManager();
+        for (int i = 0; i < 4; i++) {
+            cz.ad[i] = null; cz.simge[i] = null;
+            ComponentName c = ComponentName.unflattenFromString(ayar.getString("kutu" + i, ""));
+            if (c == null) continue;
+            try {
+                cz.ad[i] = String.valueOf(pm.getActivityInfo(c, 0).loadLabel(pm));
+                Drawable d = pm.getActivityIcon(c);
+                Bitmap b = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
+                d.setBounds(0, 0, 128, 128);
+                d.draw(new Canvas(b));
+                cz.simge[i] = b;
+            } catch (PackageManager.NameNotFoundException ignored) { }
+        }
+    }
+
+    private void uygSec(String baslik, String anahtar) {
+        final List<Uyg> l = uygulamalar();
+        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle(baslik)
+                .setAdapter(new UygListe(l), (d, w) -> {
+                    if (anahtar == null) baslat(l.get(w).kim);
+                    else { ayar.edit().putString(anahtar, l.get(w).kim).apply(); kutulariYukle(); doldur(); ekran.invalidate(); }
+                }).setNegativeButton("Kapat", null);
+        if (anahtar != null) b.setNeutralButton("Boşalt", (d, w) -> { ayar.edit().remove(anahtar).apply(); kutulariYukle(); });
+        b.show();
+    }
+
+    private class UygListe extends ArrayAdapter<Uyg> {
+        UygListe(List<Uyg> l) { super(MainActivity.this, android.R.layout.simple_list_item_1, l); }
+        @Override public View getView(int i, View v, ViewGroup g) {
+            TextView t = (TextView) super.getView(i, v, g);
+            float y = getResources().getDisplayMetrics().density;
+            Drawable d = getItem(i).r.loadIcon(getPackageManager());
+            d.setBounds(0, 0, (int) (40 * y), (int) (40 * y));
+            t.setCompoundDrawables(d, null, null, null);
+            t.setCompoundDrawablePadding((int) (16 * y));
+            return t;
+        }
+    }
+
+    private void baslat(String kim) {
+        ComponentName c = ComponentName.unflattenFromString(kim);
+        if (c == null) return;
+        if (video(c.getPackageName()) && !videoIzin()) return;
+        ac(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(c)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+    }
+    private void ac(Intent i) {
+        try { startActivity(i); } catch (RuntimeException e) { mesaj("Bu ekran açılamadı."); }
+    }
+    private void mesaj(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
+
+    // ---- YouTube ----
+    private static boolean video(String paket) { return paket.contains("youtube") && !paket.contains("music"); }
+
+    /** Video yalnızca araç dururken açılır; araç yürüyünce servis ana ekrana döner. */
+    private boolean videoIzin() {
+        if (SurusServisi.hizKmh(this) > 5) { mesaj("YouTube araç dururken açılır."); return false; }
+        if (Build.VERSION.SDK_INT >= 29 && !Settings.canDrawOverlays(this)) {
+            mesaj("YouTube için önce \"üzerinde göster\" iznini aç. Araç yürüyünce ekranı bununla kapatıyorum.");
+            ustteAc();
+            return false;
+        }
+        SurusServisi.videoAcik = true;
+        return true;
+    }
+
+    private void youtube() {
+        for (Uyg u : uygulamalar()) if (video(u.r.activityInfo.packageName)) { baslat(u.kim); return; }
+        if (videoIzin()) ac(new Intent(Intent.ACTION_VIEW, Uri.parse("https://m.youtube.com")));
+    }
+
+    /** Seçilmişse araç ekranındaki uygulama, yoksa telefondan CarPlay */
+    private void youtubeMusic() {
+        String m = ayar.getString("ytmuzik", ""), h = ayar.getString("harita", "");
+        if (!m.isEmpty()) baslat(m);
+        else if (h.isEmpty()) uygSec("Araç ekranındaki CarPlay uygulaması hangisi?", "harita");
+        else { mesaj("CarPlay'de YouTube Music simgesine dokun."); baslat(h); }
+    }
+
+    // ---- dokunma ----
+    private void dokun(int n) {
+        if (n == EkranCizici.HARITA) {
+            String h = ayar.getString("harita", "");
+            if (h.isEmpty()) uygSec("Araç ekranındaki CarPlay uygulaması hangisi?", "harita"); else baslat(h);
+        } else if (n == EkranCizici.YOLCULUK) yolculuklar();
+        else if (n == EkranCizici.YAKIT) yakit();
+        else if (n == EkranCizici.MUZIK) youtubeMusic();
+        else if (n == EkranCizici.VIDEO) youtube();
+        else if (n == EkranCizici.UYGULAMA) uygSec("Uygulamalar", null);
+        else if (n == EkranCizici.AYAR) ayarlar();
+        else if (n == EkranCizici.GERI) tus(KeyEvent.KEYCODE_MEDIA_PREVIOUS);
+        else if (n == EkranCizici.OYNAT) tus(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+        else if (n == EkranCizici.ILERI) tus(KeyEvent.KEYCODE_MEDIA_NEXT);
+        else if (n >= EkranCizici.KUTU) {
+            int i = n - EkranCizici.KUTU;
+            if (cz.ad[i] == null) uygSec("Buraya hangi uygulama gelsin?", "kutu" + i);
+            else baslat(ayar.getString("kutu" + i, ""));
+        }
+    }
+    private void uzun(int n) {
+        if (n == EkranCizici.HARITA) uygSec("Araç ekranındaki CarPlay uygulaması hangisi?", "harita");
+        else if (n == EkranCizici.MUZIK) uygSec("YouTube Music hangi uygulamayla açılsın?", "ytmuzik");
+        else if (n == EkranCizici.YAKIT || n == EkranCizici.VIDEO) dokun(n);
+        else if (n >= EkranCizici.KUTU) uygSec("Buraya hangi uygulama gelsin?", "kutu" + (n - EkranCizici.KUTU));
+    }
+    private void tus(int k) {
+        AudioManager a = (AudioManager) getSystemService(AUDIO_SERVICE);
+        a.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, k));
+        a.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, k));
+    }
+
+    private void yolculuklar() {
+        final KmHesap k = Depo.km(this);
+        SimpleDateFormat f = new SimpleDateFormat("d MMMM EEE, HH:mm", TR), s = new SimpleDateFormat("HH:mm", TR);
+        f.setTimeZone(TimeZone.getTimeZone("Europe/Istanbul"));
+        s.setTimeZone(TimeZone.getTimeZone("Europe/Istanbul"));
+        List<String> l = new ArrayList<>();
+        for (KmHesap.Yolculuk y : k.gecmis)
+            l.add(f.format(new Date(y.bas)) + "–" + s.format(new Date(y.son)) + "\n" + Bicim.km1(y.metre) + " km, "
+                    + Bicim.sure(y.son - y.bas) + ", ortalama " + Math.round(y.ortalama()) + ", en yüksek " + Math.round(y.enYuksek) + " km/sa");
+        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("Yolculuklar").setPositiveButton("Kapat", null);
+        if (l.isEmpty()) b.setMessage("Henüz biten yolculuk yok. Araç 10 dakika durunca yolculuk buraya kaydedilir.");
+        else b.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, l), null);
+        if (k.simdi != null) b.setNeutralButton("Bu yolculuğu bitir", (d, w) -> { k.bitir(); Depo.kaydet(this); doldur(); ekran.invalidate(); });
+        b.show();
+    }
+
+    private void ayarlar() {
+        final KmHesap k = Depo.km(this);
+        final boolean balon = ayar.getBoolean("balon", true), acilis = ayar.getBoolean("acilis", true);
+        boolean ust = Settings.canDrawOverlays(this);
+        int sn = ayar.getInt("sinir", 120);
+        String[] m = {
+                "Gösterge km'sini gir (" + Bicim.km0(k.toplam) + " km)",
+                "CarPlay uygulamasını seç",
+                "CarPlay üstünde küçük hız göstergesi: " + (!balon ? "kapalı" : ust ? "açık" : "izin bekliyor"),
+                "Hız uyarısı: " + (sn > 0 ? sn + " km/sa" : "kapalı"),
+                "Araç açılınca kendiliğinden başla: " + (!acilis ? "kapalı" : ust ? "açık" : "izin bekliyor"),
+                "Ana ekran olarak ayarla",
+                "İzinler (konum)",
+                "Cihaz bilgisi (gerçek Android ve RAM)"};
+        new AlertDialog.Builder(this).setTitle("Ayarlar  ·  Design: Ali Kıyak").setItems(m, (d, w) -> {
+            switch (w) {
+                case 0: kmGir(); break;
+                case 1: uygSec("Araç ekranındaki CarPlay uygulaması hangisi?", "harita"); break;
+                case 2: anahtar("balon", balon); break;
+                case 3: sinirSec(); break;
+                case 4: anahtar("acilis", acilis); break;
+                case 5: ac(new Intent(Settings.ACTION_HOME_SETTINGS)); break;
+                case 6:
+                    if (SurusServisi.izin(this)) {
+                        LocationManager lm = (LocationManager) getSystemService(LOCATION_SERVICE);
+                        if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) mesaj("Konum izni ve GPS açık.");
+                        else ac(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
+                    } else ac(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+                    break;
+                default: cihaz();
+            }
+        }).setPositiveButton("Kapat", null).show();
+    }
+
+    private void anahtar(String a, boolean simdi) {
+        if (simdi && !Settings.canDrawOverlays(this)) { ustteAc(); return; }
+        ayar.edit().putBoolean(a, !simdi).apply();
+        if (!simdi && !Settings.canDrawOverlays(this)) ustteAc(); else ayarlar();
+    }
+
+    private void sinirSec() {
+        final int[] v = {0, 50, 70, 80, 90, 100, 110, 120, 130, 140};
+        String[] s = new String[v.length];
+        for (int i = 0; i < v.length; i++) s[i] = v[i] == 0 ? "Kapalı" : v[i] + " km/sa";
+        new AlertDialog.Builder(this).setTitle("Hangi hızı geçince kırmızı olsun?").setItems(s, (d, w) -> {
+            ayar.edit().putInt("sinir", v[w]).apply(); doldur(); ekran.invalidate();
+        }).show();
+    }
+
+    private void kmGir() {
+        final EditText e = new EditText(this);
+        e.setInputType(InputType.TYPE_CLASS_NUMBER);
+        e.setHint("Örnek: 154320");
+        new AlertDialog.Builder(this).setTitle("Aracın göstergesinde yazan km").setView(e)
+                .setMessage("Uygulama bu sayının üstüne sayar. En az 50 km gittikten sonra tekrar girersen aradaki farkı da düzeltir.")
+                .setPositiveButton("Kaydet", (d, w) -> {
+                    String t = e.getText().toString().trim();
+                    if (t.isEmpty() || t.length() > 7) { mesaj("Km kaydedilmedi, sayıyı kontrol et."); return; }
+                    final KmHesap k = Depo.km(this);
+                    final double r = k.gostergeGir(Integer.parseInt(t));
+                    Depo.kaydet(this);
+                    doldur(); ekran.invalidate();
+                    if (r > 0 && Math.abs(r - k.oran) > .002)
+                        new AlertDialog.Builder(this).setTitle("Km düzeltmesi")
+                                .setMessage(String.format(TR, "Aracın göstergesi GPS'ten %%%.1f %s sayıyor. Bundan sonra buna göre sayayım mı? Arada uygulama kapalıyken yol gittiysen \"Hayır\" de.",
+                                        Math.abs(r - 1) * 100, r >= 1 ? "fazla" : "az"))
+                                .setPositiveButton("Evet", (d2, w2) -> { k.oran = r; Depo.kaydet(this); })
+                                .setNegativeButton("Hayır", null).show();
+                }).setNegativeButton("Vazgeç", null).show();
+    }
+
+    private void cihaz() {
+        ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
+        ((ActivityManager) getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(m);
+        StatFs f = new StatFs(Environment.getDataDirectory().getPath());
+        double g = 1024.0 * 1024 * 1024;
+        new AlertDialog.Builder(this).setTitle("Cihaz bilgisi").setMessage(String.format(TR,
+                "Yazan Android sürümü: %s\nSistemin API seviyesi: %d\n(29 = Android 10, 30 = 11, 31-32 = 12, 33 = 13, 34 = 14)\n\nRAM: %.1f GB (boş %.1f GB)\nDepolama: %.1f GB\nİşlemci: %s, %d çekirdek\nModel: %s %s\n\nBazı araç ekranlarında yazılım bu değerleri de değiştirebilir.",
+                Build.VERSION.RELEASE, Build.VERSION.SDK_INT, m.totalMem / g, m.availMem / g, f.getTotalBytes() / g,
+                Build.HARDWARE, Runtime.getRuntime().availableProcessors(), Build.MANUFACTURER, Build.MODEL))
+                .setPositiveButton("Kapat", null).show();
+    }
+
+    /** Ana ekran görünümü */
+    private class Ekran extends View {
+        private boolean uzunOldu;
+        private final Runnable uzunBas = () -> {
+            int n = cz.basili;
+            if (n < 0) return;
+            uzunOldu = true; cz.basili = -1;
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            invalidate();
+            uzun(n);
+        };
+        Ekran(Context c) { super(c); }
+        @Override protected void onSizeChanged(int w, int h, int a, int b) { cz.boyut(w, h); }
+        @Override protected void onDraw(Canvas c) {
+            float f = hedef - cz.hiz;
+            boolean akiyor = Math.abs(f) > .3f;
+            cz.hiz = akiyor ? cz.hiz + f * .15f : hedef;
+            cz.ciz(c);
+            if (akiyor) postInvalidateDelayed(33);
+        }
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    uzunOldu = false;
+                    cz.basili = cz.bul(e.getX(), e.getY());
+                    el.postDelayed(uzunBas, 700);
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    if (cz.basili >= 0 && cz.bul(e.getX(), e.getY()) != cz.basili) { cz.basili = -1; el.removeCallbacks(uzunBas); }
+                    break;
+                case MotionEvent.ACTION_UP:
+                    el.removeCallbacks(uzunBas);
+                    int n = cz.basili;
+                    cz.basili = -1;
+                    if (n >= 0 && !uzunOldu) dokun(n);
+                    break;
+                default:
+                    el.removeCallbacks(uzunBas);
+                    cz.basili = -1;
+            }
+            invalidate();
+            return true;
+        }
+    }
+}

@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.alikiyak.aracekrani'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.alikiyak.aracekrani'
+        minSdk 23
+        targetSdk 33
+        versionCode 1
+        versionName '1.0'
+    }
+    // Sabit imza: yeni sürüm eskisinin üstüne kurulur, km kayıtları silinmez
+    signingConfigs {
+        sabit {
+            storeFile file('imza.jks')
+            storePassword 'aracekrani'
+            keyAlias 'arac'
+            keyPassword 'aracekrani'
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.sabit } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+    lint { abortOnError false; checkReleaseBuilds false }
+}

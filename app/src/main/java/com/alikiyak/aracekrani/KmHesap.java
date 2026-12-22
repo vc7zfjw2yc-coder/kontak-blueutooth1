@@ -1,0 +1,190 @@
+package com.alikiyak.aracekrani;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TimeZone;
+import java.util.TreeMap;
+
+/** GPS noktalarından km hesaplar. Android'e bağlı değildir, tek başına test edilebilir. */
+public class KmHesap {
+    public static final long MOLA_MS = 10 * 60 * 1000L;   // bu kadar durunca yolculuk biter
+    static final double ORAN_ICIN_METRE = 50000;
+
+    public static class Yolculuk {
+        public long bas, son, hareketMs;
+        public double metre, enYuksek;
+        public double ortalama() { return hareketMs < 1000 ? 0 : metre / (hareketMs / 1000.0) * 3.6; }
+    }
+
+    public static class Yakit { public int tur; public long saat; public double metre; }
+    public static final int LPG = 0, BENZIN = 1;
+    public final List<Yakit> yakitlar = new ArrayList<>();   // en yeni başta
+
+    public double toplam;            // araç göstergesi (metre)
+    public double oran = 1;          // gösterge / GPS düzeltmesi
+    public double sonAyar = -1;      // en son elle girilen gösterge (metre)
+    public double hamBeri;           // o zamandan beri ham GPS metresi
+    public Yolculuk simdi;           // süren yolculuk, yoksa null
+    public final List<Yolculuk> gecmis = new ArrayList<>();
+    public final TreeMap<String, Double> gunler = new TreeMap<>();
+    public boolean gecmisDegisti;
+
+    public double lat, lon;
+    public boolean konumVar;         // kayıtlı son konum var mı
+    private boolean canli;           // bu açılışta nokta geldi mi
+    private long sonEl;
+    private double sonHiz;
+    public double hiz;               // m/s
+
+    private final SimpleDateFormat gunBicim = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+    public KmHesap() { gunBicim.setTimeZone(TimeZone.getTimeZone("Europe/Istanbul")); }
+
+    /** hizMs &lt; 0: GPS hız vermedi. el: açılıştan beri ms, saat: gerçek saat ms */
+    public void konum(double la, double lo, double hata, double hizMs, long el, long saat) {
+        if (hata > 50) return;
+        molaKontrol(saat);
+        if (!canli) {
+            // Kontak açılıp GPS bulunana kadar gidilen yol: son park yerine kuş uçuşu
+            if (konumVar) {
+                double d = mesafe(lat, lon, la, lo);
+                if (d > 150 && d < 5000) ekle(d, 0, 0, saat);
+            }
+            canli = true;
+            yaz(la, lo, el, hizMs >= 1 ? hizMs : 0);
+            return;
+        }
+        double dt = (el - sonEl) / 1000.0;
+        if (dt <= 0) return;
+        double d = mesafe(lat, lon, la, lo);
+        double v = hizMs >= 0 ? hizMs : d / dt;
+        if (v > 70) return;
+        if (v < (hizMs >= 0 ? 1.0 : 2.5)) v = 0;
+        double m;
+        if (dt <= 3) m = (sonHiz + v) / 2 * dt;
+        else m = (d > Math.max(30, hata) && d / dt < 60) ? d : 0;   // tünel vb. boşluk
+        if (m > 0) ekle(m, (long) (dt * 1000), v, saat);
+        yaz(la, lo, el, v);
+    }
+
+    private void yaz(double la, double lo, long el, double v) {
+        lat = la; lon = lo; konumVar = true; sonEl = el; sonHiz = v; hiz = v;
+    }
+
+    private void ekle(double ham, long ms, double v, long saat) {
+        double m = ham * oran;
+        if (simdi == null) { simdi = new Yolculuk(); simdi.bas = saat - ms; }
+        hamBeri += ham;
+        toplam += m;
+        simdi.metre += m; simdi.hareketMs += ms; simdi.son = saat;
+        if (v * 3.6 > simdi.enYuksek) simdi.enYuksek = v * 3.6;
+        String g = gun(saat);
+        Double e = gunler.get(g);
+        gunler.put(g, (e == null ? 0 : e) + m);
+    }
+
+    public void molaKontrol(long saat) {
+        if (simdi != null && Math.abs(saat - simdi.son) > MOLA_MS) bitir();
+    }
+
+    public void bitir() {
+        if (simdi == null) return;
+        if (simdi.metre >= 300) {
+            gecmis.add(0, simdi);
+            while (gecmis.size() > 500) gecmis.remove(gecmis.size() - 1);
+            gecmisDegisti = true;
+        }
+        simdi = null;
+    }
+
+    public String gun(long saat) { return gunBicim.format(new Date(saat)); }
+    public double bugun(long saat) { Double d = gunler.get(gun(saat)); return d == null ? 0 : d; }
+    public double ay(long saat) {
+        String a = gun(saat).substring(0, 7);
+        double t = 0;
+        for (Map.Entry<String, Double> e : gunler.entrySet()) if (e.getKey().startsWith(a)) t += e.getValue();
+        return t;
+    }
+
+    /** Göstergeyi ayarlar. Yeterli yol varsa önerilen yeni oranı, yoksa 0 döndürür. */
+    public double gostergeGir(double km) {
+        double m = km * 1000, oneri = 0;
+        if (sonAyar >= 0 && hamBeri >= ORAN_ICIN_METRE) {
+            double r = (m - sonAyar) / hamBeri;
+            if (r > 0.9 && r < 1.1) oneri = r;
+        }
+        toplam = m; sonAyar = m; hamBeri = 0;
+        return oneri;
+    }
+
+    // ---- yakıt ----
+    public void yakitEkle(int tur, long saat, double km) {
+        Yakit y = new Yakit();
+        y.tur = tur; y.saat = saat; y.metre = km * 1000;
+        int i = 0;
+        while (i < yakitlar.size() && yakitlar.get(i).metre > y.metre) i++;
+        yakitlar.add(i, y);
+        while (yakitlar.size() > 300) yakitlar.remove(yakitlar.size() - 1);
+    }
+    public Yakit sonYakit(int tur) {
+        for (Yakit y : yakitlar) if (y.tur == tur) return y;
+        return null;
+    }
+    /** İki an arasındaki takvim günü (Türkiye saati, UTC+3) */
+    public static long gunFarki(long once, long sonra) {
+        long g = 86400000L, k = 3 * 3600000L;
+        return Math.max(0, (sonra + k) / g - (once + k) / g);
+    }
+    public String yakitYaz() {
+        StringBuilder b = new StringBuilder();
+        for (Yakit y : yakitlar) b.append(y.tur).append(';').append(y.saat).append(';').append(y.metre / 1000).append('\n');
+        return b.toString();
+    }
+    public void yakitOku(String s) {
+        for (String l : s.split("\n")) {
+            String[] p = l.split(";");
+            if (p.length == 3) try { yakitEkle(Integer.parseInt(p[0]), Long.parseLong(p[1]), Double.parseDouble(p[2])); } catch (RuntimeException ignored) { }
+        }
+    }
+
+    // ---- kayıt ----
+    static String yolYaz(Yolculuk y) {
+        return y.bas + ";" + y.son + ";" + y.hareketMs + ";" + y.metre + ";" + y.enYuksek;
+    }
+    static Yolculuk yolOku(String s) {
+        try {
+            String[] p = s.split(";");
+            Yolculuk y = new Yolculuk();
+            y.bas = Long.parseLong(p[0]); y.son = Long.parseLong(p[1]); y.hareketMs = Long.parseLong(p[2]);
+            y.metre = Double.parseDouble(p[3]); y.enYuksek = Double.parseDouble(p[4]);
+            return y;
+        } catch (RuntimeException e) { return null; }
+    }
+    public String gecmisYaz() {
+        StringBuilder b = new StringBuilder();
+        for (Yolculuk y : gecmis) b.append(yolYaz(y)).append('\n');
+        return b.toString();
+    }
+    public void gecmisOku(String s) {
+        for (String l : s.split("\n")) { Yolculuk y = yolOku(l); if (y != null) gecmis.add(y); }
+    }
+    public String gunYaz() {
+        StringBuilder b = new StringBuilder();
+        for (Map.Entry<String, Double> e : gunler.entrySet()) b.append(e.getKey()).append(';').append(e.getValue()).append('\n');
+        return b.toString();
+    }
+    public void gunOku(String s) {
+        for (String l : s.split("\n")) {
+            String[] p = l.split(";");
+            if (p.length == 2) try { gunler.put(p[0], Double.parseDouble(p[1])); } catch (RuntimeException ignored) { }
+        }
+    }
+
+    static double mesafe(double a1, double o1, double a2, double o2) {
+        double r = Math.PI / 180, x = (o2 - o1) * r * Math.cos((a1 + a2) / 2 * r), y = (a2 - a1) * r;
+        return Math.sqrt(x * x + y * y) * 6371008.8;
+    }
+}
