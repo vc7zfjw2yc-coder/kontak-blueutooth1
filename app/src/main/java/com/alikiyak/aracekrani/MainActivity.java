@@ -68,7 +68,18 @@ public class MainActivity extends Activity {
         setContentView(ekran);
         if (!ayar.getBoolean("ilk", false)) otomatikSec();
         kutulariYukle();
+        haritaAyarla();
         if (!SurusServisi.izin(this)) izinIste();
+    }
+
+    private HaritaKaro karo;
+    private void haritaAyarla() {
+        boolean acik = ayar.getBoolean("canli", true);
+        if (acik && karo == null) karo = new HaritaKaro(getApplicationContext(), () -> ekran.invalidate());
+        SurusServisi.harita.karolar = karo;
+        SurusServisi.harita.kuzey = ayar.getBoolean("kuzey", false);
+        cz.harita = acik ? SurusServisi.harita : null;
+        ekran.invalidate();
     }
 
     private void izinIste() {
@@ -382,6 +393,7 @@ public class MainActivity extends Activity {
     private void ayarlar() {
         final KmHesap k = Depo.km(this);
         final boolean balon = ayar.getBoolean("balon", true), acilis = ayar.getBoolean("acilis", true);
+        final boolean canli = ayar.getBoolean("canli", true), kuzey = ayar.getBoolean("kuzey", false);
         boolean ust = Settings.canDrawOverlays(this);
         int sn = ayar.getInt("sinir", 120);
         String[] m = {
@@ -394,6 +406,8 @@ public class MainActivity extends Activity {
                 "iPhone eşleşmesi: " + esYazi(),
                 "Düzeltme oranı: " + oranYazi(k),
                 "İzinler (konum)",
+                "Canlı harita: " + (canli ? "açık" : "kapalı"),
+                "Harita yönü: " + (kuzey ? "kuzey üstte" : "gittiğin yön üstte"),
                 "Cihaz bilgisi (gerçek Android ve RAM)"};
         new AlertDialog.Builder(this).setTitle("Ayarlar  ·  Design: Ali Kıyak").setItems(m, (d, w) -> {
             switch (w) {
@@ -412,6 +426,8 @@ public class MainActivity extends Activity {
                         else ac(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
                     } else ac(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
                     break;
+                case 9: ayar.edit().putBoolean("canli", !canli).apply(); haritaAyarla(); ayarlar(); break;
+                case 10: ayar.edit().putBoolean("kuzey", !kuzey).apply(); haritaAyarla(); ayarlar(); break;
                 default: cihaz();
             }
         }).setPositiveButton("Kapat", null).show();
@@ -519,8 +535,10 @@ public class MainActivity extends Activity {
             float f = hedef - cz.hiz;
             boolean akiyor = Math.abs(f) > .3f;
             cz.hiz = akiyor ? cz.hiz + f * .15f : hedef;
+            cz.simdi = android.os.SystemClock.elapsedRealtime();
             cz.ciz(c);
             if (akiyor) postInvalidateDelayed(33);
+            else if (cz.harita != null && cz.harita.hareketli()) postInvalidateDelayed(66);
         }
         @Override public boolean onTouchEvent(MotionEvent e) {
             switch (e.getActionMasked()) {

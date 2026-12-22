@@ -35,6 +35,7 @@ import android.view.WindowManager;
 public class SurusServisi extends Service implements LocationListener {
     static long sonNokta = -100000;      // SystemClock.elapsedRealtime
     static boolean ekranOnde;
+    static final HaritaCizici harita = new HaritaCizici();
     static boolean videoAcik;            // YouTube açıldı; araç yürüyünce ana ekrana dönülür
     private static SurusServisi ben;
 
@@ -71,6 +72,7 @@ public class SurusServisi extends Service implements LocationListener {
         super.onCreate();
         ben = this;
         km = Depo.km(this);
+        if (km.konumVar) harita.konum(km.lat, km.lon, 0, Double.NaN, SystemClock.elapsedRealtime());
         lm = (LocationManager) getSystemService(LOCATION_SERVICE);
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         es = new TelefonEs(this, el);
@@ -112,6 +114,8 @@ public class SurusServisi extends Service implements LocationListener {
         long saat = l.getTime();
         if (saat < 1704067200000L) saat = System.currentTimeMillis();   // eski GPS yongası tarihi yanlış verebilir
         sonNokta = SystemClock.elapsedRealtime();
+        if (!l.hasAccuracy() || l.getAccuracy() <= 50)
+            harita.konum(l.getLatitude(), l.getLongitude(), l.hasSpeed() ? l.getSpeed() : 0, l.hasBearing() ? l.getBearing() : Double.NaN, sonNokta);
         km.konum(l.getLatitude(), l.getLongitude(), l.hasAccuracy() ? l.getAccuracy() : 20,
                 l.hasSpeed() ? l.getSpeed() : -1, l.getElapsedRealtimeNanos() / 1000000L, saat);
     }

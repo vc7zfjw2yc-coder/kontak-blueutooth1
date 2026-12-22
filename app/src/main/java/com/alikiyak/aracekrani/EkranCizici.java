@@ -19,9 +19,13 @@ class EkranCizici {
     final Bitmap[] simge = new Bitmap[4];
     /** Son yakıttan beri: LPG, benzin */
     final String[] yakitKm = new String[2], yakitAlt = {"", ""};
+    /** Canlı harita açıksa çizici, kapalıysa null: o zaman büyük yuvarlak gösterge */
+    HaritaCizici harita;
+    long simdi;
     int basili = -1;
 
     final RectF[] alan = new RectF[ADET];
+    private final RectF solKart = new RectF(), haritaYer = new RectF(), yarim = new RectF();
     private final RectF kadran = new RectF(), ozet = new RectF(), yolKart = new RectF(), muzik = new RectF(), t = new RectF();
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path yolu = new Path();
@@ -55,6 +59,10 @@ class EkranCizici {
             // geniş ekranda kadranı boşluğa ortala
             float bos = ozet.top - kadran.bottom - g;
             if (bos > 0) kadran.offset(0, bos / 2);
+            solKart.set(ozet.left, g, ozet.right, ozet.top - g);
+            float yari = solKart.top + solKart.height() * .48f;
+            yarim.set(solKart.left, solKart.top, solKart.right, yari);
+            haritaYer.set(solKart.left, yari, solKart.right, solKart.bottom);
             sx = dok + orta + g / 2; sy = g; sw = w - g - sx; sh = h - 2 * g;
         } else {
             for (int i = 0; i < 4; i++) {
@@ -64,6 +72,10 @@ class EkranCizici {
             float cap = Math.min(w - 120 * u, h * .28f);
             kadran.set(w / 2 - cap / 2, dok + g, w / 2 + cap / 2, dok + g + cap);
             ozet.set(g, kadran.bottom, w - g, kadran.bottom + 96 * u);
+            solKart.set(g, dok, w - g, kadran.bottom - g);
+            float orta = solKart.left + solKart.width() * .46f;
+            yarim.set(solKart.left, solKart.top, orta, solKart.bottom);
+            haritaYer.set(orta, solKart.top, solKart.right, solKart.bottom);
             sx = g; sy = ozet.bottom + g; sw = w - 2 * g; sh = h - g - sy;
         }
         float b = (sh - 4 * g) / 100f;
@@ -120,7 +132,12 @@ class EkranCizici {
             sekil(c, i, r.centerX(), r.centerY() - 11 * u, b, i == 0 ? YESIL : YAZI);
             yazi(c, d[i], r.centerX(), r.centerY() + 31 * u, 17, SOLUK, false, O, r.width());
         }
-        gosterge(c);
+        if (harita == null) gosterge(c);
+        else {
+            kart(c, solKart, KART);
+            yarimGosterge(c);
+            harita.ciz(c, haritaYer, u, simdi);
+        }
         // bugün / bu ay / gösterge km
         kart(c, ozet, KART);
         float w = ozet.width(), oy = ozet.centerY();
@@ -195,6 +212,31 @@ class EkranCizici {
         yazi(c, gps ? "GPS" : "GPS yok", x + 7 * u, y, 15, gps ? YESIL : KIRMIZI, false, Paint.Align.CENTER, 0);
         float w = p.measureText(gps ? "GPS" : "GPS yok");
         c.drawCircle(x - w / 2 - 3 * u, y - 5 * u, 4 * u, p);
+    }
+
+    private void yarimGosterge(Canvas c) {
+        float r = Math.min(yarim.width() * .394f, yarim.height() * .71f), k = r * .09f;
+        float mx = yarim.centerX(), my = yarim.centerY() + r * .46f;
+        boolean asti = sinir > 0 && hiz > sinir;
+        t.set(mx - r, my - r, mx + r, my + r);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(k);
+        p.setColor(KART2);
+        c.drawArc(t, 180, 180, false, p);
+        float o = Math.max(0, Math.min(1, hiz / 180f));
+        if (o > .004f) {
+            p.setColor(asti ? KIRMIZI : MAVI);
+            c.drawArc(t, 180, 180 * o, false, p);
+        }
+        for (int v = 0; v <= 180; v += 20) {
+            double a = Math.toRadians(180 + v);
+            float co = (float) Math.cos(a), si = (float) Math.sin(a), d1 = r - k * .95f, d2 = d1 - r * .06f;
+            p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(2.5f * u);
+            p.setColor(sinir > 0 && v >= sinir ? KIRMIZI : YAZI);
+            c.drawLine(mx + co * d1, my + si * d1, mx + co * d2, my + si * d2, p);
+            if (v % 40 == 0) yazi(c, "" + v, mx + co * r * .7f, my + si * r * .7f + r * .04f, r * .11f / u, SOLUK, false, Paint.Align.CENTER, 0);
+        }
+        yazi(c, gps ? "" + Math.round(hiz) : "--", mx, my - r * .09f, r * .53f / u, asti ? KIRMIZI : YAZI, true, Paint.Align.CENTER, r * .92f);
+        yazi(c, "km/sa", mx, my + r * .09f, r * .125f / u, SOLUK, false, Paint.Align.CENTER, 0);
     }
 
     private void gosterge(Canvas c) {
