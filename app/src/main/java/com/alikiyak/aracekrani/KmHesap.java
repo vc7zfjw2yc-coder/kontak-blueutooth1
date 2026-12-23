@@ -127,7 +127,8 @@ public class KmHesap {
         if (telKm > 0) {
             double fark = telKm - toplam / 1000;
             boolean telElle = telEl >= 0 && Math.abs(el - telEl) > 0.01;
-            boolean aracElle = elleGirildi && !telElle && Math.abs(fark) <= 1000;
+            // Elle girildikten sonra yol gidildiyse (GPS geç açılmış olabilir) telefon öndeyse o esas
+            boolean aracElle = elleGirildi && !telElle && Math.abs(fark) <= 1000 && hamBeri < 1000;
             if (!aracElle && (toplam < 1e6 || telElle || fark > 0.5 || fark < -1000)) {
                 toplam = telKm * 1000;
                 sonAyar = -1; hamBeri = 0;
