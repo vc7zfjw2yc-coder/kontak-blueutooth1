@@ -3,17 +3,22 @@ package com.alikiyak.aracekrani;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
+import android.os.SystemClock;
+import android.util.Base64;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
@@ -24,6 +29,10 @@ import java.util.concurrent.TimeUnit;
  */
 class TelefonEs extends Thread {
     static final int KAPI = 47811;
+    private static volatile long sonEs = -1000000;
+    /** Telefon son bir dakikada bağlandı mı */
+    static boolean yakinda() { return SystemClock.elapsedRealtime() - sonEs < 60000; }
+
     private final Context c;
     private final Handler ana;
     private volatile boolean dur;
@@ -48,13 +57,18 @@ class TelefonEs extends Thread {
     }
 
     private void konus(Socket k) throws IOException {
-        k.setSoTimeout(3000);
-        InputStream in = k.getInputStream();
-        byte[] b = new byte[4096];
-        int n = 0, x;
-        while (n < b.length && (x = in.read()) >= 0 && x != '\n') b[n++] = (byte) x;
-        final String s = new String(b, 0, n, StandardCharsets.UTF_8);
-        FutureTask<String> is = new FutureTask<>(() -> isle(s));
+        k.setSoTimeout(4000);
+        InputStream in = new BufferedInputStream(k.getInputStream(), 16384);
+        ByteArrayOutputStream b = new ByteArrayOutputStream(4096);
+        int x;
+        while (b.size() < 3_000_000 && (x = in.read()) >= 0 && x != '\n') b.write(x);
+        final JSONObject o;
+        try {
+            o = new JSONObject(new String(b.toByteArray(), StandardCharsets.UTF_8));
+            if (!tanidik(o)) return;
+            karolariAl(o.optJSONObject("karolar"));
+        } catch (JSONException | IllegalArgumentException e) { return; }
+        FutureTask<String> is = new FutureTask<>(() -> isle(o));
         ana.post(is);
         String y;
         try { y = is.get(3, TimeUnit.SECONDS); } catch (Exception e) { return; }
@@ -63,14 +77,40 @@ class TelefonEs extends Thread {
         k.getOutputStream().flush();
     }
 
+    private boolean tanidik(JSONObject o) {
+        String kim = o.optString("kim"), kayitli = Depo.ayar(c).getString("telefon", "");
+        if (!"araclarim".equals(o.optString("app")) || kim.length() < 8) return false;
+        return kayitli.isEmpty() ? !o.has("karolar") : kayitli.equals(kim);
+    }
+
+    /** {"x_y": png(base64)} */
+    private void karolariAl(JSONObject k) throws JSONException {
+        HaritaKaro h = HaritaKaro.ben;
+        if (k == null || h == null) return;
+        int n = 0;
+        for (Iterator<String> i = k.keys(); i.hasNext() && n < 16; n++) {
+            String ad = i.next();
+            if (!ad.matches("\\d{1,6}_\\d{1,6}")) continue;
+            String[] p = ad.split("_");
+            byte[] d = Base64.decode(k.getString(ad), Base64.DEFAULT);
+            if (d.length > 50) h.geldi(Integer.parseInt(p[0]), Integer.parseInt(p[1]), d);
+        }
+    }
+
     /** Ana iş parçacığında çalışır */
-    private String isle(String s) throws JSONException {
-        JSONObject o = new JSONObject(s);
-        if (!"araclarim".equals(o.optString("app"))) return null;
+    private String isle(JSONObject o) throws JSONException {
+        sonEs = SystemClock.elapsedRealtime();
+        HaritaKaro h = HaritaKaro.ben;
+        List<String> ist = h == null ? new ArrayList<>() : h.istek();
+        if (o.has("karolar")) {
+            // Az önce gelenler henüz işlenmemiş olabilir, yeniden isteme
+            JSONObject gelen = o.getJSONObject("karolar");
+            JSONArray kalan = new JSONArray();
+            for (String s : ist) if (!gelen.has(s)) kalan.put(s);
+            return new JSONObject().put("app", "aracekrani").put("karo", kalan).toString();
+        }
         String kim = o.optString("kim");
         SharedPreferences a = Depo.ayar(c);
-        String kayitli = a.getString("telefon", "");
-        if (kim.length() < 8 || (!kayitli.isEmpty() && !kayitli.equals(kim))) return null;
         KmHesap km = Depo.km(c);
         List<KmHesap.Yakit> l = new ArrayList<>();
         JSONArray d = o.optJSONArray("yakit");
@@ -88,6 +128,6 @@ class TelefonEs extends Thread {
         km.telefonYakit(l);
         a.edit().putString("telefon", kim).putLong("esZaman", System.currentTimeMillis()).apply();
         Depo.kaydet(c);
-        return new JSONObject().put("app", "aracekrani").put("km", km.toplam / 1000).toString();
+        return new JSONObject().put("app", "aracekrani").put("km", km.toplam / 1000).put("karo", new JSONArray(ist)).toString();
     }
 }

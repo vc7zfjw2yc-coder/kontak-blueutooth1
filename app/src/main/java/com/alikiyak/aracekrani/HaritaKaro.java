@@ -18,9 +18,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
@@ -38,10 +40,14 @@ class HaritaKaro implements HaritaCizici.Karolar {
     private final Set<Long> bekleyen = new HashSet<>();
     private final Map<Long, Long> hatali = new HashMap<>();
     private final Paint koyu = new Paint();
-    private boolean agYok;
+    private final Map<Long, Long> istenen = new HashMap<>();     // ekranda eksik olanlar ve son istenme anı
+    private volatile boolean agYok;
+    /** Açık haritanın deposu; telefon karoları buraya yollar */
+    static volatile HaritaKaro ben;
 
     HaritaKaro(Context c, Runnable hazir) {
         this.hazir = hazir;
+        ben = this;
         yer = new File(c.getNoBackupFilesDir(), "harita");
         // Ters çevir, renkleri geri döndür, biraz karart
         ColorMatrix m = new ColorMatrix(new float[]{-1, 0, 0, 0, 255, 0, -1, 0, 0, 255, 0, 0, -1, 0, 255, 0, 0, 0, 1, 0});
@@ -53,13 +59,43 @@ class HaritaKaro implements HaritaCizici.Karolar {
         is.execute(this::temizle);
     }
 
-    @Override public boolean agYok() { return agYok; }
+    @Override public String durum() {
+        if (!agYok) return null;
+        return TelefonEs.yakinda() ? "Harita iPhone'dan geliyor" : "Harita için internet gerekli";
+    }
+
+    /** Telefondan istenecek karolar ("x_y"). Aracın kendi interneti varsa boş. Ana iş parçacığında. */
+    List<String> istek() {
+        List<String> l = new ArrayList<>();
+        if (!agYok) return l;
+        long n = System.nanoTime();
+        for (java.util.Iterator<Long> i = istenen.values().iterator(); i.hasNext(); ) if (n - i.next() > 5_000_000_000L) i.remove();
+        for (Long k : istenen.keySet()) {
+            if (l.size() == 12) break;
+            if (bellek.get(k) == null) l.add((k >> 32) + "_" + k.intValue());
+        }
+        return l;
+    }
+
+    /** Telefonun indirdiği karo */
+    void geldi(final int x, final int y, final byte[] d) {
+        is.execute(() -> {
+            Bitmap b = null;
+            try { b = BitmapFactory.decodeByteArray(d, 0, d.length); } catch (RuntimeException | OutOfMemoryError ignored) { }
+            if (b == null) return;
+            yaz(new File(yer, x + "_" + y + ".png"), d);
+            final Bitmap s = koyult(b);
+            final long k = ((long) x << 32) | (y & 0xffffffffL);
+            ana.post(() -> { bellek.put(k, s); hatali.remove(k); istenen.remove(k); hazir.run(); });
+        });
+    }
 
     /** Ana iş parçacığından çağrılır; karo hazır değilse arkada yükler ve null döner. */
     @Override public Bitmap al(final int x, final int y) {
         final long k = ((long) x << 32) | (y & 0xffffffffL);
         Bitmap b = bellek.get(k);
         if (b != null) return b;
+        istenen.put(k, System.nanoTime());
         Long h = hatali.get(k);
         if (bekleyen.contains(k) || (h != null && System.nanoTime() - h < 20_000_000_000L)) return null;
         bekleyen.add(k);
@@ -69,9 +105,8 @@ class HaritaKaro implements HaritaCizici.Karolar {
             final Bitmap son = s;
             ana.post(() -> {
                 bekleyen.remove(k);
-                agYok = son == null;
                 if (son == null) { if (hatali.size() > 500) hatali.clear(); hatali.put(k, System.nanoTime()); }
-                else { hatali.remove(k); bellek.put(k, son); }
+                else { hatali.remove(k); bellek.put(k, son); istenen.remove(k); }
                 hazir.run();
             });
         });
@@ -84,12 +119,13 @@ class HaritaKaro implements HaritaCizici.Karolar {
         if (!eski || Math.abs(System.currentTimeMillis() - f.lastModified()) > TAZE) {
             try {
                 byte[] d = indir(x, y);
+                agYok = false;
                 Bitmap b = BitmapFactory.decodeByteArray(d, 0, d.length);
                 if (b != null) {
                     yaz(f, d);
                     return koyult(b);
                 }
-            } catch (IOException e) { if (!eski) throw e; }
+            } catch (IOException e) { agYok = true; if (!eski) throw e; }
         }
         Bitmap b = BitmapFactory.decodeFile(f.getPath());
         if (b == null) { f.delete(); return null; }

@@ -9,7 +9,7 @@ import android.graphics.RectF;
 /** Canlı harita: aracı ortada tutar, OpenStreetMap karolarını gidilen yöne çevirerek çizer. */
 class HaritaCizici {
     static final int Z = 17, KARO = 256;
-    interface Karolar { Bitmap al(int x, int y); boolean agYok(); }
+    interface Karolar { Bitmap al(int x, int y); String durum(); }
 
     Karolar karolar;
     boolean kuzey;                       // true: kuzey hep üstte
@@ -87,6 +87,13 @@ class HaritaCizici {
                 t.set(px, py, px + KARO + .5f, py + KARO + .5f);
                 c.drawBitmap(b, null, t, p);
             }
+            if (hizPx > 0 && karolar != null) {        // gidilen yöndeki sıradaki karolar
+                double a = Math.toRadians(gosYon);
+                for (int n = 1; n <= 2; n++) {
+                    double m = cap + n * 200;
+                    karolar.al((int) Math.floor((gx + Math.sin(a) * m) / KARO), (int) Math.floor((gy - Math.cos(a) * m) / KARO));
+                }
+            }
             if (izAdet > 1) {
                 yol.reset();
                 for (int i = 0; i < izAdet; i++) {
@@ -112,7 +119,7 @@ class HaritaCizici {
             c.drawPath(yol, p);
             c.restore();
         }
-        String m = !var ? "Konum bekleniyor" : eksik && karolar != null && karolar.agYok() ? "Harita için internet gerekli" : null;
+        String m = !var ? "Konum bekleniyor" : eksik && karolar != null ? karolar.durum() : null;
         p.setStyle(Paint.Style.FILL);
         if (m != null) yazi(c, m, r.centerX(), r.top + 34 * u, 19 * u, 0xFFFFFFFF, Paint.Align.CENTER);
         yazi(c, "© OpenStreetMap", r.right - 14 * u, r.bottom - 10 * u, 13 * u, 0xFFC3CEDB, Paint.Align.RIGHT);
