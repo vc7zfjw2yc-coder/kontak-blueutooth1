@@ -18,7 +18,7 @@ class EkranCizici {
     final String[] ad = new String[4];
     final Bitmap[] simge = new Bitmap[4];
     /** Son yakıttan beri: LPG, benzin */
-    final String[] yakitKm = new String[2], yakitAlt = {"", ""};
+    final String[] yakitKm = new String[2], yakitAlt = {"", ""}, tuketim = {"", ""}, tlKm = {"", ""};
     /** Canlı harita açıksa çizici, kapalıysa null: o zaman büyük yuvarlak gösterge */
     HaritaCizici harita;
     long simdi;
@@ -183,7 +183,9 @@ class EkranCizici {
             p.setStyle(Paint.Style.FILL); p.setColor(i == 0 ? MAVI : KIRMIZI);
             c.drawCircle(fx + 6 * u, fy - 34 * u, 6 * u, p);
             yazi(c, f1[i], fx + 20 * u, fy - 28 * u, 17, SOLUK, false, S, fw - 20 * u);
-            yazi(c, yakitKm[i] == null ? "Yakıt ekle" : yakitKm[i] + " km", fx, fy + 12 * u, yakitKm[i] == null ? 26 : 36, YAZI, true, S, fw);
+            yazi(c, yakitKm[i] == null ? "Yakıt ekle" : yakitKm[i] + " km", fx, fy + 12 * u, yakitKm[i] == null ? 26 : 36, YAZI, true, S, tuketim[i].isEmpty() ? fw : fw * .54f);
+            yazi(c, tuketim[i], fx + fw, tlKm[i].isEmpty() ? fy + 9 * u : fy - 3 * u, 20, YAZI, true, Paint.Align.RIGHT, fw * .42f);
+            yazi(c, tlKm[i], fx + fw, fy + 17 * u, 16, SOLUK, false, Paint.Align.RIGHT, fw * .42f);
             yazi(c, yakitAlt[i], fx, fy + 38 * u, 17, SOLUK, false, S, fw);
         }
         // seçilen uygulamalar

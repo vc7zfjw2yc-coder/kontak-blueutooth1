@@ -20,7 +20,9 @@ public class KmHesap {
         public double ortalama() { return hareketMs < 1000 ? 0 : metre / (hareketMs / 1000.0) * 3.6; }
     }
 
-    public static class Yakit { public int tur; public long saat; public double metre; public boolean tel; }
+    public static class Yakit { public int tur; public long saat; public double metre; public boolean tel;
+        public double litre;             // araçta girilen miktar
+        public double l100, tlKm; }      // telefonun hesabı: L/100 km ve ₺/km
     public static final int LPG = 0, BENZIN = 1;
     public final List<Yakit> yakitlar = new ArrayList<>();   // en yeni başta
 
@@ -139,7 +141,10 @@ public class KmHesap {
     /** Telefondan gelen yakıtlar eskilerinin yerine geçer, araçta girilenler kalır. */
     public void telefonYakit(List<Yakit> gelen) {
         for (int i = yakitlar.size() - 1; i >= 0; i--) if (yakitlar.get(i).tel) yakitlar.remove(i);
-        for (Yakit y : gelen) yakitEkle(y.tur, y.saat, y.metre / 1000).tel = true;
+        for (Yakit y : gelen) {
+            Yakit e = yakitEkle(y.tur, y.saat, y.metre / 1000);
+            e.tel = true; e.l100 = y.l100; e.tlKm = y.tlKm;
+        }
     }
 
     /** Göstergeyi ayarlar. Yeterli yol varsa önerilen yeni oranı, yoksa 0 döndürür. */
@@ -167,6 +172,23 @@ public class KmHesap {
         for (Yakit y : yakitlar) if (y.tur == tur) return y;
         return null;
     }
+    /**
+     * Son dolumun 100 km'deki tüketimi: litre / aynı yakıtın önceki dolumundan beri gidilen km.
+     * Telefon hesaplayıp yolladıysa onunki. Hesaplanamıyorsa 0.
+     */
+    public double tuketim(int tur) {
+        Yakit son = null;
+        for (Yakit y : yakitlar) {
+            if (y.tur != tur) continue;
+            if (son == null) {
+                son = y;
+                if (y.l100 > 0) return y.l100;
+                if (y.litre <= 0) return 0;
+            } else if (son.metre - y.metre >= 1000) return y.metre > 0 ? son.litre / ((son.metre - y.metre) / 100000) : 0;
+        }
+        return 0;
+    }
+
     /** İki an arasındaki takvim günü (Türkiye saati, UTC+3) */
     public static long gunFarki(long once, long sonra) {
         long g = 86400000L, k = 3 * 3600000L;
@@ -174,13 +196,18 @@ public class KmHesap {
     }
     public String yakitYaz() {
         StringBuilder b = new StringBuilder();
-        for (Yakit y : yakitlar) b.append(y.tur).append(';').append(y.saat).append(';').append(y.metre / 1000).append(y.tel ? ";t" : "").append('\n');
+        for (Yakit y : yakitlar) b.append(y.tur).append(';').append(y.saat).append(';').append(y.metre / 1000).append(y.tel ? ";t;" : ";e;")
+                .append(y.litre).append(';').append(y.l100).append(';').append(y.tlKm).append('\n');
         return b.toString();
     }
     public void yakitOku(String s) {
         for (String l : s.split("\n")) {
             String[] p = l.split(";");
-            if (p.length >= 3) try { yakitEkle(Integer.parseInt(p[0]), Long.parseLong(p[1]), Double.parseDouble(p[2])).tel = p.length > 3; } catch (RuntimeException ignored) { }
+            if (p.length >= 3) try {
+                Yakit y = yakitEkle(Integer.parseInt(p[0]), Long.parseLong(p[1]), Double.parseDouble(p[2]));
+                y.tel = p.length > 3 && p[3].equals("t");
+                if (p.length > 6) { y.litre = Double.parseDouble(p[4]); y.l100 = Double.parseDouble(p[5]); y.tlKm = Double.parseDouble(p[6]); }
+            } catch (RuntimeException ignored) { }
         }
     }
 

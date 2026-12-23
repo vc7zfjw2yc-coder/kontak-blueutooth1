@@ -80,6 +80,8 @@ class TelefonEs extends Thread {
             y.tur = "lpg".equals(f.optString("tur")) ? KmHesap.LPG : KmHesap.BENZIN;
             y.saat = f.optLong("t");
             y.metre = f.optDouble("km", 0) * 1000;
+            y.l100 = Math.max(0, f.optDouble("l", 0));
+            y.tlKm = Math.max(0, f.optDouble("c", 0));
             if (y.metre > 0 && y.saat > 0) l.add(y);
         }
         km.telefonEsle(o.optDouble("km", 0), o.optDouble("oran", 1), o.optDouble("el", 0), o.optDouble("ham", 0));

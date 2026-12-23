@@ -156,6 +156,9 @@ public class MainActivity extends Activity {
         for (int i = 0; i < 2; i++) {
             KmHesap.Yakit f = k.sonYakit(i);
             cz.yakitKm[i] = f == null ? null : Bicim.km0(Math.max(0, k.toplam - f.metre));
+            double t = k.tuketim(i);
+            cz.tuketim[i] = t > 0 ? String.format(TR, "%.1f L/100", t) : "";
+            cz.tlKm[i] = t > 0 && f.tlKm > 0 ? String.format(TR, "%.2f ₺/km", f.tlKm) : "";
             cz.yakitAlt[i] = f == null ? "" : gunAy.format(new Date(f.saat)) + " · " + Bicim.km0(f.metre) + " km · " + gunYaz(KmHesap.gunFarki(f.saat, n));
         }
         String h = ayar.getString("harita", "");
@@ -179,10 +182,10 @@ public class MainActivity extends Activity {
         l.add("+  LPG aldım");
         l.add("+  Benzin aldım");
         for (KmHesap.Yakit y : k.yakitlar)
-            l.add(YAKIT_AD[y.tur == 0 ? 0 : 1] + ", " + gunAyYil.format(new Date(y.saat)) + "\n" + Bicim.km0(y.metre) + " km'de" + (y.tel ? " (iPhone'dan)" : ""));
+            l.add(YAKIT_AD[y.tur == 0 ? 0 : 1] + ", " + gunAyYil.format(new Date(y.saat)) + "\n" + Bicim.km0(y.metre) + " km'de" + (y.litre > 0 ? String.format(TR, ", %.2f litre", y.litre) : "") + (y.tel ? " (iPhone'dan)" : ""));
         new AlertDialog.Builder(this).setTitle("Yakıt")
                 .setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, l), (d, w) -> {
-                    if (w < 2) { yakitGir(w, System.currentTimeMillis(), ""); return; }
+                    if (w < 2) { yakitGir(w, System.currentTimeMillis(), "", ""); return; }
                     final KmHesap.Yakit y = k.yakitlar.get(w - 2);
                     if (y.tel) { mesaj("Bu kayıt iPhone'dan geldi, oradan değiştir."); return; }
                     new AlertDialog.Builder(this).setMessage("Bu yakıt kaydı silinsin mi?\n\n" + l.get(w))
@@ -191,22 +194,37 @@ public class MainActivity extends Activity {
                 }).setNegativeButton("Kapat", null).show();
     }
 
-    private void yakitGir(final int tur, final long saat, String yazilan) {
+    private void yakitGir(final int tur, final long saat, String yazilan, String yazilanLitre) {
         final KmHesap k = Depo.km(this);
         if (k.toplam < 1000) { mesaj("Önce aracın göstergesindeki km'yi gir."); kmGir(); return; }
         final EditText e = new EditText(this);
         e.setInputType(InputType.TYPE_CLASS_NUMBER);
         e.setText(yazilan.isEmpty() ? String.valueOf((long) (k.toplam / 1000)) : yazilan);
         e.setSelectAllOnFocus(true);
-        new AlertDialog.Builder(this).setTitle(YAKIT_AD[tur] + " aldım, " + gunAyYil.format(new Date(saat))).setView(e)
-                .setMessage("Yakıt aldığında göstergede yazan km:")
+        final EditText m = new EditText(this);
+        m.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        m.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789.,"));
+        m.setHint("Kaç litre? (tüketim için, boş kalabilir)");
+        m.setText(yazilanLitre);
+        final android.widget.LinearLayout kutu = new android.widget.LinearLayout(this);
+        kutu.setOrientation(android.widget.LinearLayout.VERTICAL);
+        kutu.addView(e);
+        kutu.addView(m);
+        new AlertDialog.Builder(this).setTitle(YAKIT_AD[tur] + " aldım, " + gunAyYil.format(new Date(saat))).setView(kutu)
+                .setMessage("Yakıt aldığında göstergede yazan km ve aldığın litre:")
                 .setPositiveButton("Kaydet", (d, w) -> {
                     String t = e.getText().toString().trim();
                     if (t.isEmpty() || t.length() > 7 || Integer.parseInt(t) > k.toplam / 1000 + 1) {
                         mesaj("Kaydedilmedi. Yakıt km'si şimdiki göstergeden büyük olamaz.");
                         return;
                     }
-                    k.yakitEkle(tur, saat, Integer.parseInt(t));
+                    double lt = 0;
+                    String ms = m.getText().toString().trim().replace(',', '.');
+                    if (!ms.isEmpty()) {
+                        try { lt = Double.parseDouble(ms); } catch (NumberFormatException x) { lt = -1; }
+                        if (lt <= 0 || lt > 200) { mesaj("Kaydedilmedi. Litreyi kontrol et."); return; }
+                    }
+                    k.yakitEkle(tur, saat, Integer.parseInt(t)).litre = lt;
                     Depo.kaydet(this);
                     doldur(); ekran.invalidate();
                 })
@@ -215,7 +233,7 @@ public class MainActivity extends Activity {
                     c.setTimeInMillis(saat);
                     new DatePickerDialog(this, (v, yil, ay, gun) -> {
                         c.set(yil, ay, gun);
-                        yakitGir(tur, Math.min(c.getTimeInMillis(), System.currentTimeMillis()), e.getText().toString().trim());
+                        yakitGir(tur, Math.min(c.getTimeInMillis(), System.currentTimeMillis()), e.getText().toString().trim(), m.getText().toString().trim());
                     }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show();
                 })
                 .setNegativeButton("Vazgeç", null).show();
