@@ -41,6 +41,12 @@ class TelefonEs extends Thread {
     /** Telefonun son 15 saniyede bildirdiği hız (km/sa), yoksa 0 */
     static double telefonHizi() { return SystemClock.elapsedRealtime() - telHizT < 15000 ? telHiz : 0; }
 
+    private static volatile long konumT = -1000000, esT;
+    /** Telefon son bir dakikada konumunu bildirdi mi */
+    static boolean konumVar() { return SystemClock.elapsedRealtime() - konumT < 60000; }
+    /** Telefonun GPS hızı; dururken telefon yeni konum yollamaz, o zaman 0 */
+    static double gpsHizi() { return SystemClock.elapsedRealtime() - konumT < 5000 ? telHiz : 0; }
+
     private final Context c;
     private final Handler ana;
     private volatile boolean dur;
@@ -135,10 +141,20 @@ class TelefonEs extends Thread {
             y.tlKm = Math.max(0, f.optDouble("c", 0));
             if (y.metre > 0 && y.saat > 0) l.add(y);
         }
-        km.telefonEsle(o.optDouble("km", 0), o.optDouble("oran", 1), o.optDouble("el", 0), o.optDouble("ham", 0));
+        long simdi = SystemClock.elapsedRealtime();
+        boolean gps = SurusServisi.gpsVar();
+        if (!gps && o.has("lat") && o.has("lon") && o.optDouble("hata", 999) <= 60) {
+            double la = o.getDouble("lat"), lo = o.getDouble("lon");
+            konumT = simdi;
+            km.telefonKonum(la, lo);
+            SurusServisi.harita.konum(la, lo, o.optDouble("hiz", 0) / 3.6, o.has("yon") ? o.getDouble("yon") : Double.NaN, simdi);
+        }
+        km.telefonEsle(o.optDouble("km", 0), o.optDouble("oran", 1), o.optDouble("el", 0), o.optDouble("ham", 0),
+                gps, o.optDouble("hiz", 0), esT == 0 ? 0 : simdi - esT, System.currentTimeMillis());
+        esT = simdi;
         km.telefonYakit(l);
         a.edit().putString("telefon", kim).putLong("esZaman", System.currentTimeMillis()).apply();
         Depo.kaydet(c);
-        return new JSONObject().put("app", "aracekrani").put("km", km.toplam / 1000).put("karo", new JSONArray(ist)).toString();
+        return new JSONObject().put("app", "aracekrani").put("km", km.toplam / 1000).put("gps", gps).put("karo", new JSONArray(ist)).toString();
     }
 }

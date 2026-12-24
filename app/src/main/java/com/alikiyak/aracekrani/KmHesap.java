@@ -52,11 +52,12 @@ public class KmHesap {
         molaKontrol(saat);
         if (!canli) {
             // Kontak açılıp GPS bulunana kadar gidilen yol: son park yerine kuş uçuşu
-            if (konumVar) {
+            if (konumVar && !telTamam) {
                 double d = mesafe(lat, lon, la, lo);
-                if (d > 150 && d < 5000) ekle(d, 0, 0, saat);
+                if (d > 150 && d < 5000) ekle(d, (long) (d / 8.3 * 1000), 0, saat);   // süre bilinmiyor, 30 km/sa say
             }
             canli = true;
+            telTamam = false;
             yaz(la, lo, el, hizMs >= 1 ? hizMs : 0);
             return;
         }
@@ -68,7 +69,10 @@ public class KmHesap {
         if (v < (hizMs >= 0 ? 1.0 : 2.5)) v = 0;
         double m;
         if (dt <= 3) m = (sonHiz + v) / 2 * dt;
-        else m = (d > Math.max(30, hata) && d / dt < 60) ? d : 0;   // tünel vb. boşluk
+        else {                                                      // tünel vb. boşluk
+            m = !telTamam && d > Math.max(30, hata) && d / dt < 60 ? d : 0;
+            telTamam = false;
+        }
         if (m > 0) ekle(m, (long) (dt * 1000), v, saat);
         yaz(la, lo, el, v);
     }
@@ -78,11 +82,15 @@ public class KmHesap {
     }
 
     private void ekle(double ham, long ms, double v, long saat) {
-        double m = ham * oran;
-        if (simdi == null) { simdi = new Yolculuk(); simdi.bas = saat - ms; }
         hamBeri += ham;
         hamToplam += ham;
-        toplam += m;
+        toplam += ham * oran;
+        yolaEkle(ham * oran, ms, v, saat);
+    }
+
+    /** Yolculuğa ve güne işler (gösterge değişmez) */
+    private void yolaEkle(double m, long ms, double v, long saat) {
+        if (simdi == null) { simdi = new Yolculuk(); simdi.bas = saat - ms; }
         simdi.metre += m; simdi.hareketMs += ms; simdi.son = saat;
         if (v * 3.6 > simdi.enYuksek) simdi.enYuksek = v * 3.6;
         String g = gun(saat);
@@ -115,6 +123,8 @@ public class KmHesap {
 
     // ---- iPhone (Araçlarım) ile eşleşme ----
     public double telEl = -1;        // telefonda elle girilmiş son gösterge km'si
+    public boolean bosluk = true;    // son eşleşmeden beri araç GPS'i kesildi mi
+    private boolean telTamam;        // GPS'siz yolu telefon ekledi: GPS gelince bir daha ekleme
     public boolean elleGirildi;      // araçta elle girildi, telefona henüz gitmedi
 
     /**
@@ -122,14 +132,21 @@ public class KmHesap {
      * Yol giderken aracın sayımı esastır. Telefon öndeyse (araç ekranı kapalıyken gidilen yol),
      * telefonda km elle değiştiyse ya da araçta km hiç yoksa telefonunki alınır.
      */
-    public void telefonEsle(double telKm, double telOran, double el, double telHam) {
+    public void telefonEsle(double telKm, double telOran, double el, double telHam,
+                             boolean gpsVar, double hizKmh, long gecenMs, long saat) {
         if (telOran > 0.85 && telOran < 1.2) oran = telOran;
         if (telKm > 0) {
             double fark = telKm - toplam / 1000;
             boolean telElle = telEl >= 0 && Math.abs(el - telEl) > 0.01;
             // Elle girildikten sonra yol gidildiyse (GPS geç açılmış olabilir) telefon öndeyse o esas
             boolean aracElle = elleGirildi && !telElle && Math.abs(fark) <= 1000 && hamBeri < 1000;
-            if (!aracElle && (toplam < 1e6 || telElle || fark > 0.5 || fark < -1000)) {
+            if (!aracElle && (toplam < 1e6 || telElle || fark > 0.5 || fark < -1000 || (bosluk && fark > 0))) {
+                if (toplam >= 1e6 && !telElle && fark > 0 && fark <= 30) {
+                    molaKontrol(saat);
+                    double m = fark * 1000;
+                    yolaEkle(m, Math.min(gecenMs, (long) (m / 2 * 1000)), hizKmh / 3.6, saat);
+                }
+                if (!gpsVar) telTamam = true;
                 toplam = telKm * 1000;
                 sonAyar = -1; hamBeri = 0;
             }
@@ -137,7 +154,11 @@ public class KmHesap {
         if (telHam > 0 && telKm > 0) hamToplam = Math.max(0, telHam * 1000 + (toplam - telKm * 1000) / oran);
         telEl = el;
         elleGirildi = false;
+        bosluk = !gpsVar;
     }
+
+    /** Araç GPS'i yokken telefonun konumu: park yeri buna göre bilinir */
+    public void telefonKonum(double la, double lo) { lat = la; lon = lo; konumVar = true; }
 
     /** Telefondan gelen yakıtlar eskilerinin yerine geçer, araçta girilenler kalır. */
     public void telefonYakit(List<Yakit> gelen) {

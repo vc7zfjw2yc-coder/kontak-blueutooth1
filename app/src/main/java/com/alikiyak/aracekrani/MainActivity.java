@@ -141,7 +141,8 @@ public class MainActivity extends Activity {
         Date d = new Date(n);
         cz.saat = saatB.format(d);
         cz.tarih = tarihB.format(d);
-        cz.gps = SurusServisi.gpsVar();
+        cz.gps = SurusServisi.hizVar();
+        cz.gpsAd = SurusServisi.gpsVar() ? "GPS" : "iPhone";
         hedef = (float) SurusServisi.hizKmh(this);
         cz.sinir = ayar.getInt("sinir", 120);
         cz.bugun = Bicim.km1(k.bugun(n));

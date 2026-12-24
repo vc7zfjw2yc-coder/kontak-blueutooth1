@@ -52,7 +52,7 @@ class HaritaCizici {
     boolean hareketli() { return var && (hizPx > 0 || Math.hypot(hx - gx, hy - gy) > 1); }
 
     private void ilerle(long simdi) {
-        double dt = Math.max(0, Math.min(1.5, (simdi - zaman) / 1000.0)), a = Math.toRadians(yon);
+        double dt = Math.max(0, Math.min(3, (simdi - zaman) / 1000.0)), a = Math.toRadians(yon);
         double x = hx + Math.sin(a) * hizPx * dt, y = hy - Math.cos(a) * hizPx * dt;
         if (!goster || Math.hypot(x - gx, y - gy) > 300) { gx = x; gy = y; gosYon = yon; goster = true; return; }
         gx += (x - gx) * .25; gy += (y - gy) * .25;

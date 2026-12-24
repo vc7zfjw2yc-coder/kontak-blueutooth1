@@ -12,6 +12,7 @@ class EkranCizici {
     static final int HARITA = 0, YOLCULUK = 1, UYGULAMA = 2, AYAR = 3, GERI = 4, OYNAT = 5, ILERI = 6, KUTU = 7, YAKIT = 11, MUZIK = 12, VIDEO = 13, ADET = 14;
 
     // gösterilecek değerler
+    String gpsAd = "GPS";
     float hiz; int sinir = 120; boolean gps;
     String saat = "", tarih = "", bugun = "", ay = "", toplam = "";
     String yol = "", sure = "", ort = "", enYuksek = "", haritaAlt = "", ham = "";
@@ -211,8 +212,8 @@ class EkranCizici {
     }
 
     private void gpsYaz(Canvas c, float x, float y) {
-        yazi(c, gps ? "GPS" : "GPS yok", x + 7 * u, y, 15, gps ? YESIL : KIRMIZI, false, Paint.Align.CENTER, 0);
-        float w = p.measureText(gps ? "GPS" : "GPS yok");
+        yazi(c, gps ? gpsAd : "GPS yok", x + 7 * u, y, 15, gps ? YESIL : KIRMIZI, false, Paint.Align.CENTER, 0);
+        float w = p.measureText(gps ? gpsAd : "GPS yok");
         c.drawCircle(x - w / 2 - 3 * u, y - 5 * u, 4 * u, p);
     }
 

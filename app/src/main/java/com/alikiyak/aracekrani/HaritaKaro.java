@@ -61,7 +61,7 @@ class HaritaKaro implements HaritaCizici.Karolar {
 
     @Override public String durum() {
         if (!agYok) return null;
-        return TelefonEs.yakinda() ? "Harita iPhone'dan geliyor" : "Harita için internet gerekli";
+        return TelefonEs.yakinda() ? "Harita iPhone'dan geliyor" : "Harita için iPhone bekleniyor";
     }
 
     /** Telefondan istenecek karolar ("x_y"). Aracın kendi interneti varsa boş. Ana iş parçacığında. */

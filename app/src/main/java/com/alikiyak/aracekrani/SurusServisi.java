@@ -61,7 +61,9 @@ public class SurusServisi extends Service implements LocationListener {
     }
 
     static boolean gpsVar() { return SystemClock.elapsedRealtime() - sonNokta < 5000; }
-    static double hizKmh(Context c) { return gpsVar() ? Depo.km(c).hiz * 3.6 : 0; }
+    /** Aracın GPS'i yoksa iPhone'unki */
+    static boolean hizVar() { return gpsVar() || TelefonEs.konumVar(); }
+    static double hizKmh(Context c) { return gpsVar() ? Depo.km(c).hiz * 3.6 : TelefonEs.gpsHizi(); }
 
     /** Araç ekranının GPS'i geç açılabildiği için telefonun hızına da bakar */
     static double hareketKmh(Context c) { return Math.max(hizKmh(c), TelefonEs.telefonHizi()); }
@@ -101,6 +103,7 @@ public class SurusServisi extends Service implements LocationListener {
     private final Runnable tik = new Runnable() {
         @Override public void run() {
             dinle();
+            if (!gpsVar()) km.bosluk = true;
             long n = SystemClock.elapsedRealtime();
             if (n - sonKayit > 5000) { sonKayit = n; Depo.kaydet(SurusServisi.this); }
             if (videoAcik && !ekranOnde && hizKmh(SurusServisi.this) > 10) {
@@ -188,7 +191,7 @@ public class SurusServisi extends Service implements LocationListener {
             p.setTextAlign(Paint.Align.CENTER);
             p.setColor(Color.WHITE);
             p.setTextSize(h * .52f);
-            c.drawText(SurusServisi.gpsVar() ? String.valueOf(Math.round(hiz)) : "--", w / 2f, h * .54f, p);
+            c.drawText(SurusServisi.hizVar() ? String.valueOf(Math.round(hiz)) : "--", w / 2f, h * .54f, p);
             KmHesap k = Depo.km(x);
             p.setColor(0xFFC3CEDB);
             p.setTextSize(h * .23f);
