@@ -66,11 +66,13 @@ public class KmHesap {
         double d = mesafe(lat, lon, la, lo);
         double v = hizMs >= 0 ? hizMs : d / dt;
         if (v > 70) return;
-        if (v < (hizMs >= 0 ? 1.0 : 2.5)) v = 0;
+        if (v < (hizMs >= 0 ? 1.5 : 2.5)) v = 0;
         double m;
         if (dt <= 3) m = (sonHiz + v) / 2 * dt;
         else {                                                      // tünel vb. boşluk
-            m = !telTamam && d > Math.max(30, hata) && d / dt < 60 ? d : 0;
+            // Dururken kopup gelen GPS'in kayması yol değildir: boşluktan önce ya da sonra araç gidiyor olmalı
+            boolean gidiyordu = sonHiz >= 3 || (hizMs >= 3);
+            m = !telTamam && gidiyordu && d > Math.max(30, hata) && d / dt < 60 ? d : 0;
             telTamam = false;
         }
         if (m > 0) ekle(m, (long) (dt * 1000), v, saat);
@@ -158,7 +160,7 @@ public class KmHesap {
     }
 
     /** Araç GPS'i yokken telefonun konumu: park yeri buna göre bilinir */
-    public void telefonKonum(double la, double lo) { lat = la; lon = lo; konumVar = true; }
+    public void telefonKonum(double la, double lo) { lat = la; lon = lo; konumVar = true; telTamam = true; }   // bu boşluğun yolunu telefon sayıyor
 
     /** Telefondan gelen yakıtlar eskilerinin yerine geçer, araçta girilenler kalır. */
     public void telefonYakit(List<Yakit> gelen) {
