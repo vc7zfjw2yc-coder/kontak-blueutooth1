@@ -38,6 +38,8 @@ class TelefonEs extends Thread {
     private static volatile long telHizT = -1000000;
     /** YouTube için iPhone'un internet geçidi; telefon hiç bağlanmadıysa ya da sürümü eskiyse null */
     static String vekil() { return vekil; }
+    /** Telefonun son 6 saniyede bildirdiği hız (km/sa), yoksa eksi */
+    static double tazeHiz() { return SystemClock.elapsedRealtime() - telHizT < 6000 ? telHiz : -1000; }
     /** Telefonun son 15 saniyede bildirdiği hız (km/sa), yoksa 0 */
     static double telefonHizi() { return SystemClock.elapsedRealtime() - telHizT < 15000 ? telHiz : 0; }
 

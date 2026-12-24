@@ -42,6 +42,9 @@ public class KmHesap {
     private boolean canli;           // bu açılışta nokta geldi mi
     private long sonEl;
     private double sonHiz;
+    private static final double EN_HIZLI = 55;   // m/s, yaklaşık 200 km/sa
+    private double supheli = -1;
+    private int supheSay;
     public double hiz;               // m/s
 
     private final SimpleDateFormat gunBicim = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
@@ -59,14 +62,20 @@ public class KmHesap {
             }
             canli = true;
             telTamam = false;
-            yaz(la, lo, el, hizMs >= 1 ? hizMs : 0);
+            yaz(la, lo, el, hizMs >= 1 && hizMs < 45 ? hizMs : 0);
             return;
         }
         double dt = (el - sonEl) / 1000.0;
         if (dt <= 0) return;
         double d = mesafe(lat, lon, la, lo);
         double v = hizMs >= 0 ? hizMs : d / dt;
-        if (v > 70) return;
+        // GPS çipi bazen olmayacak bir hız verir (60'la giderken 247): araba bu kadar çabuk hızlanamaz, son hızı koru
+        if (v > EN_HIZLI || v > sonHiz + 6 * dt + 2) {
+            boolean ayni = Math.abs(v - supheli) < 5;
+            supheli = v;
+            supheSay = ayni ? supheSay + 1 : 1;
+            if (v > EN_HIZLI || supheSay < 4) v = sonHiz;
+        } else supheSay = 0;
         if (v < (hizMs >= 0 ? 1.5 : 2.5)) v = 0;
         double m;
         if (dt <= 3) m = (sonHiz + v) / 2 * dt;

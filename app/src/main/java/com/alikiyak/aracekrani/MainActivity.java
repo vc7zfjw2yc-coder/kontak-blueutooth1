@@ -153,7 +153,7 @@ public class MainActivity extends Activity {
         cz.yol = Bicim.km1(y == null ? 0 : y.metre);
         cz.sure = y == null ? "0 dk" : Bicim.sure(y.son - y.bas);
         cz.ort = Math.round(y == null ? 0 : y.ortalama()) + " km/sa";
-        cz.enYuksek = Math.round(y == null ? 0 : y.enYuksek) + " km/sa";
+        cz.enYuksek = enYuksekYazi(y);
         for (int i = 0; i < 2; i++) {
             KmHesap.Yakit f = k.sonYakit(i);
             cz.yakitKm[i] = f == null ? null : Bicim.km0(Math.max(0, k.toplam - f.metre));
@@ -406,7 +406,7 @@ public class MainActivity extends Activity {
                 + (ayar.contains("telefon") ? " (iPhone'dan)" : ""));
         for (KmHesap.Yolculuk y : k.gecmis)
             l.add(f.format(new Date(y.bas)) + "–" + s.format(new Date(y.son)) + "\n" + Bicim.km1(y.metre) + " km, "
-                    + Bicim.sure(y.son - y.bas) + ", ortalama " + Math.round(y.ortalama()) + ", en yüksek " + Math.round(y.enYuksek) + " km/sa");
+                    + Bicim.sure(y.son - y.bas) + ", ortalama " + Math.round(y.ortalama()) + ", en yüksek " + enYuksekYazi(y));
         AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("Yolculuk takibi").setPositiveButton("Kapat", null);
         if (k.gecmis.isEmpty()) l.add("Henüz biten yolculuk yok. Araç 10 dakika durunca yolculuk buraya kaydedilir.");
         b.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, l), null);
@@ -455,6 +455,11 @@ public class MainActivity extends Activity {
                 default: cihaz();
             }
         }).setPositiveButton("Kapat", null).show();
+    }
+
+    /** Eski sürümde kaydedilmiş sahte GPS hızları gösterilmez */
+    private static String enYuksekYazi(KmHesap.Yolculuk y) {
+        return y != null && y.enYuksek > 200 ? "–" : Math.round(y == null ? 0 : y.enYuksek) + " km/sa";
     }
 
     private static String oranYazi(KmHesap k) { return String.format(TR, "×%.3f", k.oran); }

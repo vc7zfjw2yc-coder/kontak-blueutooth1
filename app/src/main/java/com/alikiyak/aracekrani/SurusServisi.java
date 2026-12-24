@@ -120,10 +120,12 @@ public class SurusServisi extends Service implements LocationListener {
         long saat = l.getTime();
         if (saat < 1704067200000L) saat = System.currentTimeMillis();   // eski GPS yongası tarihi yanlış verebilir
         sonNokta = SystemClock.elapsedRealtime();
-        if (!l.hasAccuracy() || l.getAccuracy() <= 50)
-            harita.konum(l.getLatitude(), l.getLongitude(), l.hasSpeed() ? l.getSpeed() : 0, l.hasBearing() ? l.getBearing() : Double.NaN, sonNokta);
+        double hiz = l.hasSpeed() ? l.getSpeed() : -1, tel = TelefonEs.tazeHiz() / 3.6;
+        if (tel >= 0 && hiz > tel + 20) hiz = tel;      // iPhone 70 km/sa'ten fazla düşük diyorsa araç GPS'i yanılıyor
         km.konum(l.getLatitude(), l.getLongitude(), l.hasAccuracy() ? l.getAccuracy() : 20,
-                l.hasSpeed() ? l.getSpeed() : -1, l.getElapsedRealtimeNanos() / 1000000L, saat);
+                hiz, l.getElapsedRealtimeNanos() / 1000000L, saat);
+        if (!l.hasAccuracy() || l.getAccuracy() <= 50)
+            harita.konum(l.getLatitude(), l.getLongitude(), km.hiz, l.hasBearing() ? l.getBearing() : Double.NaN, sonNokta);
     }
     @Override public void onStatusChanged(String p, int s, Bundle b) { }
     @Override public void onProviderEnabled(String p) { }
