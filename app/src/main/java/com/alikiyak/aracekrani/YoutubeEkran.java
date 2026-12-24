@@ -28,7 +28,7 @@ import androidx.webkit.WebViewFeature;
 
 /**
  * YouTube'u 240p açar, internetini iPhone'daki Araçlarım'dan alır.
- * Yalnızca araç dururken: yürüyünce video durur ve Araç Ekranı'na dönülür, sonra kaldığı yerden devam eder.
+ * Görüntü yalnızca araç dururken: yürüyünce ekran kapanır, ses sürer; araç durunca görüntü geri gelir.
  */
 public class YoutubeEkran extends Activity {
     private static final String SITE = "https://m.youtube.com/";
@@ -37,6 +37,8 @@ public class YoutubeEkran extends Activity {
             + "var p=document.getElementById('movie_player')||document.querySelector('.html5-video-player');"
             + "if(p&&p.setPlaybackQualityRange)p.setPlaybackQualityRange('small','small');"
             + "else if(p&&p.setPlaybackQuality)p.setPlaybackQuality('small');}catch(e){}})()";
+    private static final String CAL_DUR = "(function(){var l=[].slice.call(document.querySelectorAll('video'));"
+            + "var c=l.filter(function(v){return !v.paused});if(c.length)c.forEach(function(v){v.pause()});else if(l.length)l[l.length-1].play()})()";
     private static final String DURDUR = "document.querySelectorAll('video').forEach(function(v){v.pause()})";
 
     private final Handler el = new Handler(Looper.getMainLooper());
@@ -46,6 +48,9 @@ public class YoutubeEkran extends Activity {
     private View tam;                                   // tam ekran video
     private WebChromeClient.CustomViewCallback tamGeri;
     private String gecit;
+    private final Ortu ortu = new Ortu();
+    private LinearLayout kapak;                         // yolda görüntünün üstünü örter
+    private TextView hizYazi;
     private boolean yuklendi;
 
     @Override protected void onCreate(Bundle b) {
@@ -84,8 +89,62 @@ public class YoutubeEkran extends Activity {
         bilgi.setVisibility(View.GONE);
         bilgi.setOnClickListener(v -> yukle());
         kok.addView(bilgi, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        kapakYap(y);
         setContentView(kok);
         ayarla();
+    }
+
+    private void kapakYap(float y) {
+        kapak = new LinearLayout(this);
+        kapak.setOrientation(LinearLayout.VERTICAL);
+        kapak.setGravity(Gravity.CENTER);
+        kapak.setBackgroundColor(0xFF10161F);
+        kapak.setClickable(true);                       // dokunuşlar alttaki videoya geçmesin
+        hizYazi = new TextView(this);
+        hizYazi.setTextColor(Color.WHITE);
+        hizYazi.setTextSize(96);
+        hizYazi.setGravity(Gravity.CENTER);
+        kapak.addView(hizYazi);
+        TextView a = new TextView(this);
+        a.setText("Ses devam ediyor · Görüntü araç durunca gelir");
+        a.setTextColor(0xFFC3CEDB);
+        a.setTextSize(20);
+        a.setGravity(Gravity.CENTER);
+        kapak.addView(a);
+        LinearLayout s = new LinearLayout(this);
+        s.setGravity(Gravity.CENTER);
+        s.setPadding(0, (int) (24 * y), 0, 0);
+        s.addView(dugme("Çal / Duraklat", y, v -> { if (w != null) w.evaluateJavascript(CAL_DUR, null); }));
+        s.addView(dugme("Araç Ekranı", y, v -> donus()));
+        kapak.addView(s);
+        kapak.setVisibility(View.GONE);
+        kok.addView(kapak, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private TextView dugme(String ad, float y, View.OnClickListener l) {
+        TextView t = new TextView(this);
+        t.setText(ad);
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(24);
+        t.setGravity(Gravity.CENTER);
+        t.setBackgroundColor(0xFF27405F);
+        t.setPadding((int) (28 * y), (int) (20 * y), (int) (28 * y), (int) (20 * y));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.setMargins((int) (10 * y), 0, (int) (10 * y), 0);
+        t.setLayoutParams(p);
+        t.setOnClickListener(l);
+        return t;
+    }
+
+    /** Hıza göre görüntüyü örter ya da açar */
+    private void kapakGuncelle() {
+        double hiz = SurusServisi.hareketKmh(this);
+        boolean bilinir = SurusServisi.hizVar(), k = ortu.adim(hiz, bilinir);
+        if (k) {
+            hizYazi.setText(bilinir ? Math.round(hiz) + " km/sa" : "-- km/sa");
+            kapak.bringToFront();
+        }
+        kapak.setVisibility(k ? View.VISIBLE : View.GONE);
     }
 
     @SuppressWarnings("SetJavaScriptEnabled")
@@ -94,6 +153,7 @@ public class YoutubeEkran extends Activity {
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);    // yoldaki Çal düğmesi için
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -112,6 +172,7 @@ public class YoutubeEkran extends Activity {
                 tam = v; tamGeri = g;
                 v.setBackgroundColor(Color.BLACK);
                 kok.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                if (ortu.kapali) kapak.bringToFront();
             }
             @Override public void onHideCustomView() {
                 if (tam == null) return;
@@ -152,11 +213,7 @@ public class YoutubeEkran extends Activity {
     private final Runnable tik = new Runnable() {
         private int n;
         @Override public void run() {
-            if (SurusServisi.hareketKmh(YoutubeEkran.this) > 8) {
-                Toast.makeText(YoutubeEkran.this, "Araç hareket etti, video durdu.", Toast.LENGTH_LONG).show();
-                donus();
-                return;
-            }
+            kapakGuncelle();
             if (n++ % 3 == 0 && w != null) w.evaluateJavascript(KALITE, null);
             el.postDelayed(this, 1000);
         }
@@ -169,7 +226,8 @@ public class YoutubeEkran extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (w == null) return;
-        if (SurusServisi.hareketKmh(this) > 8) { donus(); return; }
+        if (!yuklendi && SurusServisi.hareketKmh(this) > Ortu.KAPA) { donus(); return; }
+        kapakGuncelle();
         tamEkran();
         SurusServisi.onde(true);
         w.onResume();
@@ -195,7 +253,8 @@ public class YoutubeEkran extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (tam != null) { if (tamGeri != null) tamGeri.onCustomViewHidden(); }
+        if (ortu.kapali) donus();
+        else if (tam != null) { if (tamGeri != null) tamGeri.onCustomViewHidden(); }
         else if (w != null && w.canGoBack()) w.goBack();
         else donus();
     }
