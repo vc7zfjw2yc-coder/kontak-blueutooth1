@@ -11,6 +11,7 @@ import java.util.TreeMap;
 
 /** GPS noktalarından km hesaplar. Android'e bağlı değildir, tek başına test edilebilir. */
 public class KmHesap {
+    private static final long ELLE_MS = 24 * 3600 * 1000L;
     public static final long MOLA_MS = 10 * 60 * 1000L;   // bu kadar durunca yolculuk biter
     static final double ORAN_ICIN_METRE = 50000;
 
@@ -127,6 +128,8 @@ public class KmHesap {
     public double telEl = -1;        // telefonda elle girilmiş son gösterge km'si
     public boolean bosluk = true;    // son eşleşmeden beri araç GPS'i kesildi mi
     private boolean telTamam;        // GPS'siz yolu telefon ekledi: GPS gelince bir daha ekleme
+    public double elleFark;          // elle girişte gösterge kaç metre geri alındı
+    public long elleSaat;            // ne zaman
     public boolean elleGirildi;      // araçta elle girildi, telefona henüz gitmedi
 
     /**
@@ -142,7 +145,10 @@ public class KmHesap {
             boolean telElle = telEl >= 0 && Math.abs(el - telEl) > 0.01;
             // Elle girildikten sonra yol gidildiyse (GPS geç açılmış olabilir) telefon öndeyse o esas
             boolean aracElle = elleGirildi && !telElle && Math.abs(fark) <= 1000 && hamBeri < 1000;
-            if (!aracElle && (toplam < 1e6 || telElle || fark > 0.5 || fark < -1000 || (bosluk && fark > 0))) {
+            // Telefon düzeltmeyi henüz öğrenmemiş olabilir: eski, yüksek km'yi yeniden yollarsa alma
+            boolean eskiKm = !telElle && elleFark > 50 && Math.abs(saat - elleSaat) < ELLE_MS
+                    && Math.abs(fark * 1000 - elleFark) < Math.min(300, elleFark / 2);
+            if (!aracElle && !eskiKm && (toplam < 1e6 || telElle || fark > 0.5 || fark < -1000 || (bosluk && fark > 0))) {
                 if (toplam >= 1e6 && !telElle && fark > 0 && fark <= 30) {
                     molaKontrol(saat);
                     double m = fark * 1000;
@@ -178,6 +184,7 @@ public class KmHesap {
             double r = (m - sonAyar) / hamBeri;
             if (r > 0.9 && r < 1.1) oneri = r;
         }
+        elleFark = toplam - m; elleSaat = System.currentTimeMillis();
         toplam = m; sonAyar = m; hamBeri = 0; elleGirildi = true;
         return oneri;
     }
