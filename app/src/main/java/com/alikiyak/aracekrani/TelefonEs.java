@@ -33,6 +33,14 @@ class TelefonEs extends Thread {
     /** Telefon son bir dakikada bağlandı mı */
     static boolean yakinda() { return SystemClock.elapsedRealtime() - sonEs < 60000; }
 
+    private static volatile String vekil;          // iPhone'un internet geçidi, "ip:kapı"
+    private static volatile double telHiz;
+    private static volatile long telHizT = -1000000;
+    /** YouTube için iPhone'un internet geçidi; telefon hiç bağlanmadıysa ya da sürümü eskiyse null */
+    static String vekil() { return vekil; }
+    /** Telefonun son 15 saniyede bildirdiği hız (km/sa), yoksa 0 */
+    static double telefonHizi() { return SystemClock.elapsedRealtime() - telHizT < 15000 ? telHiz : 0; }
+
     private final Context c;
     private final Handler ana;
     private volatile boolean dur;
@@ -67,6 +75,9 @@ class TelefonEs extends Thread {
             o = new JSONObject(new String(b.toByteArray(), StandardCharsets.UTF_8));
             if (!tanidik(o)) return;
             karolariAl(o.optJSONObject("karolar"));
+            int kapi = o.optInt("vekil", 0);
+            if (kapi > 0 && kapi < 65536) vekil = k.getInetAddress().getHostAddress() + ":" + kapi;
+            if (o.has("hiz")) { telHiz = o.optDouble("hiz", 0); telHizT = SystemClock.elapsedRealtime(); }
         } catch (JSONException | IllegalArgumentException e) { return; }
         FutureTask<String> is = new FutureTask<>(() -> isle(o));
         ana.post(is);

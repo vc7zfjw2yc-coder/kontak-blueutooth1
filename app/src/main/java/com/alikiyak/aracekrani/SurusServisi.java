@@ -63,6 +63,9 @@ public class SurusServisi extends Service implements LocationListener {
     static boolean gpsVar() { return SystemClock.elapsedRealtime() - sonNokta < 5000; }
     static double hizKmh(Context c) { return gpsVar() ? Depo.km(c).hiz * 3.6 : 0; }
 
+    /** Araç ekranının GPS'i geç açılabildiği için telefonun hızına da bakar */
+    static double hareketKmh(Context c) { return Math.max(hizKmh(c), TelefonEs.telefonHizi()); }
+
     static void onde(boolean o) {
         ekranOnde = o;
         if (ben != null) ben.balonGuncelle();

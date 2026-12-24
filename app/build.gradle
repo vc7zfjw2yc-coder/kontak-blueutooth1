@@ -6,8 +6,8 @@ android {
         applicationId 'com.alikiyak.aracekrani'
         minSdk 23
         targetSdk 33
-        versionCode 6
-        versionName '1.4'
+        versionCode 7
+        versionName '1.5'
     }
     // Sabit imza: yeni sürüm eskisinin üstüne kurulur, km kayıtları silinmez
     signingConfigs {
@@ -21,4 +21,8 @@ android {
     buildTypes { release { minifyEnabled false; signingConfig signingConfigs.sabit } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
     lint { abortOnError false; checkReleaseBuilds false }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.8.0'   // YouTube ekranının internetini iPhone'dan geçirmek için
 }

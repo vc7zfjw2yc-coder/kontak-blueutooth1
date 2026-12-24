@@ -334,7 +334,7 @@ public class MainActivity extends Activity {
 
     /** Video yalnızca araç dururken açılır; araç yürüyünce servis ana ekrana döner. */
     private boolean videoIzin() {
-        if (SurusServisi.hizKmh(this) > 5) { mesaj("YouTube araç dururken açılır."); return false; }
+        if (SurusServisi.hareketKmh(this) > 5) { mesaj("YouTube araç dururken açılır."); return false; }
         if (Build.VERSION.SDK_INT >= 29 && !Settings.canDrawOverlays(this)) {
             mesaj("YouTube için önce \"üzerinde göster\" iznini aç. Araç yürüyünce ekranı bununla kapatıyorum.");
             ustteAc();
@@ -345,6 +345,11 @@ public class MainActivity extends Activity {
     }
 
     private void youtube() {
+        if (TelefonEs.vekil() != null) {
+            if (SurusServisi.hareketKmh(this) > 5) mesaj("YouTube araç dururken açılır.");
+            else ac(new Intent(this, YoutubeEkran.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return;
+        }
         for (Uyg u : uygulamalar()) if (video(u.r.activityInfo.packageName)) { baslat(u.kim); return; }
         if (videoIzin()) ac(new Intent(Intent.ACTION_VIEW, Uri.parse("https://m.youtube.com")));
     }

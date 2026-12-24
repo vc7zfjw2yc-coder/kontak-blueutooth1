@@ -30,6 +30,10 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <activity android:name=".YoutubeEkran" android:exported="false" android:label="YouTube"
+            android:launchMode="singleTask" android:taskAffinity="com.alikiyak.aracekrani.youtube"
+            android:excludeFromRecents="true" android:hardwareAccelerated="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density" />
         <service android:name=".SurusServisi" android:exported="false"
             android:foregroundServiceType="location" />
         <receiver android:name=".AcilisAlici" android:exported="true">
