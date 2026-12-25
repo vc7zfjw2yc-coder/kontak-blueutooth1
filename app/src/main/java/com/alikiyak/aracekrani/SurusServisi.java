@@ -73,6 +73,8 @@ public class SurusServisi extends Service implements LocationListener {
         if (ben != null) ben.balonGuncelle();
     }
 
+    private Bekci bekci;
+
     @Override public void onCreate() {
         super.onCreate();
         ben = this;
@@ -82,6 +84,8 @@ public class SurusServisi extends Service implements LocationListener {
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         es = new TelefonEs(this, el);
         es.start();
+        bekci = new Bekci(this);
+        bekci.start();
     }
 
     @Override public int onStartCommand(Intent i, int f, int id) {
@@ -231,6 +235,7 @@ public class SurusServisi extends Service implements LocationListener {
 
     @Override public void onDestroy() {
         es.kapat();
+        bekci.kapat();
         el.removeCallbacksAndMessages(null);
         if (dinliyor) lm.removeUpdates(this);
         if (balon != null) try { wm.removeView(balon); } catch (RuntimeException ignored) { }

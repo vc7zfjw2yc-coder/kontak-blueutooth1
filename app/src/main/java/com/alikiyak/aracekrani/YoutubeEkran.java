@@ -231,6 +231,8 @@ public class YoutubeEkran extends Activity {
         tamEkran();
         SurusServisi.onde(true);
         w.onResume();
+        w.resumeTimers();
+        el.removeCallbacks(kapan);
         yukle();
         el.removeCallbacks(tik);
         el.post(tik);
@@ -240,7 +242,15 @@ public class YoutubeEkran extends Activity {
         super.onPause();
         el.removeCallbacks(tik);
         SurusServisi.onde(false);
-        if (w != null) { w.evaluateJavascript(DURDUR, null); w.onPause(); }
+        if (w != null) { w.evaluateJavascript(DURDUR, null); w.onPause(); w.pauseTimers(); }
+    }
+
+    /** Arkada kalan YouTube çok bellek tutar: üç dakika sonra ya da bellek azalınca kapanır */
+    private final Runnable kapan = this::finish;
+    @Override protected void onStop() { super.onStop(); el.removeCallbacks(kapan); el.postDelayed(kapan, 180_000); }
+    @Override public void onTrimMemory(int d) {
+        super.onTrimMemory(d);
+        if (d == TRIM_MEMORY_RUNNING_LOW || d == TRIM_MEMORY_RUNNING_CRITICAL || d >= TRIM_MEMORY_BACKGROUND) if (!hasWindowFocus()) finish();
     }
 
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) tamEkran(); }
@@ -261,7 +271,7 @@ public class YoutubeEkran extends Activity {
 
     @Override protected void onDestroy() {
         el.removeCallbacksAndMessages(null);
-        if (w != null) { ((ViewGroup) w.getParent()).removeView(w); w.destroy(); w = null; }
+        if (w != null) { ((ViewGroup) w.getParent()).removeView(w); w.resumeTimers(); w.destroy(); w = null; }
         super.onDestroy();
     }
 }

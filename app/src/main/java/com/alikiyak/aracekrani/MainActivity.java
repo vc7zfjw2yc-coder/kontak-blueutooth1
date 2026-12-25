@@ -152,9 +152,6 @@ public class MainActivity extends Activity {
         cz.gps = SurusServisi.hizVar();
         cz.gpsAd = SurusServisi.gpsVar() ? "GPS" : "iPhone";
         cz.sinir = ayar.getInt("sinir", 120);
-        cz.sarki = Calan.sarki;
-        cz.sanatci = Calan.sanatci;
-        cz.kapak = Calan.kapak;
         cz.bugun = Bicim.km1(k.bugun(n));
         cz.ay = Bicim.km1(k.ay(n));
         cz.toplam = Bicim.km0(k.toplam);
@@ -474,8 +471,7 @@ public class MainActivity extends Activity {
                 "İzinler (konum)",
                 "Canlı harita: " + (canli ? "açık" : "kapalı"),
                 "Harita yönü: " + (kuzey ? "kuzey üstte" : "gittiğin yön üstte"),
-                "Çalan şarkıyı göster: " + (!Calan.izin(this) ? "izin bekliyor" : Calan.sarki.isEmpty() ? "açık, bilgi gelmiyor" : "açık"),
-                "Cihaz bilgisi (gerçek Android ve RAM)"};
+                "Cihaz bilgisi ve donma kaydı"};
         new AlertDialog.Builder(this).setTitle("Ayarlar  ·  Design: Ali Kıyak").setItems(m, (d, w) -> {
             switch (w) {
                 case 0: kmGir(); break;
@@ -495,21 +491,9 @@ public class MainActivity extends Activity {
                     break;
                 case 9: ayar.edit().putBoolean("canli", !canli).apply(); haritaAyarla(); ayarlar(); break;
                 case 10: ayar.edit().putBoolean("kuzey", !kuzey).apply(); haritaAyarla(); ayarlar(); break;
-                case 11: calanPencere(); break;
                 default: cihaz();
             }
         }).setPositiveButton("Kapat", null).show();
-    }
-
-    private void calanPencere() {
-        if (Calan.izin(this)) {
-            new AlertDialog.Builder(this).setTitle("Çalan şarkı kontrolü").setMessage(Calan.rapor(this)).setPositiveButton("Kapat", null)
-                    .setNeutralButton("Yenile", (d, w) -> calanPencere()).show();
-            return;
-        }
-        new AlertDialog.Builder(this).setTitle("Çalan şarkıyı göster").setMessage("Şarkının adını ve kapağını görebilmek için Android \"bildirim erişimi\" istiyor. "
-                + "Açılan listede Araç Ekranı'nı aç.\n\nBildirimlerin kaydedilmez ve hiçbir yere gönderilmez.")
-                .setNegativeButton("Vazgeç", null).setPositiveButton("İzin ver", (d, w) -> ac(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"))).show();
     }
 
     /** Eski sürümde kaydedilmiş sahte GPS hızları gösterilmez */
@@ -595,7 +579,7 @@ public class MainActivity extends Activity {
         ((ActivityManager) getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(m);
         StatFs f = new StatFs(Environment.getDataDirectory().getPath());
         double g = 1024.0 * 1024 * 1024;
-        new AlertDialog.Builder(this).setTitle("Cihaz bilgisi").setMessage(String.format(TR,
+        new AlertDialog.Builder(this).setTitle("Cihaz bilgisi").setMessage(Bekci.rapor(this) + "\n\n" + String.format(TR,
                 "Yazan Android sürümü: %s\nSistemin API seviyesi: %d\n(29 = Android 10, 30 = 11, 31-32 = 12, 33 = 13, 34 = 14)\n\nRAM: %.1f GB (boş %.1f GB)\nDepolama: %.1f GB\nİşlemci: %s, %d çekirdek\nModel: %s %s\n\nBazı araç ekranlarında yazılım bu değerleri de değiştirebilir.",
                 Build.VERSION.RELEASE, Build.VERSION.SDK_INT, m.totalMem / g, m.availMem / g, f.getTotalBytes() / g,
                 Build.HARDWARE, Runtime.getRuntime().availableProcessors(), Build.MANUFACTURER, Build.MODEL))
