@@ -131,8 +131,13 @@ public class KmHesap {
 
     public String gun(long saat) { return gunBicim.format(new Date(saat)); }
     public double bugun(long saat) { Double d = gunler.get(gun(saat)); return d == null ? 0 : d; }
+    public double ayBas;             // telefona göre ay başındaki gösterge (metre)
+    public String ayAd = "";         // hangi ay, "2026-12"
+
     public double ay(long saat) {
         String a = gun(saat).substring(0, 7);
+        // Uygulama bu ayın ortasında kurulduysa öncesini telefon bilir
+        if (a.equals(ayAd) && ayBas > 0 && toplam > ayBas && gunler.lowerKey(a) == null) return toplam - ayBas;
         double t = 0;
         for (Map.Entry<String, Double> e : gunler.entrySet()) if (e.getKey().startsWith(a)) t += e.getValue();
         return t;

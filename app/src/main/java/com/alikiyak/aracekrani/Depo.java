@@ -23,6 +23,8 @@ final class Depo {
         k.hamBeri = say(p, "hamBeri", 0);
         k.elleFark = say(p, "elleFark", 0);
         k.elleSaat = p.getLong("elleSaat", 0);
+        k.ayBas = say(p, "ayBas", 0);
+        k.ayAd = p.getString("ayAd", "");
         k.hamToplam = say(p, "hamToplam", 0);
         k.lat = say(p, "lat", 0);
         k.lon = say(p, "lon", 0);
@@ -49,6 +51,7 @@ final class Depo {
                 .putString("gunler", km.gunYaz())
                 .putString("yakit", km.yakitYaz())
                 .putString("elleFark", "" + km.elleFark).putLong("elleSaat", km.elleSaat)
+                .putString("ayBas", "" + km.ayBas).putString("ayAd", km.ayAd)
                 .putString("telEl", "" + km.telEl).putBoolean("elleGirildi", km.elleGirildi);
         if (km.konumVar) e.putString("lat", "" + km.lat).putString("lon", "" + km.lon);
         e.apply();

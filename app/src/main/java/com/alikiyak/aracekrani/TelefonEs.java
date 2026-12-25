@@ -155,6 +155,10 @@ class TelefonEs extends Thread {
                 gps, o.optDouble("hiz", 0), esT == 0 ? 0 : simdi - esT, System.currentTimeMillis());
         esT = simdi;
         km.telefonYakit(l);
+        if (o.optDouble("ayBas", 0) > 0 && o.optString("ay").matches("\\d{4}-\\d{2}")) {
+            km.ayBas = o.optDouble("ayBas") * 1000;
+            km.ayAd = o.optString("ay");
+        }
         a.edit().putString("telefon", kim).putLong("esZaman", System.currentTimeMillis()).apply();
         Depo.kaydet(c);
         return new JSONObject().put("app", "aracekrani").put("km", km.toplam / 1000).put("gps", gps).put("karo", new JSONArray(ist)).toString();
