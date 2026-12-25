@@ -6,8 +6,8 @@ android {
         applicationId 'com.alikiyak.aracekrani'
         minSdk 23
         targetSdk 33
-        versionCode 14
-        versionName '2.2'
+        versionCode 15
+        versionName '2.3'
     }
     // Sabit imza: yeni sürüm eskisinin üstüne kurulur, km kayıtları silinmez
     signingConfigs {

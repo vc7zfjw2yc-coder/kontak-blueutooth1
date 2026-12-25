@@ -58,12 +58,13 @@ public class MainActivity extends Activity {
     private Ekran ekran;
     private SharedPreferences ayar;
     private float hedef;
-    private final SimpleDateFormat saatB = new SimpleDateFormat("HH:mm", TR), tarihB = new SimpleDateFormat("d MMM EEE", TR);
+    private static final SimpleDateFormat saatB = new SimpleDateFormat("HH:mm", TR), tarihB = new SimpleDateFormat("d MMM EEE", TR);
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         ayar = Depo.ayar(this);
+        ben = this;
         ekran = new Ekran(this);
         setContentView(ekran);
         if (!ayar.getBoolean("ilk", false)) otomatikSec();
@@ -136,14 +137,20 @@ public class MainActivity extends Activity {
     };
 
     private void doldur() {
-        KmHesap k = Depo.km(this);
+        veri(this, cz);
+        hedef = (float) SurusServisi.hizKmh(this);
+    }
+
+    /** Ekrandaki bütün yazılar; uzaktan panel de bunları kullanır */
+    static void veri(android.content.Context c, EkranCizici cz) {
+        SharedPreferences ayar = Depo.ayar(c);
+        KmHesap k = Depo.km(c);
         long n = System.currentTimeMillis();
         Date d = new Date(n);
         cz.saat = saatB.format(d);
         cz.tarih = tarihB.format(d);
         cz.gps = SurusServisi.hizVar();
         cz.gpsAd = SurusServisi.gpsVar() ? "GPS" : "iPhone";
-        hedef = (float) SurusServisi.hizKmh(this);
         cz.sinir = ayar.getInt("sinir", 120);
         cz.bugun = Bicim.km1(k.bugun(n));
         cz.ay = Bicim.km1(k.ay(n));
@@ -166,7 +173,7 @@ public class MainActivity extends Activity {
         cz.haritaAlt = h.isEmpty() ? "seçmek için dokun" : "telefondan açılır";
     }
 
-    private final SimpleDateFormat gunAy = trBicim("dd.MM"), gunAyYil = trBicim("dd.MM.yyyy");
+    static final SimpleDateFormat gunAy = trBicim("dd.MM"), gunAyYil = trBicim("dd.MM.yyyy");
     private static SimpleDateFormat trBicim(String s) {
         SimpleDateFormat f = new SimpleDateFormat(s, TR);
         f.setTimeZone(TimeZone.getTimeZone("Europe/Istanbul"));
@@ -277,8 +284,11 @@ public class MainActivity extends Activity {
         e.apply();
     }
 
-    private void kutulariYukle() {
-        PackageManager pm = getPackageManager();
+    private void kutulariYukle() { kutular(this, cz); }
+
+    static void kutular(android.content.Context c0, EkranCizici cz) {
+        SharedPreferences ayar = Depo.ayar(c0);
+        PackageManager pm = c0.getPackageManager();
         for (int i = 0; i < 4; i++) {
             cz.ad[i] = null; cz.simge[i] = null;
             ComponentName c = ComponentName.unflattenFromString(ayar.getString("kutu" + i, ""));
@@ -361,6 +371,35 @@ public class MainActivity extends Activity {
         if (!m.isEmpty()) baslat(m);
         else if (h.isEmpty()) uygSec("Araç ekranındaki CarPlay uygulaması hangisi?", "harita");
         else { mesaj("CarPlay'de YouTube Music simgesine dokun."); baslat(h); }
+    }
+
+    // ---- uzaktan panel ----
+    static MainActivity ben;
+
+    @Override protected void onDestroy() { if (ben == this) ben = null; super.onDestroy(); }
+
+    /** Panelden değişen ayarları ekrana yansıtır */
+    static void yenile() {
+        MainActivity m = ben;
+        if (m == null) return;
+        m.haritaAyarla();
+        m.doldur();
+        m.ekran.invalidate();
+    }
+
+    /** Panelden basılan düğme; araçta soru penceresi açacak olanlar yapılmaz */
+    static String uzaktanDokun(int n) {
+        MainActivity m = ben;
+        if (m == null) return "Araç Ekranı şu an açık değil.";
+        if (n >= EkranCizici.GERI && n <= EkranCizici.ILERI) { m.dokun(n); return null; }
+        if (SurusServisi.hareketKmh(m) > 5) return "Araç giderken ekrandaki uygulama değiştirilmez.";
+        boolean carplay = !m.ayar.getString("harita", "").isEmpty();
+        if (n == EkranCizici.HARITA ? carplay : n == EkranCizici.MUZIK ? carplay || !m.ayar.getString("ytmuzik", "").isEmpty()
+                : n == EkranCizici.VIDEO || (n >= EkranCizici.KUTU && n < EkranCizici.KUTU + 4 && m.cz.ad[n - EkranCizici.KUTU] != null)) {
+            m.dokun(n);
+            return null;
+        }
+        return "Bu düğmenin uygulaması araçta seçilmemiş.";
     }
 
     // ---- dokunma ----

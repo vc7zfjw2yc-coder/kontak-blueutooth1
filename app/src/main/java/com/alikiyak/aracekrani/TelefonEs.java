@@ -99,7 +99,7 @@ class TelefonEs extends Thread {
     private boolean tanidik(JSONObject o) {
         String kim = o.optString("kim"), kayitli = Depo.ayar(c).getString("telefon", "");
         if (!"araclarim".equals(o.optString("app")) || kim.length() < 8) return false;
-        return kayitli.isEmpty() ? !o.has("karolar") : kayitli.equals(kim);
+        return kayitli.isEmpty() ? !o.has("karolar") && !o.has("simge") : kayitli.equals(kim);
     }
 
     /** {"x_y": png(base64)} */
@@ -121,6 +121,7 @@ class TelefonEs extends Thread {
         sonEs = SystemClock.elapsedRealtime();
         HaritaKaro h = HaritaKaro.ben;
         List<String> ist = h == null ? new ArrayList<>() : h.istek();
+        if (o.has("simge")) return new JSONObject().put("app", "aracekrani").put("simge", Pano.simgeler(c)).toString();
         if (o.has("karolar")) {
             // Az önce gelenler henüz işlenmemiş olabilir, yeniden isteme
             JSONObject gelen = o.getJSONObject("karolar");
@@ -161,6 +162,11 @@ class TelefonEs extends Thread {
         }
         a.edit().putString("telefon", kim).putLong("esZaman", System.currentTimeMillis()).apply();
         Depo.kaydet(c);
-        return new JSONObject().put("app", "aracekrani").put("km", km.toplam / 1000).put("gps", gps).put("karo", new JSONArray(ist)).toString();
+        // Panelden gelen ayar, telefonun km'si işlendikten sonra: elle girilen km ezilmesin
+        JSONObject kmt = o.has("kmd") ? Pano.komut(c, o.getJSONObject("kmd")) : null;
+        JSONObject y = new JSONObject().put("app", "aracekrani").put("km", km.toplam / 1000).put("gps", gps).put("karo", new JSONArray(ist));
+        if (kmt != null) y.put("kmdOk", kmt);
+        if (o.has("pano")) y.put("ekran", Pano.ekran(c));
+        return y.toString();
     }
 }

@@ -49,6 +49,8 @@ class HaritaCizici {
         }
     }
 
+    double yon() { return yon; }
+
     boolean hareketli() { return var && (hizPx > 0 || Math.hypot(hx - gx, hy - gy) > 1); }
 
     private void ilerle(long simdi) {
