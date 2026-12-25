@@ -144,6 +144,7 @@ class TelefonEs extends Thread {
             y.tlKm = Math.max(0, f.optDouble("c", 0));
             if (y.metre > 0 && y.saat > 0) l.add(y);
         }
+        if (o.has("saat")) Saat.ogren(o.optLong("saat"));
         long simdi = SystemClock.elapsedRealtime();
         boolean gps = SurusServisi.gpsVar();
         if (!gps && o.has("lat") && o.has("lon") && o.optDouble("hata", 999) <= 60) {
@@ -153,14 +154,14 @@ class TelefonEs extends Thread {
             SurusServisi.harita.konum(la, lo, o.optDouble("hiz", 0) / 3.6, o.has("yon") ? o.getDouble("yon") : Double.NaN, simdi);
         }
         km.telefonEsle(o.optDouble("km", 0), o.optDouble("oran", 1), o.optDouble("el", 0), o.optDouble("ham", 0),
-                gps, o.optDouble("hiz", 0), esT == 0 ? 0 : simdi - esT, System.currentTimeMillis());
+                gps, o.optDouble("hiz", 0), esT == 0 ? 0 : simdi - esT, Saat.simdi());
         esT = simdi;
         km.telefonYakit(l);
         if (o.optDouble("ayBas", 0) > 0 && o.optString("ay").matches("\\d{4}-\\d{2}")) {
             km.ayBas = o.optDouble("ayBas") * 1000;
             km.ayAd = o.optString("ay");
         }
-        a.edit().putString("telefon", kim).putLong("esZaman", System.currentTimeMillis()).apply();
+        a.edit().putString("telefon", kim).putLong("esZaman", Saat.simdi()).apply();
         Depo.kaydet(c);
         // Panelden gelen ayar, telefonun km'si işlendikten sonra: elle girilen km ezilmesin
         JSONObject kmt = o.has("kmd") ? Pano.komut(c, o.getJSONObject("kmd")) : null;

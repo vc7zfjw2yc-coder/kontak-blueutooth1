@@ -108,7 +108,7 @@ public class SurusServisi extends Service implements LocationListener {
         @Override public void run() {
             dinle();
             if (!gpsVar()) km.bosluk = true;
-            km.bostaKontrol(System.currentTimeMillis());
+            km.bostaKontrol(Saat.simdi());
             long n = SystemClock.elapsedRealtime();
             if (n - sonKayit > 5000) { sonKayit = n; Depo.kaydet(SurusServisi.this); }
             if (videoAcik && !ekranOnde && hizKmh(SurusServisi.this) > 10) {
@@ -123,7 +123,8 @@ public class SurusServisi extends Service implements LocationListener {
 
     @Override public void onLocationChanged(Location l) {
         long saat = l.getTime();
-        if (saat < 1704067200000L) saat = System.currentTimeMillis();   // eski GPS yongası tarihi yanlış verebilir
+        Saat.ogren(saat + (SystemClock.elapsedRealtimeNanos() - l.getElapsedRealtimeNanos()) / 1000000L);
+        if (saat < 1704067200000L) saat = Saat.simdi();   // eski GPS yongası tarihi yanlış verebilir
         sonNokta = SystemClock.elapsedRealtime();
         double hiz = l.hasSpeed() ? l.getSpeed() : -1, tel = TelefonEs.tazeHiz() / 3.6;
         if (tel >= 0 && hiz > tel + 20) hiz = tel;      // iPhone 70 km/sa'ten fazla düşük diyorsa araç GPS'i yanılıyor

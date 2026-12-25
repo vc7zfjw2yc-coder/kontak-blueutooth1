@@ -57,7 +57,7 @@ class Bekci extends Thread {
         } catch (RuntimeException ignored) { }
         android.content.SharedPreferences a = Depo.ayar(c);
         a.edit().putInt("donmaSay", a.getInt("donmaSay", 0) + 1)
-                .putString("donma", new SimpleDateFormat("dd.MM HH:mm:ss", Locale.US).format(new Date()) + ", " + sure / 1000 + " sn\n" + m + iz).apply();
+                .putString("donma", new SimpleDateFormat("dd.MM HH:mm:ss", Locale.US).format(new Date(Saat.simdi())) + ", " + sure / 1000 + " sn\n" + m + iz).apply();
     }
 
     static String rapor(Context c) {

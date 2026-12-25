@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 /** Kayıtlar ve ayarlar. */
 final class Depo {
     private static KmHesap km;
+    private static long sonSaat;
     private Depo() { }
 
     static SharedPreferences ayar(Context c) { return c.getSharedPreferences("ayar", Context.MODE_PRIVATE); }
@@ -14,6 +15,8 @@ final class Depo {
     static KmHesap km(Context c) {
         if (km != null) return km;
         SharedPreferences p = kayit(c);
+        sonSaat = p.getLong("saat", 0);
+        Saat.sonBilinen(sonSaat, System.currentTimeMillis());
         KmHesap k = new KmHesap();
         k.toplam = say(p, "toplam", 0);
         k.oran = say(p, "oran", 1);
@@ -43,7 +46,8 @@ final class Depo {
 
     static void kaydet(Context c) {
         if (km == null) return;
-        SharedPreferences.Editor e = kayit(c).edit()
+        sonSaat = Math.max(sonSaat, Saat.simdi());
+        SharedPreferences.Editor e = kayit(c).edit().putLong("saat", sonSaat)
                 .putString("toplam", "" + km.toplam).putString("oran", "" + km.oran)
                 .putString("sonAyar", "" + km.sonAyar).putString("hamBeri", "" + km.hamBeri)
                 .putString("hamToplam", "" + km.hamToplam)

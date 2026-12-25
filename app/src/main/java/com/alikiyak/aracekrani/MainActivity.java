@@ -145,7 +145,7 @@ public class MainActivity extends Activity {
     static void veri(android.content.Context c, EkranCizici cz) {
         SharedPreferences ayar = Depo.ayar(c);
         KmHesap k = Depo.km(c);
-        long n = System.currentTimeMillis();
+        long n = Saat.simdi();
         Date d = new Date(n);
         cz.saat = saatB.format(d);
         cz.tarih = tarihB.format(d);
@@ -193,7 +193,7 @@ public class MainActivity extends Activity {
             l.add(YAKIT_AD[y.tur == 0 ? 0 : 1] + ", " + gunAyYil.format(new Date(y.saat)) + "\n" + Bicim.km0(y.metre) + " km'de" + (y.litre > 0 ? String.format(TR, ", %.2f litre", y.litre) : "") + (y.tel ? " (iPhone'dan)" : ""));
         new AlertDialog.Builder(this).setTitle("Yakıt")
                 .setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, l), (d, w) -> {
-                    if (w < 2) { yakitGir(w, System.currentTimeMillis(), "", ""); return; }
+                    if (w < 2) { yakitGir(w, Saat.simdi(), "", ""); return; }
                     final KmHesap.Yakit y = k.yakitlar.get(w - 2);
                     if (y.tel) { mesaj("Bu kayıt iPhone'dan geldi, oradan değiştir."); return; }
                     new AlertDialog.Builder(this).setMessage("Bu yakıt kaydı silinsin mi?\n\n" + l.get(w))
@@ -238,10 +238,11 @@ public class MainActivity extends Activity {
                 })
                 .setNeutralButton("Tarihi değiştir", (d, w) -> {
                     final Calendar c = Calendar.getInstance(TimeZone.getTimeZone("Europe/Istanbul"));
+                    c.setTimeInMillis(Saat.simdi());
                     c.setTimeInMillis(saat);
                     new DatePickerDialog(this, (v, yil, ay, gun) -> {
                         c.set(yil, ay, gun);
-                        yakitGir(tur, Math.min(c.getTimeInMillis(), System.currentTimeMillis()), e.getText().toString().trim(), m.getText().toString().trim());
+                        yakitGir(tur, Math.min(c.getTimeInMillis(), Saat.simdi()), e.getText().toString().trim(), m.getText().toString().trim());
                     }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show();
                 })
                 .setNegativeButton("Vazgeç", null).show();

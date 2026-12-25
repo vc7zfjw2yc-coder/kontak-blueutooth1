@@ -134,10 +134,18 @@ public class KmHesap {
     public double ayBas;             // telefona göre ay başındaki gösterge (metre)
     public String ayAd = "";         // hangi ay, "2026-12"
 
+    /** Geçen aydan kayıt var mı; saat bozukken yazılmış daha eski günler sayılmaz */
+    private boolean oncekiAyVar(String a) {
+        int y = Integer.parseInt(a.substring(0, 4)), m = Integer.parseInt(a.substring(5)) - 1;
+        if (m == 0) { m = 12; y--; }
+        String o = String.format(java.util.Locale.US, "%04d-%02d", y, m), k = gunler.lowerKey(a);
+        return k != null && k.compareTo(o) >= 0;
+    }
+
     public double ay(long saat) {
         String a = gun(saat).substring(0, 7);
         // Uygulama bu ayın ortasında kurulduysa öncesini telefon bilir
-        if (a.equals(ayAd) && ayBas > 0 && toplam > ayBas && gunler.lowerKey(a) == null) return toplam - ayBas;
+        if (a.equals(ayAd) && ayBas > 0 && toplam > ayBas && !oncekiAyVar(a)) return toplam - ayBas;
         double t = 0;
         for (Map.Entry<String, Double> e : gunler.entrySet()) if (e.getKey().startsWith(a)) t += e.getValue();
         return t;
@@ -203,7 +211,7 @@ public class KmHesap {
             double r = (m - sonAyar) / hamBeri;
             if (r > 0.9 && r < 1.1) oneri = r;
         }
-        elleFark = toplam - m; elleSaat = System.currentTimeMillis();
+        elleFark = toplam - m; elleSaat = Saat.simdi();
         toplam = m; sonAyar = m; hamBeri = 0; elleGirildi = true;
         return oneri;
     }
