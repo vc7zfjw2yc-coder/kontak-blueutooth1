@@ -104,6 +104,7 @@ public class SurusServisi extends Service implements LocationListener {
         @Override public void run() {
             dinle();
             if (!gpsVar()) km.bosluk = true;
+            km.bostaKontrol(System.currentTimeMillis());
             long n = SystemClock.elapsedRealtime();
             if (n - sonKayit > 5000) { sonKayit = n; Depo.kaydet(SurusServisi.this); }
             if (videoAcik && !ekranOnde && hizKmh(SurusServisi.this) > 10) {

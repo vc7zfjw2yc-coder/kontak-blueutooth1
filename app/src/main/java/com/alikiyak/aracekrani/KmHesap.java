@@ -114,6 +114,11 @@ public class KmHesap {
         if (simdi != null && Math.abs(saat - simdi.son) > MOLA_MS) bitir();
     }
 
+    /** GPS beklemeden biten yolculuğu kapatır; saat geri kalmışsa (açılışta tarih yanlış olabilir) dokunmaz */
+    public void bostaKontrol(long saat) {
+        if (simdi != null && saat - simdi.son > MOLA_MS) bitir();
+    }
+
     public void bitir() {
         if (simdi == null) return;
         if (simdi.metre >= 300) {
