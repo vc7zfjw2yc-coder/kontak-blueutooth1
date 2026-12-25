@@ -18,6 +18,8 @@ class EkranCizici {
     String yol = "", sure = "", ort = "", enYuksek = "", haritaAlt = "", ham = "";
     final String[] ad = new String[4];
     final Bitmap[] simge = new Bitmap[4];
+    String sarki = "", sanatci = "";      // çalan şarkı; boşsa yalnızca düğmeler
+    Bitmap kapak;
     /** Son yakıttan beri: LPG, benzin */
     final String[] yakitKm = new String[2], yakitAlt = {"", ""}, tuketim = {"", ""}, tlKm = {"", ""};
     /** Canlı harita açıksa çizici, kapalıysa null: o zaman büyük yuvarlak gösterge */
@@ -89,11 +91,18 @@ class EkranCizici {
         float ky = alan[YAKIT].bottom + g, kw = (sw - 3 * g) / 4;
         for (int i = 0; i < 4; i++) alan[KUTU + i].set(sx + i * (kw + g), ky, sx + i * (kw + g) + kw, ky + b * 21);
         muzik.set(sx, ky + b * 21 + g, sx + sw, sy + sh);
-        for (int i = 0; i < 3; i++) alan[GERI + i].set(sx + sw * i / 3, muzik.top, sx + sw * (i + 1) / 3, muzik.bottom);
+        muzikDuzen();
     }
     final RectF haritaKart = new RectF();
 
+    /** Şarkı biliniyorsa solda kapak ve ad, düğmeler sağda; bilinmiyorsa düğmeler bütün genişlikte */
+    private void muzikDuzen() {
+        float l = sarki.isEmpty() ? muzik.left : muzik.left + muzik.width() * .56f, w = (muzik.right - l) / 3;
+        for (int i = 0; i < 3; i++) alan[GERI + i].set(l + w * i, muzik.top, l + w * (i + 1), muzik.bottom);
+    }
+
     int bul(float x, float y) {
+        if (!sarki.isEmpty() && muzik.contains(x, y) && x < alan[GERI].left) return MUZIK;
         if (haritaKart.contains(x, y)) return HARITA;
         if (yolKart.contains(x, y)) return YOLCULUK;
         for (int i = 0; i < ADET; i++) if (alan[i].contains(x, y)) return i;
@@ -113,6 +122,7 @@ class EkranCizici {
     }
 
     void ciz(Canvas c) {
+        muzikDuzen();
         c.drawColor(ZEMIN);
         Paint.Align O = Paint.Align.CENTER, S = Paint.Align.LEFT;
         // üst / sol şerit
@@ -205,11 +215,24 @@ class EkranCizici {
             yazi(c, ad[i] == null ? "Ekle" : ad[i], r.centerX(), r.bottom - 14 * u, 17, SOLUK, false, O, r.width() - 12 * u);
         }
         kart(c, muzik, KART);
+        if (!sarki.isEmpty()) sarkiCiz(c);
         for (int i = GERI; i <= ILERI; i++) {
             if (basili == i) kart(c, alan[i], KART2);
             sekil(c, i, alan[i].centerX(), alan[i].centerY(), Math.min(20 * u, alan[i].height() * .28f), YAZI);
         }
     }
+
+    private void sarkiCiz(Canvas c) {
+        float k = muzik.height() - 18 * u, x = muzik.left + 9 * u, y = muzik.top + 9 * u, tx = x + k + 13 * u, en = alan[GERI].left - tx - 4 * u;
+        t.set(x, y, x + k, y + k);
+        if (kapak != null) { p.setStyle(Paint.Style.FILL); p.setColor(YAZI); c.drawBitmap(kapak, null, t, p); }
+        else { p.setStyle(Paint.Style.FILL); p.setColor(KART2); c.drawRoundRect(t, 12 * u, 12 * u, p); sekil(c, MUZIK, t.centerX(), t.centerY(), k * .26f, 0xFFFFB74D); }
+        boolean tek = sanatci.isEmpty();
+        yazi(c, kisalt(sarki, 26), tx, muzik.centerY() + (tek ? 7 : -3) * u, 21, YAZI, true, Paint.Align.LEFT, en);
+        if (!tek) yazi(c, kisalt(sanatci, 30), tx, muzik.centerY() + 22 * u, 17, SOLUK, false, Paint.Align.LEFT, en);
+    }
+
+    private static String kisalt(String s, int n) { return s.length() > n ? s.substring(0, n - 1).trim() + "…" : s; }
 
     private void gpsYaz(Canvas c, float x, float y) {
         yazi(c, gps ? gpsAd : "GPS yok", x + 7 * u, y, 15, gps ? YESIL : KIRMIZI, false, Paint.Align.CENTER, 0);

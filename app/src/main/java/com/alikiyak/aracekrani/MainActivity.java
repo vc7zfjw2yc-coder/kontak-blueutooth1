@@ -152,6 +152,9 @@ public class MainActivity extends Activity {
         cz.gps = SurusServisi.hizVar();
         cz.gpsAd = SurusServisi.gpsVar() ? "GPS" : "iPhone";
         cz.sinir = ayar.getInt("sinir", 120);
+        cz.sarki = Calan.sarki;
+        cz.sanatci = Calan.sanatci;
+        cz.kapak = Calan.kapak;
         cz.bugun = Bicim.km1(k.bugun(n));
         cz.ay = Bicim.km1(k.ay(n));
         cz.toplam = Bicim.km0(k.toplam);
@@ -471,6 +474,7 @@ public class MainActivity extends Activity {
                 "İzinler (konum)",
                 "Canlı harita: " + (canli ? "açık" : "kapalı"),
                 "Harita yönü: " + (kuzey ? "kuzey üstte" : "gittiğin yön üstte"),
+                "Çalan şarkıyı göster: " + (!Calan.izin(this) ? "izin bekliyor" : Calan.sarki.isEmpty() ? "açık, bilgi gelmiyor" : "açık"),
                 "Cihaz bilgisi (gerçek Android ve RAM)"};
         new AlertDialog.Builder(this).setTitle("Ayarlar  ·  Design: Ali Kıyak").setItems(m, (d, w) -> {
             switch (w) {
@@ -491,9 +495,21 @@ public class MainActivity extends Activity {
                     break;
                 case 9: ayar.edit().putBoolean("canli", !canli).apply(); haritaAyarla(); ayarlar(); break;
                 case 10: ayar.edit().putBoolean("kuzey", !kuzey).apply(); haritaAyarla(); ayarlar(); break;
+                case 11: calanPencere(); break;
                 default: cihaz();
             }
         }).setPositiveButton("Kapat", null).show();
+    }
+
+    private void calanPencere() {
+        if (Calan.izin(this)) {
+            new AlertDialog.Builder(this).setTitle("Çalan şarkı kontrolü").setMessage(Calan.rapor(this)).setPositiveButton("Kapat", null)
+                    .setNeutralButton("Yenile", (d, w) -> calanPencere()).show();
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle("Çalan şarkıyı göster").setMessage("Şarkının adını ve kapağını görebilmek için Android \"bildirim erişimi\" istiyor. "
+                + "Açılan listede Araç Ekranı'nı aç.\n\nBildirimlerin kaydedilmez ve hiçbir yere gönderilmez.")
+                .setNegativeButton("Vazgeç", null).setPositiveButton("İzin ver", (d, w) -> ac(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"))).show();
     }
 
     /** Eski sürümde kaydedilmiş sahte GPS hızları gösterilmez */
