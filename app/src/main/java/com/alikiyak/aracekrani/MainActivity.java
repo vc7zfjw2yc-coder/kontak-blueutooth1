@@ -495,7 +495,8 @@ public class MainActivity extends Activity {
                 "İzinler (konum)",
                 "Canlı harita: " + (canli ? "açık" : "kapalı"),
                 "Harita yönü: " + (kuzey ? "kuzey üstte" : "gittiğin yön üstte"),
-                "Cihaz bilgisi ve donma kaydı"};
+                "Cihaz bilgisi ve donma kaydı",
+                "OBD denemesi (aracın kendi bilgileri)"};
         new AlertDialog.Builder(this).setTitle("Ayarlar  ·  Design: Ali Kıyak").setItems(m, (d, w) -> {
             switch (w) {
                 case 0: kmGir(); break;
@@ -515,6 +516,7 @@ public class MainActivity extends Activity {
                     break;
                 case 9: ayar.edit().putBoolean("canli", !canli).apply(); haritaAyarla(); ayarlar(); break;
                 case 10: ayar.edit().putBoolean("kuzey", !kuzey).apply(); haritaAyarla(); ayarlar(); break;
+                case 12: startActivity(new Intent(this, ObdDeneme.class)); break;
                 default: cihaz();
             }
         }).setPositiveButton("Kapat", null).show();
