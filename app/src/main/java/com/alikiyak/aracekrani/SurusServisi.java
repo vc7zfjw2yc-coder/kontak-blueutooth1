@@ -62,8 +62,9 @@ public class SurusServisi extends Service implements LocationListener {
 
     static boolean gpsVar() { return SystemClock.elapsedRealtime() - sonNokta < 5000; }
     /** Aracın GPS'i yoksa iPhone'unki */
-    static boolean hizVar() { return gpsVar() || TelefonEs.konumVar(); }
-    static double hizKmh(Context c) { return gpsVar() ? Depo.km(c).hiz * 3.6 : TelefonEs.gpsHizi(); }
+    static boolean hizVar() { return ObdOku.hiz() >= 0 || gpsVar() || TelefonEs.konumVar(); }
+    /** Önce aracın kendi hızı (OBD), yoksa GPS, o da yoksa iPhone */
+    static double hizKmh(Context c) { int o = ObdOku.hiz(); return o >= 0 ? o : gpsVar() ? Depo.km(c).hiz * 3.6 : TelefonEs.gpsHizi(); }
 
     /** Araç ekranının GPS'i geç açılabildiği için telefonun hızına da bakar */
     static double hareketKmh(Context c) { return Math.max(hizKmh(c), TelefonEs.telefonHizi()); }

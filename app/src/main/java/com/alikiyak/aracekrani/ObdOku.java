@@ -33,6 +33,11 @@ final class ObdOku extends Thread {
     static volatile String[] hepsi;
     static volatile String durum = "bağlı değil";
 
+    private static volatile int hiz = -1;
+    private static volatile long hizT = -1000000;
+    /** Aracın bildirdiği hız (km/sa); son 3 saniyede gelmediyse -1 */
+    static int hiz() { return SystemClock.elapsedRealtime() - hizT < 3000 ? hiz : -1; }
+
     /** Şeritte gösterilecek değerler; bağlantı 20 saniyeden uzun kesikse null */
     static Deger taze() { return SystemClock.elapsedRealtime() - sonT < 20000 ? son : null; }
 
@@ -88,12 +93,14 @@ final class ObdOku extends Thread {
             int[] v = b.oku(0x0C, 2000);
             if (v == null || v.length < 2) { hata++; bekle(500); continue; }
             hata = 0;
+            int[] h = b.oku(0x0D, 1500);
+            if (h != null && h.length > 0) { hiz = h[0]; hizT = SystemClock.elapsedRealtime(); }
             Deger n = new Deger();
             n.devir = (v[0] * 256 + v[1]) / 4;
             n.su = d.su; n.volt = d.volt; n.depo = d.depo; n.ariza = d.ariza; n.kodlar = d.kodlar;
             if (t - yavas > 8000) {
                 yavas = t;
-                if ((v = b.oku(0x05, 2000)) != null && v.length > 0) n.su = v[0] - 40;
+                if ((v = b.oku(0x05, 1000)) != null && v.length > 0) n.su = v[0] - 40;
                 if ((v = b.oku(0x42, 2000)) != null && v.length > 1) n.volt = (v[0] * 256 + v[1]) / 1000.0;
                 if ((v = b.oku(0x2F, 2000)) != null && v.length > 0) n.depo = (int) Math.round(v[0] * 100 / 255.0);
             }
@@ -111,12 +118,13 @@ final class ObdOku extends Thread {
                 List<String> l = new ArrayList<>();
                 for (int i = 0; i < Obd.NO.length && ayrinti && !dur; i++) {
                     if (Obd.NO[i] == 0x10 || Obd.NO[i] == 0x46 || Obd.NO[i] >= 0x51) continue;      // bu araç vermiyor
+                    if (i % 3 == 2 && (h = b.oku(0x0D, 1500)) != null && h.length > 0) { hiz = h[0]; hizT = SystemClock.elapsedRealtime(); }   // liste okunurken hız eskimesin
                     String s = Obd.yazi(Obd.NO[i], b.oku(Obd.NO[i], 2000));
                     if (s != null) l.add(Obd.AD[i] + ": " + s);
                 }
                 hepsi = l.toArray(new String[0]);
             }
-            long k = 1000 - (SystemClock.elapsedRealtime() - t);
+            long k = 600 - (SystemClock.elapsedRealtime() - t);
             if (k > 0) SystemClock.sleep(k);
         }
         return true;

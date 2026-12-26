@@ -24,6 +24,8 @@ class EkranCizici {
     private boolean obdYer, yuvarlak;
     /** Doluysa arıza lambası yanıyor */
     boolean ariza;
+    /** Hızın birimi; araçtan geliyorsa belirtilir */
+    String hizAd = "km/sa";
     String aracAd = "", plaka = "";
     Bitmap logo;
     final String[] ad = new String[4];
@@ -300,7 +302,7 @@ class EkranCizici {
             if (v % 40 == 0) yazi(c, "" + v, mx + co * r * .7f, my + si * r * .7f + r * .04f, r * .11f / u, SOLUK, false, Paint.Align.CENTER, 0);
         }
         yazi(c, gps ? "" + Math.round(hiz) : "--", mx, my - r * .09f, r * .53f / u, asti ? KIRMIZI : YAZI, true, Paint.Align.CENTER, r * .92f);
-        yazi(c, "km/sa", mx, my + r * .09f, r * .125f / u, SOLUK, false, Paint.Align.CENTER, 0);
+        yazi(c, hizAd, mx, my + r * .09f, r * .125f / u, SOLUK, false, Paint.Align.CENTER, 0);
     }
 
     private void gosterge(Canvas c) {
@@ -330,7 +332,7 @@ class EkranCizici {
             }
         }
         yazi(c, gps ? "" + Math.round(hiz) : "--", mx, my + r * .16f, r * .5f / u, asti ? KIRMIZI : YAZI, true, Paint.Align.CENTER, r * .92f);
-        yazi(c, "km/sa", mx, my + r * .35f, r * .115f / u, SOLUK, false, Paint.Align.CENTER, 0);
+        yazi(c, hizAd, mx, my + r * .35f, r * .115f / u, SOLUK, false, Paint.Align.CENTER, 0);
         if (sinir > 0) yazi(c, "Uyarı " + sinir, mx, my + r * .82f, r * .09f / u, asti ? KIRMIZI : SOLUK, false, Paint.Align.CENTER, 0);
     }
 

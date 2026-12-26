@@ -151,7 +151,8 @@ public class MainActivity extends Activity {
         cz.saat = saatB.format(d);
         cz.tarih = tarihB.format(d);
         cz.gps = SurusServisi.hizVar();
-        cz.gpsAd = SurusServisi.gpsVar() ? "GPS" : "iPhone";
+        cz.gpsAd = SurusServisi.gpsVar() ? "GPS" : TelefonEs.konumVar() ? "iPhone" : "OBD";
+        cz.hizAd = ObdOku.hiz() >= 0 ? "km/sa · araçtan" : "km/sa";
         cz.sinir = ayar.getInt("sinir", 120);
         obdDoldur(cz, ObdOku.taze());
         cz.hedef = Rota.ben.yazi(TelefonEs.yakinda(), n);
