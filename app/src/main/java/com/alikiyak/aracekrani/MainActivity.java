@@ -152,6 +152,9 @@ public class MainActivity extends Activity {
         cz.gps = SurusServisi.hizVar();
         cz.gpsAd = SurusServisi.gpsVar() ? "GPS" : "iPhone";
         cz.sinir = ayar.getInt("sinir", 120);
+        cz.aracAd = ayar.getString("aracAd", "");
+        cz.plaka = ayar.getString("aracPlaka", "");
+        cz.logo = AracKart.logo(c);
         cz.bugun = Bicim.km1(k.bugun(n));
         cz.ay = Bicim.km1(k.ay(n));
         cz.toplam = Bicim.km0(k.toplam);

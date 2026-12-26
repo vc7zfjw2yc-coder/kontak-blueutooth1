@@ -16,6 +16,8 @@ class EkranCizici {
     float hiz; int sinir = 120; boolean gps;
     String saat = "", tarih = "", bugun = "", ay = "", toplam = "";
     String yol = "", sure = "", ort = "", enYuksek = "", haritaAlt = "", ham = "";
+    String aracAd = "", plaka = "";
+    Bitmap logo;
     final String[] ad = new String[4];
     final Bitmap[] simge = new Bitmap[4];
     /** Son yakıttan beri: LPG, benzin */
@@ -139,6 +141,7 @@ class EkranCizici {
             yarimGosterge(c);
             harita.ciz(c, haritaYer, u, simdi);
         }
+        arac(c, harita == null ? solKart : yarim);
         // bugün / bu ay / gösterge km
         kart(c, ozet, KART);
         float w = ozet.width(), oy = ozet.centerY();
@@ -215,6 +218,19 @@ class EkranCizici {
         yazi(c, gps ? gpsAd : "GPS yok", x + 7 * u, y, 15, gps ? YESIL : KIRMIZI, false, Paint.Align.CENTER, 0);
         float w = p.measureText(gps ? gpsAd : "GPS yok");
         c.drawCircle(x - w / 2 - 3 * u, y - 5 * u, 4 * u, p);
+    }
+
+    /** Göstergenin boş köşeleri: solda marka logosu, sağda araç adı ve plaka */
+    private void arac(Canvas c, RectF r) {
+        if (logo != null) {
+            float w = logo.getWidth(), h = logo.getHeight(), k = Math.min(66 * u / w, 54 * u / h);
+            t.set(r.left + 12 * u, r.top + 10 * u, r.left + 12 * u + w * k, r.top + 10 * u + h * k);
+            p.setColor(YAZI); p.setFilterBitmap(true);
+            c.drawBitmap(logo, null, t, p);
+        }
+        Paint.Align G = Paint.Align.RIGHT;
+        if (!aracAd.isEmpty()) yazi(c, aracAd, r.right - 14 * u, r.top + 27 * u, 17, YAZI, true, G, 98 * u);
+        if (!plaka.isEmpty()) yazi(c, plaka, r.right - 14 * u, r.top + (aracAd.isEmpty() ? 27 : 49) * u, 16, SOLUK, false, G, 92 * u);
     }
 
     private void yarimGosterge(Canvas c) {

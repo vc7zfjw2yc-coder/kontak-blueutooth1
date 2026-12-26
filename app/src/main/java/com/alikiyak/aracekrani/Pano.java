@@ -34,6 +34,7 @@ final class Pano {
                 .put("haritaAlt", z.haritaAlt).put("ad", new JSONArray(java.util.Arrays.asList(bos(z.ad))))
                 .put("yakitKm", dizi(z.yakitKm)).put("yakitAlt", dizi(z.yakitAlt)).put("tuketim", dizi(z.tuketim)).put("tlKm", dizi(z.tlKm))
                 .put("simge", kutuIzi.hashCode())
+                .put("arac", new JSONObject().put("ad", z.aracAd).put("plaka", z.plaka))
                 .put("canli", a.getBoolean("canli", true)).put("kuzey", a.getBoolean("kuzey", false))
                 .put("balon", a.getBoolean("balon", true)).put("acilis", a.getBoolean("acilis", true)).put("ust", Settings.canDrawOverlays(c));
         if (k.konumVar) o.put("lat", yuv(k.lat, 1e6)).put("lon", yuv(k.lon, 1e6)).put("yon", Math.round(SurusServisi.harita.yon()));
@@ -61,6 +62,12 @@ final class Pano {
             k.compress(Bitmap.CompressFormat.PNG, 100, s);
             l.put(Base64.encodeToString(s.toByteArray(), Base64.NO_WRAP));
         }
+        Bitmap m = AracKart.logo(c);                            // beşinci: marka logosu
+        if (m != null) {
+            ByteArrayOutputStream s = new ByteArrayOutputStream();
+            m.compress(Bitmap.CompressFormat.PNG, 100, s);
+            l.put(Base64.encodeToString(s.toByteArray(), Base64.NO_WRAP));
+        } else l.put("");
         return l;
     }
 
@@ -107,7 +114,7 @@ final class Pano {
     }
 
     private static void kutuYenile(Context c, SharedPreferences a) {
-        String iz = a.getString("kutu0", "") + "|" + a.getString("kutu1", "") + "|" + a.getString("kutu2", "") + "|" + a.getString("kutu3", "");
+        String iz = a.getString("kutu0", "") + "|" + a.getString("kutu1", "") + "|" + a.getString("kutu2", "") + "|" + a.getString("kutu3", "") + "|" + AracKart.no(c);
         if (iz.equals(kutuIzi)) return;
         MainActivity.kutular(c, z);
         kutuIzi = iz;
