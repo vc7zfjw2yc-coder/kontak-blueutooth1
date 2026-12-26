@@ -150,12 +150,18 @@ public class MainActivity extends Activity {
     /** Depo OBD'den geliyorsa benzin kartında kalan yol */
     private static void benzinKart(Context c, EkranCizici cz) {
         ObdOku.Deger d = ObdOku.taze();
-        if (d == null || d.depo < 0) { cz.benzin = null; return; }
         KmHesap k = Depo.km(c);
         KmHesap.Yakit f = k.sonYakit(KmHesap.BENZIN);
-        int yol = Obd.kalanYol(d.depo, benzinDepo(c), benzinL100(c));
-        cz.benzin = new String[]{yol > 0 ? "~" + yol + " km" : "Yedekte", "%" + d.depo,
-                Math.round(d.depo * benzinDepo(c) / 100) + " L", f == null ? "yaklaşık, benzinle" : alim(k, f)};
+        int depo = d == null ? -1 : d.depo;
+        String alt = f == null ? "yaklaşık, benzinle" : alim(k, f);
+        if (depo < 0) {                                     // OBD bağlı değil: son ölçüm, sonrasında benzin alınmadıysa
+            long t = Depo.ayar(c).getLong("depoT", 0);
+            if (Obd.olcumGecerli(t, f == null ? 0 : f.saat, f != null && f.tel)) depo = Depo.ayar(c).getInt("depoSon", -1);
+            alt = "Son ölçüm " + gunAySaat.format(new Date(t));
+        }
+        if (depo < 0) { cz.benzin = null; return; }
+        int yol = Obd.kalanYol(depo, benzinDepo(c), benzinL100(c));
+        cz.benzin = new String[]{yol > 0 ? "~" + yol + " km" : "Yedekte", "%" + depo, Math.round(depo * benzinDepo(c) / 100) + " L", alt};
         cz.benzinAz = yol <= 30;
     }
 
@@ -295,7 +301,7 @@ public class MainActivity extends Activity {
         a.show();
     }
 
-    static final SimpleDateFormat gunAy = trBicim("dd.MM"), gunAyYil = trBicim("dd.MM.yyyy");
+    static final SimpleDateFormat gunAy = trBicim("dd.MM"), gunAySaat = trBicim("dd.MM HH:mm"), gunAyYil = trBicim("dd.MM.yyyy");
     private static SimpleDateFormat trBicim(String s) {
         SimpleDateFormat f = new SimpleDateFormat(s, TR);
         f.setTimeZone(TimeZone.getTimeZone("Europe/Istanbul"));

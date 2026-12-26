@@ -89,6 +89,7 @@ final class ObdOku extends Thread {
         int hata = 0;
         int[] depolar = new int[15];
         int depoAdet = 0;
+        long depoYaz = 0;
         long yavas = -1000000, lamba = -1000000;
         while (calis() && hata < 6) {
             long t = SystemClock.elapsedRealtime();
@@ -107,6 +108,10 @@ final class ObdOku extends Thread {
                 if ((v = b.oku(0x2F, 2000)) != null && v.length > 0) {
                     depolar[depoAdet++ % depolar.length] = (int) Math.round(v[0] * 100 / 255.0);
                     n.depo = Obd.ortanca(depolar, depoAdet);
+                    if (n.depo != d.depo || t - depoYaz > 60000) {      // OBD kopunca son ölçüm gösterilsin
+                        depoYaz = t;
+                        Depo.ayar(c).edit().putInt("depoSon", n.depo).putLong("depoT", Saat.simdi()).apply();
+                    }
                 }
             }
             if (t - lamba > 60000) {

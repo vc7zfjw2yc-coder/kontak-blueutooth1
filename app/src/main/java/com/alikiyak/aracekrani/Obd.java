@@ -79,6 +79,11 @@ final class Obd {
     /** LPG: her alımda tam dolduğu varsayılır; km: son alımdan beri. 10 km'ye yuvarlı, bittiyse 0 */
     static int lpgYol(double tank, double l100, double km) { return (int) Math.max(0, Math.round((tank / l100 * 100 - km) / 10) * 10); }
 
+    /** Saklanan depo ölçümü hâlâ geçerli mi: ölçümden sonra benzin alındıysa değil. telefon: alımın yalnızca günü bilinir */
+    static boolean olcumGecerli(long olcum, long alim, boolean telefon) {
+        return olcum > 0 && (alim <= olcum || (telefon && KmHesap.gunFarki(olcum, alim) <= 0));
+    }
+
     /** Mod 03: kayıtlı arıza kodları. can: CAN'de ilk bayt kod sayısıdır */
     static List<String> kodlar(int[] v, boolean can) {
         List<String> l = new ArrayList<>();
