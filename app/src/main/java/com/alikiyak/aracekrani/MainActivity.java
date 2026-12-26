@@ -172,8 +172,10 @@ public class MainActivity extends Activity {
         KmHesap.Yakit f = k.sonYakit(KmHesap.LPG);
         double t = k.tuketim(KmHesap.LPG);
         if (f == null || t < 5 || t > 25) { cz.lpg = null; return; }
-        int yol = Obd.lpgYol(lpgTank(), t, Math.max(0, k.toplam - f.metre) / 1000);
-        cz.lpg = new String[]{yol > 0 ? "~" + yol + " km" : "LPG al", alim(k, f)};
+        double km = Math.max(0, k.toplam - f.metre) / 1000, l = Obd.lpgLitre(lpgTank(), t, km);
+        int yol = Obd.lpgYol(lpgTank(), t, km);
+        cz.lpg = new String[]{yol > 0 ? "~" + yol + " km" : "LPG al", "%" + Math.round(l / lpgTank() * 100), Math.round(l) + " L",
+                "Alım " + gunAy.format(new Date(f.saat)) + " · " + Bicim.km0(km * 1000) + " km · " + String.format(TR, "%.1f L/100", t)};
         cz.lpgAz = yol <= 30;
     }
 

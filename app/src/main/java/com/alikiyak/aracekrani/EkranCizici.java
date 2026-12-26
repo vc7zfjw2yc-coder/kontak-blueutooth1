@@ -29,7 +29,7 @@ class EkranCizici {
     /** Depo OBD'den biliniyorsa benzin kartı kalan yolu gösterir: {kalan, yüzde, litre, alt yazı}; yoksa null */
     String[] benzin;
     boolean benzinAz;
-    /** LPG kartında kalan yol: {kalan, alt yazı}; hesaplanamıyorsa null */
+    /** LPG kartında kalan yol: {kalan, yüzde, litre, alt yazı}; hesaplanamıyorsa null */
     String[] lpg;
     boolean lpgAz;
     String aracAd = "", plaka = "";
@@ -210,21 +210,21 @@ class EkranCizici {
             float fx = f.left + 24 * u + i * f.width() / 2, fw = f.width() / 2 - 40 * u, fy = f.centerY();
             p.setStyle(Paint.Style.FILL); p.setColor(i == 0 ? MAVI : KIRMIZI);
             c.drawCircle(fx + 6 * u, fy - 34 * u, 6 * u, p);
-            if (i == 1 && benzin != null) {
-                int r = benzinAz ? KIRMIZI : YAZI;
-                yazi(c, "Benzin, kalan yol", fx + 20 * u, fy - 28 * u, 17, SOLUK, false, S, fw - 20 * u);
-                yazi(c, benzin[0], fx, fy + 12 * u, 36, r, true, S, fw * .62f);
-                yazi(c, benzin[1], fx + fw, fy - 3 * u, 20, r, true, Paint.Align.RIGHT, fw * .34f);
-                yazi(c, benzin[2], fx + fw, fy + 17 * u, 16, SOLUK, false, Paint.Align.RIGHT, fw * .34f);
-                yazi(c, benzin[3], fx, fy + 38 * u, 17, SOLUK, false, S, fw);
+            String[] k = i == 0 ? lpg : benzin;
+            if (k != null) {
+                int r = (i == 0 ? lpgAz : benzinAz) ? KIRMIZI : YAZI;
+                yazi(c, i == 0 ? "LPG, kalan yol" : "Benzin, kalan yol", fx + 20 * u, fy - 28 * u, 17, SOLUK, false, S, fw - 20 * u);
+                yazi(c, k[0], fx, fy + 12 * u, 36, r, true, S, fw * .62f);
+                yazi(c, k[1], fx + fw, fy - 3 * u, 20, r, true, Paint.Align.RIGHT, fw * .34f);
+                yazi(c, k[2], fx + fw, fy + 17 * u, 16, SOLUK, false, Paint.Align.RIGHT, fw * .34f);
+                yazi(c, k[3], fx, fy + 38 * u, 17, SOLUK, false, S, fw);
                 continue;
             }
-            boolean l = i == 0 && lpg != null;
-            yazi(c, l ? "LPG, kalan yol" : f1[i], fx + 20 * u, fy - 28 * u, 17, SOLUK, false, S, fw - 20 * u);
-            yazi(c, l ? lpg[0] : yakitKm[i] == null ? "Yakıt ekle" : yakitKm[i] + " km", fx, fy + 12 * u, yakitKm[i] == null ? 26 : 36, l && lpgAz ? KIRMIZI : YAZI, true, S, tuketim[i].isEmpty() ? fw : fw * .54f);
+            yazi(c, f1[i], fx + 20 * u, fy - 28 * u, 17, SOLUK, false, S, fw - 20 * u);
+            yazi(c, yakitKm[i] == null ? "Yakıt ekle" : yakitKm[i] + " km", fx, fy + 12 * u, yakitKm[i] == null ? 26 : 36, YAZI, true, S, tuketim[i].isEmpty() ? fw : fw * .54f);
             yazi(c, tuketim[i], fx + fw, tlKm[i].isEmpty() ? fy + 9 * u : fy - 3 * u, 20, YAZI, true, Paint.Align.RIGHT, fw * .42f);
             yazi(c, tlKm[i], fx + fw, fy + 17 * u, 16, SOLUK, false, Paint.Align.RIGHT, fw * .42f);
-            yazi(c, l ? lpg[1] : yakitAlt[i], fx, fy + 38 * u, 17, SOLUK, false, S, fw);
+            yazi(c, yakitAlt[i], fx, fy + 38 * u, 17, SOLUK, false, S, fw);
         }
         // seçilen uygulamalar
         for (int i = 0; i < 4; i++) {
