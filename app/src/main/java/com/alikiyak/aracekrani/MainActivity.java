@@ -153,6 +153,7 @@ public class MainActivity extends Activity {
         cz.gps = SurusServisi.hizVar();
         cz.gpsAd = SurusServisi.gpsVar() ? "GPS" : "iPhone";
         cz.sinir = ayar.getInt("sinir", 120);
+        obdDoldur(cz, ObdOku.taze());
         cz.hedef = Rota.ben.yazi(TelefonEs.yakinda(), n);
         cz.aracAd = ayar.getString("aracAd", "");
         cz.plaka = ayar.getString("aracPlaka", "");
@@ -176,6 +177,42 @@ public class MainActivity extends Activity {
         }
         String h = ayar.getString("harita", "");
         cz.haritaAlt = h.isEmpty() ? "seçmek için dokun" : "telefondan açılır";
+    }
+
+    private static void obdDoldur(EkranCizici cz, ObdOku.Deger d) {
+        if (d == null) { cz.obd = null; cz.ariza = false; return; }
+        cz.obd = new String[]{"" + d.devir, d.su > -50 ? d.su + "°" : "–", d.volt > 0 ? String.format(TR, "%.1f V", d.volt) : "–", d.depo >= 0 ? "%" + d.depo : "–"};
+        int k = EkranCizici.KIRMIZI, b = EkranCizici.YAZI;
+        cz.obdRenk[0] = d.devir > 5500 ? k : b;
+        cz.obdRenk[1] = d.su >= 108 ? k : d.su > -50 && d.su < 50 ? EkranCizici.MAVI : b;
+        cz.obdRenk[2] = d.volt > 0 && (d.volt > 15.2 || (d.devir > 1000 ? d.volt < 12.8 : d.volt < 11.8)) ? k : b;
+        cz.obdRenk[3] = d.depo >= 0 && d.depo <= 10 ? k : b;
+        cz.ariza = d.ariza;
+    }
+
+    /** Aracın verdiği bütün değerler, açıkken yenilenir */
+    private void obdPencere() {
+        final TextView t = new TextView(this);
+        t.setTextSize(19);
+        int b = (int) (22 * getResources().getDisplayMetrics().density);
+        t.setPadding(b, b / 2, b, 0);
+        t.setText("Okunuyor…");
+        android.widget.ScrollView s = new android.widget.ScrollView(this);
+        s.addView(t);
+        ObdOku.hepsi = null;
+        ObdOku.ayrinti = true;
+        final Runnable[] r = new Runnable[1];
+        r[0] = () -> {
+            String[] l = ObdOku.hepsi;
+            ObdOku.Deger d = ObdOku.taze();
+            if (d == null) t.setText("OBD cihazı " + ObdOku.durum + ".");
+            else if (l != null) t.setText(android.text.TextUtils.join("\n", l) + "\n\n" + ObdOku.kodYazi(d));
+            el.postDelayed(r[0], 700);
+        };
+        r[0].run();
+        AlertDialog a = new AlertDialog.Builder(this).setTitle("Araç bilgileri").setView(s).setPositiveButton("Kapat", null).create();
+        a.setOnDismissListener(x -> { ObdOku.ayrinti = false; el.removeCallbacks(r[0]); });
+        a.show();
     }
 
     static final SimpleDateFormat gunAy = trBicim("dd.MM"), gunAyYil = trBicim("dd.MM.yyyy");
@@ -427,6 +464,7 @@ public class MainActivity extends Activity {
     // ---- dokunma ----
     private void dokun(int n) {
         if (n == EkranCizici.HEDEF) Hedefler.ac(this);
+        else if (n == EkranCizici.OBD) obdPencere();
         else if (n == EkranCizici.HARITA) {
             String h = ayar.getString("harita", "");
             if (h.isEmpty()) uygSec("Araç ekranındaki CarPlay uygulaması hangisi?", "harita"); else baslat(h);
@@ -446,7 +484,7 @@ public class MainActivity extends Activity {
         }
     }
     private void uzun(int n) {
-        if (n == EkranCizici.HEDEF) dokun(n);
+        if (n == EkranCizici.HEDEF || n == EkranCizici.OBD) dokun(n);
         else if (n == EkranCizici.HARITA) uygSec("Araç ekranındaki CarPlay uygulaması hangisi?", "harita");
         else if (n == EkranCizici.MUZIK) uygSec("YouTube Music hangi uygulamayla açılsın?", "ytmuzik");
         else if (n == EkranCizici.YAKIT || n == EkranCizici.VIDEO) dokun(n);
@@ -496,7 +534,8 @@ public class MainActivity extends Activity {
                 "Canlı harita: " + (canli ? "açık" : "kapalı"),
                 "Harita yönü: " + (kuzey ? "kuzey üstte" : "gittiğin yön üstte"),
                 "Cihaz bilgisi ve donma kaydı",
-                "OBD denemesi (aracın kendi bilgileri)"};
+                "OBD denemesi (aracın kendi bilgileri)",
+                "OBD şeridi (devir, su, akü, depo): " + (ayar.getBoolean("obd", true) ? ObdOku.taze() != null ? "açık, bağlı" : "açık, " + ObdOku.durum : "kapalı")};
         new AlertDialog.Builder(this).setTitle("Ayarlar  ·  Design: Ali Kıyak").setItems(m, (d, w) -> {
             switch (w) {
                 case 0: kmGir(); break;
@@ -517,6 +556,7 @@ public class MainActivity extends Activity {
                 case 9: ayar.edit().putBoolean("canli", !canli).apply(); haritaAyarla(); ayarlar(); break;
                 case 10: ayar.edit().putBoolean("kuzey", !kuzey).apply(); haritaAyarla(); ayarlar(); break;
                 case 12: startActivity(new Intent(this, ObdDeneme.class)); break;
+                case 13: ayar.edit().putBoolean("obd", !ayar.getBoolean("obd", true)).apply(); ayarlar(); break;
                 default: cihaz();
             }
         }).setPositiveButton("Kapat", null).show();

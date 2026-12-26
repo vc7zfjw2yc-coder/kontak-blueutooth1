@@ -75,13 +75,13 @@ class HaritaCizici {
         boolean eksik = false;
         if (var) {
             ilerle(simdi);
-            float s = 1.3f * u, ox = r.centerX(), oy = r.top + r.height() * .64f;
+            float s = 1.3f * u, ox = r.centerX(), oy = r.top + Math.min(r.height() * .64f, r.height() - 84 * u);
             float don = kuzey ? 0 : (float) -gosYon;
             c.save();
             c.translate(ox, oy);
             c.rotate(don);
             c.scale(s, s);
-            double cap = Math.hypot(r.width() / 2, r.height() * .64) / s;
+            double cap = Math.hypot(r.width() / 2, Math.max(oy - r.top, r.bottom - oy)) / s;
             int x0 = (int) Math.floor((gx - cap) / KARO), x1 = (int) Math.floor((gx + cap) / KARO);
             int y0 = (int) Math.floor((gy - cap) / KARO), y1 = (int) Math.floor((gy + cap) / KARO);
             for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {

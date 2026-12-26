@@ -4,7 +4,6 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
-import android.bluetooth.BluetoothSocket;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -22,24 +21,21 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
-import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /** OBD cihazına bağlanıp aracın hangi değerleri verdiğini listeler. Yalnızca okur. */
 @SuppressLint("MissingPermission")
 public class ObdDeneme extends Activity {
-    private static final UUID SERI = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
     private final Handler el = new Handler(Looper.getMainLooper());
     private TextView yazi, canli;
     private ScrollView kay;
     private Button dugme;
     private BluetoothAdapter bt;
-    private volatile BluetoothSocket soket;
+    private volatile ObdBag bag;
     private volatile boolean dur;
     private volatile BluetoothDevice bulunan;
     private volatile CountDownLatch arama;
@@ -93,12 +89,6 @@ public class ObdDeneme extends Activity {
         el.post(() -> { yazi.append(s + "\n"); kay.post(() -> kay.fullScroll(ScrollView.FOCUS_DOWN)); });
     }
 
-    private static boolean obdMi(String ad) {
-        if (ad == null) return false;
-        String s = ad.toUpperCase(Locale.US);
-        return s.contains("OBD") || s.contains("ELM") || s.contains("V-LINK") || s.contains("VLINK") || s.contains("CHX");
-    }
-
     private final BroadcastReceiver alici = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             String a = i.getAction();
@@ -111,7 +101,7 @@ public class ObdDeneme extends Activity {
             if (BluetoothDevice.ACTION_FOUND.equals(a)) {
                 if (m == null || bulunan != null) return;
                 yaz("  görüldü: " + (ad == null ? "adsız" : ad));
-                if (obdMi(ad)) { bulunan = d; m.countDown(); }
+                if (ObdBag.obdMi(ad)) { bulunan = d; m.countDown(); }
             } else if (bulunan != null && d.getAddress().equals(bulunan.getAddress())
                     && i.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, -1) == BluetoothDevice.PAIRING_VARIANT_PIN) {
                 String s = sifre++ % 2 == 0 ? "1234" : "0000";
@@ -144,6 +134,8 @@ public class ObdDeneme extends Activity {
     @Override public void onRequestPermissionsResult(int k, String[] a, int[] s) { if (s.length > 0 && s[0] == PackageManager.PERMISSION_GRANTED) basla(); }
 
     private void dene() throws Exception {
+        ObdOku.birak(true);                 // ana ekranın okuması cihazı bıraksın
+        Thread.sleep(2500);
         bt = BluetoothAdapter.getDefaultAdapter();
         if (bt == null) { yaz("SONUÇ: Bu ekranın Bluetooth'u uygulamalara kapalı. iPhone uyumlu (BLE) bir OBD cihazı gerekir."); return; }
         yaz("1) Bluetooth: " + (bt.isEnabled() ? "açık" : "KAPALI") + (bt.getName() == null ? "" : " (" + bt.getName() + ")"));
@@ -151,7 +143,7 @@ public class ObdDeneme extends Activity {
         bulunan = null;
         for (BluetoothDevice d : bt.getBondedDevices()) {
             yaz("  eşleşmiş: " + d.getName());
-            if (bulunan == null && obdMi(d.getName())) bulunan = d;
+            if (bulunan == null && ObdBag.obdMi(d.getName())) bulunan = d;
         }
         if (bulunan == null) {
             arama = new CountDownLatch(1);
@@ -164,8 +156,11 @@ public class ObdDeneme extends Activity {
         if (dur) return;
         if (bulunan == null) { yaz("SONUÇ: OBD cihazı bulunamadı. Cihazın ışığı yanıyor mu bak, başka telefona bağlıysa ayır."); return; }
         yaz("3) Bağlanılıyor: " + bulunan.getName() + " " + bulunan.getAddress());
-        if (!baglan()) { yaz("SONUÇ: Cihaz görülüyor ama bağlantı kurulamadı. Cihazı çıkarıp tak, yeniden dene."); return; }
+        bag = new ObdBag();
+        int yol = bag.baglan(bulunan, new int[]{0, 1, 2, 3}, this::yaz);
+        if (yol < 0) { yaz("SONUÇ: Cihaz görülüyor ama bağlantı kurulamadı. Cihazı çıkarıp tak, yeniden dene."); return; }
         yaz("   BAĞLANDI");
+        Depo.ayar(this).edit().putString("obdAdres", bulunan.getAddress()).putInt("obdYol", yol).apply();
         Thread.sleep(300);
         String z = sor("ATZ", 4000);
         yaz("4) Cihaz: " + kisa(z));
@@ -212,58 +207,19 @@ public class ObdDeneme extends Activity {
         if (!dur) yaz("Canlı okuma kesildi.");
     }
 
-    private boolean baglan() {
-        for (int i = 0; i < 4 && !dur; i++) {
-            BluetoothSocket s = null;
-            try {
-                if (i == 0) s = bulunan.createInsecureRfcommSocketToServiceRecord(SERI);
-                else if (i == 1) s = bulunan.createRfcommSocketToServiceRecord(SERI);
-                else s = (BluetoothSocket) bulunan.getClass().getMethod(i == 2 ? "createInsecureRfcommSocket" : "createRfcommSocket", int.class).invoke(bulunan, 1);
-                soket = s;
-                s.connect();
-                return true;
-            } catch (Exception e) {
-                yaz("   " + (i + 1) + ". yol olmadı: " + e.getMessage());
-                if (s != null) try { s.close(); } catch (IOException ignored) { }
-                try { Thread.sleep(800); } catch (InterruptedException x) { return false; }
-            }
-        }
-        return false;
-    }
-
-    /** Komutu yollar, ">" işaretine kadar okur */
-    private String sor(String k, long enFazla) throws IOException, InterruptedException {
-        BluetoothSocket s = soket;
-        if (s == null || dur) throw new IOException("kapandı");
-        InputStream in = s.getInputStream();
-        while (in.available() > 0) if (in.read() < 0) break;
-        s.getOutputStream().write((k + "\r").getBytes(StandardCharsets.US_ASCII));
-        s.getOutputStream().flush();
-        StringBuilder b = new StringBuilder();
-        long son = android.os.SystemClock.elapsedRealtime() + enFazla;
-        while (android.os.SystemClock.elapsedRealtime() < son && !dur) {
-            if (in.available() == 0) { Thread.sleep(10); continue; }
-            int c = in.read();
-            if (c < 0 || c == '>') break;
-            if (c != 0) b.append((char) c);
-        }
-        return b.toString();
-    }
+    private String sor(String k, long t) throws IOException { return bag.sor(k, t); }
 
     private static String kisa(String s) {
         s = s == null ? "" : s.replaceAll("[\\r\\n]+", " ").trim();
         return s.isEmpty() ? "cevap yok" : s.length() > 60 ? s.substring(0, 60) : s;
     }
 
-    private void kapat() {
-        BluetoothSocket s = soket;
-        soket = null;
-        if (s != null) try { s.close(); } catch (IOException ignored) { }
-    }
+    private void kapat() { ObdBag b = bag; if (b != null) b.kapat(); }
 
     @Override protected void onStop() {
         super.onStop();
         dur = true;
+        ObdOku.birak(false);
         CountDownLatch m = arama;
         if (m != null) m.countDown();
         new Thread(this::kapat).start();

@@ -9,7 +9,7 @@ import android.graphics.Typeface;
 
 /** Ana ekranı çizer. Bütün ölçüler ekrana göre oranlanır. */
 class EkranCizici {
-    static final int HARITA = 0, YOLCULUK = 1, UYGULAMA = 2, AYAR = 3, GERI = 4, OYNAT = 5, ILERI = 6, KUTU = 7, YAKIT = 11, MUZIK = 12, VIDEO = 13, HEDEF = 14, ADET = 15;
+    static final int HARITA = 0, YOLCULUK = 1, UYGULAMA = 2, AYAR = 3, GERI = 4, OYNAT = 5, ILERI = 6, KUTU = 7, YAKIT = 11, MUZIK = 12, VIDEO = 13, HEDEF = 14, OBD = 15, ADET = 16;
 
     // gösterilecek değerler
     String gpsAd = "GPS";
@@ -18,6 +18,12 @@ class EkranCizici {
     String yol = "", sure = "", ort = "", enYuksek = "", haritaAlt = "", ham = "";
     /** Haritanın köşesindeki "Nereye?" düğmesi; hedef varken kalan yol */
     String hedef = "Nereye?";
+    /** OBD şeridi: devir, su, akü, depo; bağlantı yoksa null ve şerit hiç çizilmez */
+    String[] obd;
+    final int[] obdRenk = new int[4];
+    private boolean obdYer, yuvarlak;
+    /** Doluysa arıza lambası yanıyor */
+    boolean ariza;
     String aracAd = "", plaka = "";
     Bitmap logo;
     final String[] ad = new String[4];
@@ -57,17 +63,19 @@ class EkranCizici {
                 alan[i].set(8 * u, ust + adim * i, dok - 8 * u, ust + adim * i + adim - 8 * u);
             }
             float orta = (w - dok) * .455f;
-            float cap = Math.min(orta - 2 * g, h - 150 * u);
+            float cap = Math.min(orta - 2 * g, h - (obdYer && harita == null ? 200 : 150) * u);
             float mx = dok + orta / 2;
             kadran.set(mx - cap / 2, g + 6 * u, mx + cap / 2, g + 6 * u + cap);
             ozet.set(dok + g, h - 112 * u, dok + orta - g / 2, h - g);
             // geniş ekranda kadranı boşluğa ortala
             float bos = ozet.top - kadran.bottom - g;
-            if (bos > 0) kadran.offset(0, bos / 2);
+            if (bos > 0) kadran.offset(0, obdYer && harita == null ? Math.min(bos / 2, 4 * u) : bos / 2);
             solKart.set(ozet.left, g, ozet.right, ozet.top - g);
             float yari = solKart.top + solKart.height() * .48f;
             yarim.set(solKart.left, solKart.top, solKart.right, yari);
-            haritaYer.set(solKart.left, yari, solKart.right, solKart.bottom);
+            float serit = obdYer ? 48 * u : 0;
+            haritaYer.set(solKart.left, yari + serit, solKart.right, solKart.bottom);
+            alan[OBD].set(solKart.left, yari, solKart.right, yari + serit);
             sx = dok + orta + g / 2; sy = g; sw = w - g - sx; sh = h - 2 * g;
         } else {
             for (int i = 0; i < 4; i++) {
@@ -81,6 +89,7 @@ class EkranCizici {
             float orta = solKart.left + solKart.width() * .46f;
             yarim.set(solKart.left, solKart.top, orta, solKart.bottom);
             haritaYer.set(orta, solKart.top, solKart.right, solKart.bottom);
+            if (obdYer) alan[OBD].set(yarim.left, yarim.bottom - 56 * u, yarim.right, yarim.bottom - 8 * u); else alan[OBD].setEmpty();
             sx = g; sy = ozet.bottom + g; sw = w - 2 * g; sh = h - g - sy;
         }
         float b = (sh - 4 * g) / 100f;
@@ -99,6 +108,7 @@ class EkranCizici {
 
     int bul(float x, float y) {
         if (harita != null && alan[HEDEF].contains(x, y)) return HEDEF;
+        if (obd != null && alan[OBD].contains(x, y)) return OBD;
         if (haritaKart.contains(x, y)) return HARITA;
         if (yolKart.contains(x, y)) return YOLCULUK;
         for (int i = 0; i < HEDEF; i++) if (alan[i].contains(x, y)) return i;
@@ -118,6 +128,7 @@ class EkranCizici {
     }
 
     void ciz(Canvas c) {
+        if ((obd != null) != obdYer || (harita == null) != yuvarlak) { obdYer = obd != null; yuvarlak = harita == null; boyut(W, H); }
         c.drawColor(ZEMIN);
         Paint.Align O = Paint.Align.CENTER, S = Paint.Align.LEFT;
         // üst / sol şerit
@@ -146,6 +157,7 @@ class EkranCizici {
             hedefDugme(c);
         }
         arac(c, harita == null ? solKart : yarim);
+        if (obd != null) obdSerit(c);
         // bugün / bu ay / gösterge km
         kart(c, ozet, KART);
         float w = ozet.width(), oy = ozet.centerY();
@@ -222,6 +234,23 @@ class EkranCizici {
         yazi(c, gps ? gpsAd : "GPS yok", x + 7 * u, y, 15, gps ? YESIL : KIRMIZI, false, Paint.Align.CENTER, 0);
         float w = p.measureText(gps ? gpsAd : "GPS yok");
         c.drawCircle(x - w / 2 - 3 * u, y - 5 * u, 4 * u, p);
+    }
+
+    private void obdSerit(Canvas c) {
+        RectF r = alan[OBD];
+        if (harita == null) {
+            if (dik) { r.setEmpty(); return; }
+            r.set(ozet.left, ozet.top - 56 * u, ozet.right, ozet.top - 8 * u);
+        }
+        if (basili == OBD) { p.setStyle(Paint.Style.FILL); p.setColor(KART2); c.drawRoundRect(r, 14 * u, 14 * u, p); }
+        String[] a = {"Devir", "Su", "Akü", "Depo"};
+        int n = ariza ? 5 : 4;
+        float w = r.width() / n;
+        for (int i = 0; i < n; i++) {
+            float x = r.left + w * (i + .5f);
+            yazi(c, i == 4 ? "!" : obd[i], x, r.centerY() + 2 * u, 21, i == 4 ? KIRMIZI : obdRenk[i], true, Paint.Align.CENTER, w - 8 * u);
+            yazi(c, i == 4 ? "Arıza" : a[i], x, r.centerY() + 19 * u, 14, i == 4 ? KIRMIZI : SOLUK, false, Paint.Align.CENTER, w - 8 * u);
+        }
     }
 
     private void hedefDugme(Canvas c) {

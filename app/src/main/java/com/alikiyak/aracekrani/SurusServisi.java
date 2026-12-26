@@ -74,6 +74,7 @@ public class SurusServisi extends Service implements LocationListener {
     }
 
     private Bekci bekci;
+    private ObdOku obd;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -86,6 +87,8 @@ public class SurusServisi extends Service implements LocationListener {
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         es = new TelefonEs(this, el);
         es.start();
+        obd = new ObdOku(this);
+        obd.start();
         bekci = new Bekci(this);
         bekci.start();
     }
@@ -240,7 +243,7 @@ public class SurusServisi extends Service implements LocationListener {
     }
 
     @Override public void onDestroy() {
-        es.kapat();
+        obd.kapat(); es.kapat();
         bekci.kapat();
         el.removeCallbacksAndMessages(null);
         if (dinliyor) lm.removeUpdates(this);
