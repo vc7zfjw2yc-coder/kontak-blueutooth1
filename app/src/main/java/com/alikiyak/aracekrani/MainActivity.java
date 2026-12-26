@@ -142,41 +142,39 @@ public class MainActivity extends Activity {
     private void doldur() {
         veri(this, cz);
         hedef = (float) SurusServisi.hizKmh(this);
-        benzinKart();
-        lpgKart();
     }
 
-    private double benzinDepo() { return ayar.getFloat("benzinDepo", 45); }
-    private double benzinL100() { return Obd.benzinTuketim(ayar.getFloat("benzinL100", 0), Depo.km(this).tuketim(KmHesap.LPG)); }
+    static double benzinDepo(Context c) { return Depo.ayar(c).getFloat("benzinDepo", 45); }
+    static double benzinL100(Context c) { return Obd.benzinTuketim(Depo.ayar(c).getFloat("benzinL100", 0), Depo.km(c).tuketim(KmHesap.LPG)); }
 
     /** Depo OBD'den geliyorsa benzin kartında kalan yol */
-    private void benzinKart() {
+    private static void benzinKart(Context c, EkranCizici cz) {
         ObdOku.Deger d = ObdOku.taze();
         if (d == null || d.depo < 0) { cz.benzin = null; return; }
-        KmHesap k = Depo.km(this);
+        KmHesap k = Depo.km(c);
         KmHesap.Yakit f = k.sonYakit(KmHesap.BENZIN);
-        int yol = Obd.kalanYol(d.depo, benzinDepo(), benzinL100());
+        int yol = Obd.kalanYol(d.depo, benzinDepo(c), benzinL100(c));
         cz.benzin = new String[]{yol > 0 ? "~" + yol + " km" : "Yedekte", "%" + d.depo,
-                Math.round(d.depo * benzinDepo() / 100) + " L", f == null ? "yaklaşık, benzinle" : alim(k, f)};
+                Math.round(d.depo * benzinDepo(c) / 100) + " L", f == null ? "yaklaşık, benzinle" : alim(k, f)};
         cz.benzinAz = yol <= 30;
     }
 
     /** Alttaki satır: son alım, o günden beri km ve gün */
-    private String alim(KmHesap k, KmHesap.Yakit f) {
+    private static String alim(KmHesap k, KmHesap.Yakit f) {
         return "Alım " + gunAy.format(new Date(f.saat)) + " · " + Bicim.km0(Math.max(0, k.toplam - f.metre)) + " km · " + gunYaz(KmHesap.gunFarki(f.saat, Saat.simdi()));
     }
 
-    private double lpgTank() { return ayar.getFloat("lpgTank", 32); }
+    static double lpgTank(Context c) { return Depo.ayar(c).getFloat("lpgTank", 32); }
 
     /** OBD LPG deposunu bilmez: son alımdan beri gidilen km ve tüketimden hesaplanır */
-    private void lpgKart() {
-        KmHesap k = Depo.km(this);
+    private static void lpgKart(Context c, EkranCizici cz) {
+        KmHesap k = Depo.km(c);
         KmHesap.Yakit f = k.sonYakit(KmHesap.LPG);
         double t = k.tuketim(KmHesap.LPG);
         if (f == null || t < 5 || t > 25) { cz.lpg = null; return; }
-        double km = Math.max(0, k.toplam - f.metre) / 1000, l = Obd.lpgLitre(lpgTank(), t, km);
-        int yol = Obd.lpgYol(lpgTank(), t, km);
-        cz.lpg = new String[]{yol > 0 ? "~" + yol + " km" : "LPG al", "%" + Math.round(l / lpgTank() * 100), Math.round(l) + " L",
+        double km = Math.max(0, k.toplam - f.metre) / 1000, l = Obd.lpgLitre(lpgTank(c), t, km);
+        int yol = Obd.lpgYol(lpgTank(c), t, km);
+        cz.lpg = new String[]{yol > 0 ? "~" + yol + " km" : "LPG al", "%" + Math.round(l / lpgTank(c) * 100), Math.round(l) + " L",
                 "Alım " + gunAy.format(new Date(f.saat)) + " · " + Bicim.km0(km * 1000) + " km · " + String.format(TR, "%.1f L/100", t)};
         cz.lpgAz = yol <= 30;
     }
@@ -188,9 +186,9 @@ public class MainActivity extends Activity {
             e.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789.,"));
         }
         e3.setHint("LPG doldurunca kaç litre alıyor? (32)");
-        e3.setText(String.format(TR, "%.0f", lpgTank()));
+        e3.setText(String.format(TR, "%.0f", lpgTank(this)));
         e1.setHint("Benzin deposu kaç litre? (45)");
-        e1.setText(String.format(TR, "%.0f", benzinDepo()));
+        e1.setText(String.format(TR, "%.0f", benzinDepo(this)));
         e2.setHint("100 km'de kaç litre benzin? (boş: otomatik)");
         float v = ayar.getFloat("benzinL100", 0);
         if (v > 0) e2.setText(String.format(TR, "%.1f", v));
@@ -235,6 +233,8 @@ public class MainActivity extends Activity {
         cz.hizAd = ObdOku.hiz() >= 0 ? "km/sa · araçtan" : "km/sa";
         cz.sinir = ayar.getInt("sinir", 120);
         obdDoldur(cz, ObdOku.taze());
+        benzinKart(c, cz);
+        lpgKart(c, cz);
         cz.hedef = Rota.ben.yazi(TelefonEs.yakinda(), n);
         cz.aracAd = ayar.getString("aracAd", "");
         cz.plaka = ayar.getString("aracPlaka", "");
@@ -618,7 +618,7 @@ public class MainActivity extends Activity {
                 "Cihaz bilgisi ve donma kaydı",
                 "OBD denemesi (aracın kendi bilgileri)",
                 "OBD bilgileri (devir, su, akü, benzin): " + (ayar.getBoolean("obd", true) ? ObdOku.taze() != null ? "açık, bağlı" : "açık, " + ObdOku.durum : "kapalı"),
-                String.format(TR, "Kalan yol ayarı: LPG %.0f L, benzin %.0f L", lpgTank(), benzinDepo()),
+                String.format(TR, "Kalan yol ayarı: LPG %.0f L, benzin %.0f L", lpgTank(this), benzinDepo(this)),
                 "Haritada trafik renkleri: " + (ayar.getBoolean("trafik", true) ? "açık" : "kapalı")};
         new AlertDialog.Builder(this).setTitle("Ayarlar  ·  Design: Ali Kıyak").setItems(m, (d, w) -> {
             switch (w) {

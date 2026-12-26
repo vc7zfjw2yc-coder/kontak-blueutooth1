@@ -37,6 +37,10 @@ final class Pano {
                 .put("arac", new JSONObject().put("ad", z.aracAd).put("plaka", z.plaka))
                 .put("canli", a.getBoolean("canli", true)).put("kuzey", a.getBoolean("kuzey", false))
                 .put("balon", a.getBoolean("balon", true)).put("acilis", a.getBoolean("acilis", true)).put("ust", Settings.canDrawOverlays(c));
+        if (z.lpg != null) o.put("lpg", new JSONArray(java.util.Arrays.asList(z.lpg))).put("lpgAz", z.lpgAz);
+        if (z.benzin != null) o.put("benzin", new JSONArray(java.util.Arrays.asList(z.benzin))).put("benzinAz", z.benzinAz);
+        if (z.obd != null) o.put("obd", new JSONArray(java.util.Arrays.asList(z.obd))).put("ariza", z.ariza);
+        o.put("hizAd", z.hizAd);
         if (k.konumVar) o.put("lat", yuv(k.lat, 1e6)).put("lon", yuv(k.lon, 1e6)).put("yon", Math.round(SurusServisi.harita.yon()));
         JSONArray y = new JSONArray();
         for (int i = 0; i < Math.min(20, k.gecmis.size()); i++) {

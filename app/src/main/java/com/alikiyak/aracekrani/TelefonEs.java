@@ -176,6 +176,11 @@ class TelefonEs extends Thread {
         // Panelden gelen ayar, telefonun km'si işlendikten sonra: elle girilen km ezilmesin
         JSONObject kmt = o.has("kmd") ? Pano.komut(c, o.getJSONObject("kmd")) : null;
         JSONObject y = new JSONObject().put("app", "aracekrani").put("km", km.toplam / 1000).put("gps", gps).put("karo", new JSONArray(ist));
+        // Kalan yakıt: iPhone'daki kart da göstersin
+        ObdOku.Deger dg = ObdOku.taze();
+        JSONObject dp = new JSONObject().put("lt", MainActivity.lpgTank(c)).put("dl", MainActivity.benzinDepo(c)).put("bl", MainActivity.benzinL100(c));
+        if (dg != null && dg.depo >= 0) dp.put("y", dg.depo);
+        y.put("depo", dp);
         if (o.has("trafik")) {
             List<String> t = TrafikKaro.ben.istek();
             if (!t.isEmpty()) y.put("trafik", new JSONArray(t));
