@@ -78,6 +78,8 @@ public class MainActivity extends Activity {
         boolean acik = ayar.getBoolean("canli", true);
         if (acik && karo == null) karo = new HaritaKaro(getApplicationContext(), () -> ekran.invalidate());
         SurusServisi.harita.karolar = karo;
+        TrafikKaro.ben.acik = ayar.getBoolean("trafik", true);
+        SurusServisi.harita.trafik = TrafikKaro.ben;
         SurusServisi.harita.kuzey = ayar.getBoolean("kuzey", false);
         cz.harita = acik ? SurusServisi.harita : null;
         ekran.invalidate();
@@ -524,6 +526,8 @@ public class MainActivity extends Activity {
         m.ekran.invalidate();
     }
 
+    static void tazele() { MainActivity m = ben; if (m != null) m.ekran.invalidate(); }
+
     /** Panelden basılan düğme; araçta soru penceresi açacak olanlar yapılmaz */
     static String uzaktanDokun(int n) {
         MainActivity m = ben;
@@ -614,7 +618,8 @@ public class MainActivity extends Activity {
                 "Cihaz bilgisi ve donma kaydı",
                 "OBD denemesi (aracın kendi bilgileri)",
                 "OBD bilgileri (devir, su, akü, benzin): " + (ayar.getBoolean("obd", true) ? ObdOku.taze() != null ? "açık, bağlı" : "açık, " + ObdOku.durum : "kapalı"),
-                String.format(TR, "Kalan yol ayarı: LPG %.0f L, benzin %.0f L", lpgTank(), benzinDepo())};
+                String.format(TR, "Kalan yol ayarı: LPG %.0f L, benzin %.0f L", lpgTank(), benzinDepo()),
+                "Haritada trafik renkleri: " + (ayar.getBoolean("trafik", true) ? "açık" : "kapalı")};
         new AlertDialog.Builder(this).setTitle("Ayarlar  ·  Design: Ali Kıyak").setItems(m, (d, w) -> {
             switch (w) {
                 case 0: kmGir(); break;
@@ -637,6 +642,7 @@ public class MainActivity extends Activity {
                 case 12: startActivity(new Intent(this, ObdDeneme.class)); break;
                 case 13: ayar.edit().putBoolean("obd", !ayar.getBoolean("obd", true)).apply(); ayarlar(); break;
                 case 14: benzinGir(); break;
+                case 15: ayar.edit().putBoolean("trafik", !ayar.getBoolean("trafik", true)).apply(); haritaAyarla(); ayarlar(); break;
                 default: cihaz();
             }
         }).setPositiveButton("Kapat", null).show();

@@ -31,6 +31,9 @@ class Rota {
     Yer hedef;
     String hata;                    // son yol isteği neden olmadı
     double[] x, y, kum;             // dünya pikseli; kum: başlangıçtan o noktaya metre
+    /** Her parça için trafik: 0 açık, 1 az, 2 çok, 3 kapalı; trafik bilinmiyorsa null */
+    byte[] yogun;
+    int gecikme;                    // trafik yüzünden kaybedilen süre, saniye
     int yer;                        // aracın bulunduğu parça
     double px, py;                  // aracın yol üstündeki yeri
     double kalan, sure;             // metre, saniye
@@ -52,7 +55,7 @@ class Rota {
         if (s != null) s.geldi(l, h);
     }
 
-    void hedefKoy(Yer h, long simdi) { hedef = h; x = null; hata = null; disarida = 0; yenidenT = -1; iste(simdi); }
+    void hedefKoy(Yer h, long simdi) { hedef = h; x = null; yogun = null; gecikme = 0; hata = null; disarida = 0; yenidenT = -1; iste(simdi); }
 
     void bitir() { hedef = null; x = null; hata = null; yolBekler = false; yenidenT = -1; }
 
@@ -65,7 +68,10 @@ class Rota {
     double yon() { return yon; }
 
     /** poly: Google biçimi, 5 basamak */
-    void yolGeldi(int n, String poly, double metre, double sn, String h, long simdi) {
+    void yolGeldi(int n, String poly, double metre, double sn, String h, long simdi) { yolGeldi(n, poly, metre, sn, h, simdi, null, 0); }
+
+    /** trafik: {başlangıç, bitiş, yoğunluk 1-4} listesi; trafik bilgisi yoksa null */
+    void yolGeldi(int n, String poly, double metre, double sn, String h, long simdi, int[][] trafik, int gec) {
         if (n != yolNo || !yolBekler || hedef == null) return;
         yolBekler = false;
         double[][] p = h == null && poly != null ? coz(poly) : null;
@@ -85,6 +91,10 @@ class Rota {
         }
         x = a; y = b; kum = m;
         toplamSn = sn;
+        gecikme = trafik == null ? 0 : Math.max(0, gec);
+        yogun = trafik == null ? null : new byte[k];
+        if (trafik != null) for (int[] t : trafik)
+            for (int i = Math.max(0, t[0]); i < Math.min(k - 1, t[1]); i++) yogun[i] = (byte) Math.max(yogun[i], t[2] >= 4 ? 3 : t[2] >= 2 ? 2 : 1);
         yer = 0; disarida = 0;
         px = a[0]; py = b[0];
         kalan = m[k - 1]; sure = sn;
@@ -149,7 +159,10 @@ class Rota {
         } else {
             double d = izle();
             if (hd < VARIS || (kalan < VARIS && d < VARIS)) { varildi(); return; }
-            if (d <= SAPMA) disarida = 0;
+            if (d <= SAPMA) {
+                disarida = 0;
+                if (yogun != null && !yolBekler && simdi - sonIstek > 240000) iste(simdi);      // trafik değişmiş olabilir
+            }
             else if (hizMs > 2 && ++disarida >= 4 && !yolBekler && simdi - sonIstek > 15000) { disarida = 0; iste(simdi); }
         }
         if (yenidenT >= 0 && simdi >= yenidenT && !yolBekler) { yenidenT = -1; iste(simdi); }
@@ -166,6 +179,10 @@ class Rota {
         if (x == null) return !telefon ? "iPhone bekleniyor" : yolBekler ? "Yol aranıyor…" : hata != null ? hata : "Yol aranıyor…";
         java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("HH:mm", TR);
         return mesafe(kalan) + " · " + Bicim.sure(Math.max(60000, Math.round(sure * 1000))) + " · " + f.format(new java.util.Date(saat + Math.round(sure * 1000)));
+    }
+
+    String trafikYazi() {
+        return yogun == null ? "Süre trafiği hesaba katmaz." : gecikme < 60 ? "Yolda trafik gecikmesi yok." : "Trafik gecikmesi: " + Bicim.sure(gecikme * 1000L);
     }
 
     static String mesafe(double m) { return m < 950 ? Math.max(10, Math.round(m / 10) * 10) + " m" : m < 99500 ? String.format(TR, "%.1f km", m / 1000) : Math.round(m / 1000) + " km"; }

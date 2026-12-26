@@ -83,6 +83,11 @@ class TelefonEs extends Thread {
             o = new JSONObject(new String(b.toByteArray(), StandardCharsets.UTF_8));
             if (!tanidik(o)) return;
             karolariAl(o.optJSONObject("karolar"));
+            JSONObject tr = o.optJSONObject("trafikKaro");
+            if (tr != null) {
+                final java.util.Map<Long, android.graphics.Bitmap> m = TrafikKaro.coz(tr);
+                ana.post(() -> { TrafikKaro.ben.koy(m); MainActivity.tazele(); });
+            }
             int kapi = o.optInt("vekil", 0);
             if (kapi > 0 && kapi < 65536) vekil = k.getInetAddress().getHostAddress() + ":" + kapi;
             if (o.has("hiz")) { telHiz = o.optDouble("hiz", 0); telHizT = SystemClock.elapsedRealtime(); }
@@ -99,7 +104,7 @@ class TelefonEs extends Thread {
     private boolean tanidik(JSONObject o) {
         String kim = o.optString("kim"), kayitli = Depo.ayar(c).getString("telefon", "");
         if (!"araclarim".equals(o.optString("app")) || kim.length() < 8) return false;
-        return kayitli.isEmpty() ? !o.has("karolar") && !o.has("simge") && !o.has("logo") && !o.has("yolSonuc") : kayitli.equals(kim);
+        return kayitli.isEmpty() ? !o.has("karolar") && !o.has("simge") && !o.has("logo") && !o.has("yolSonuc") && !o.has("trafikKaro") : kayitli.equals(kim);
     }
 
     /** {"x_y": png(base64)} */
@@ -124,6 +129,7 @@ class TelefonEs extends Thread {
         if (o.has("simge")) return new JSONObject().put("app", "aracekrani").put("simge", Pano.simgeler(c)).toString();
         if (o.has("yolSonuc")) { Hedefler.sonuc(o.getJSONObject("yolSonuc")); return new JSONObject().put("app", "aracekrani").toString(); }
         if (o.has("logo")) { AracKart.logoAl(c, o); return new JSONObject().put("app", "aracekrani").toString(); }
+        if (o.has("trafikKaro")) return new JSONObject().put("app", "aracekrani").toString();
         if (o.has("karolar")) {
             // Az önce gelenler henüz işlenmemiş olabilir, yeniden isteme
             JSONObject gelen = o.getJSONObject("karolar");
@@ -170,6 +176,10 @@ class TelefonEs extends Thread {
         // Panelden gelen ayar, telefonun km'si işlendikten sonra: elle girilen km ezilmesin
         JSONObject kmt = o.has("kmd") ? Pano.komut(c, o.getJSONObject("kmd")) : null;
         JSONObject y = new JSONObject().put("app", "aracekrani").put("km", km.toplam / 1000).put("gps", gps).put("karo", new JSONArray(ist));
+        if (o.has("trafik")) {
+            List<String> t = TrafikKaro.ben.istek();
+            if (!t.isEmpty()) y.put("trafik", new JSONArray(t));
+        }
         JSONObject yi = Hedefler.istek();
         if (yi != null) y.put("yol", yi);
         if (yi != null || Hedefler.acik) y.put("acele", true);

@@ -45,9 +45,20 @@ final class Hedefler {
         int no = o.optInt("no");
         String h = o.has("hata") ? o.optString("hata") : null;
         if (o.has("p") || !o.optBoolean("arama")) {
-            Rota.ben.yolGeldi(no, o.has("p") ? o.optString("p") : null, o.optDouble("m", 0), o.optDouble("sn", 0), h, SystemClock.elapsedRealtime());
+            Rota.ben.yolGeldi(no, o.has("p") ? o.optString("p") : null, o.optDouble("m", 0), o.optDouble("sn", 0), h, SystemClock.elapsedRealtime(), trafik(o), o.optInt("g"));
             MainActivity.yenile();
         } else Rota.ben.aramaGeldi(no, oku(o.optJSONArray("l")), h);
+    }
+
+    private static int[][] trafik(JSONObject o) {
+        if (!o.optBoolean("trafik")) return null;
+        JSONArray a = o.optJSONArray("t");
+        List<int[]> l = new ArrayList<>();
+        for (int i = 0; a != null && i < Math.min(a.length(), 300); i++) {
+            JSONArray s = a.optJSONArray(i);
+            if (s != null && s.length() == 3) l.add(new int[]{s.optInt(0), s.optInt(1), s.optInt(2)});
+        }
+        return l.toArray(new int[0][]);
     }
 
     // ---- saklama ----
@@ -104,7 +115,7 @@ final class Hedefler {
     static void ac(Activity a) {
         Rota.Yer h = Rota.ben.hedef;
         if (h != null) {
-            AlertDialog.Builder b = new AlertDialog.Builder(a).setTitle(h.ad.isEmpty() ? "Hedef" : h.ad).setMessage(h.alt)
+            AlertDialog.Builder b = new AlertDialog.Builder(a).setTitle(h.ad.isEmpty() ? "Hedef" : h.ad).setMessage(h.alt + (Rota.ben.x == null ? "" : "\n\n" + Rota.ben.trafikYazi()))
                     .setPositiveButton("Kapat", null)
                     .setNegativeButton("Yolu bitir", (d, w) -> { Rota.ben.bitir(); kaydet(a); MainActivity.yenile(); });
             if (!gidiyor(a)) b.setNeutralButton("Başka yer", (d, w) -> sor(a, ""));

@@ -12,6 +12,9 @@ class HaritaCizici {
     interface Karolar { Bitmap al(int x, int y); String durum(); }
 
     Karolar karolar;
+    private boolean trafikVar;
+    /** Trafik renkleri (yakınlık 16, saydam); yoksa null */
+    Karolar trafik;
     /** Çizilecek yol; hedef yoksa çizilmez */
     Rota rota;
     boolean kuzey;                       // true: kuzey hep üstte
@@ -98,6 +101,15 @@ class HaritaCizici {
                     karolar.al((int) Math.floor((gx + Math.sin(a) * m) / KARO), (int) Math.floor((gy - Math.cos(a) * m) / KARO));
                 }
             }
+            trafikVar = rota != null && rota.x != null && rota.yogun != null;
+            if (trafik != null) for (int y = y0 >> 1; y <= y1 >> 1; y++) for (int x = x0 >> 1; x <= x1 >> 1; x++) {
+                Bitmap b = trafik.al(x, y);
+                if (b == null) continue;
+                float px = (float) (x * 2.0 * KARO - gx), py = (float) (y * 2.0 * KARO - gy);
+                trafikVar = true;
+                t.set(px, py, px + 2 * KARO, py + 2 * KARO);
+                c.drawBitmap(b, null, t, p);
+            }
             if (rota != null && rota.x != null) rotaCiz(c, cap);
             if (izAdet > 1) {
                 yol.reset();
@@ -127,9 +139,14 @@ class HaritaCizici {
         String m = !var ? "Konum bekleniyor" : eksik && karolar != null ? karolar.durum() : null;
         p.setStyle(Paint.Style.FILL);
         if (m != null) yazi(c, m, r.centerX(), r.top + 34 * u, 19 * u, 0xFFFFFFFF, Paint.Align.CENTER);
+        if (trafikVar) yazi(c, "Trafik © TomTom", r.right - 14 * u, r.bottom - 32 * u, 13 * u, 0xFFC3CEDB, Paint.Align.RIGHT);
         yazi(c, "© OpenStreetMap", r.right - 14 * u, r.bottom - 10 * u, 13 * u, 0xFFC3CEDB, Paint.Align.RIGHT);
         c.restore();
     }
+
+    /** Yoldaki trafik: az, orta-çok, kapalı */
+    private static final int[] RENK = {0xFFFFA726, 0xFFE53935, 0xFF7B1C1C};
+    private final Path[] renkli = {new Path(), new Path(), new Path()};
 
     /** Kalan yolun yalnızca ekrana giren parçaları; sonunda hedef noktası */
     private void rotaCiz(Canvas c, double cap) {
@@ -137,6 +154,9 @@ class HaritaCizici {
         int n = x.length;
         double sinir = cap + 60;
         yol.reset();
+        for (Path q : renkli) q.reset();
+        byte[] yog = rota.yogun;
+        int bitti = -1;
         boolean kalem = false, gorunur = false;
         double ax = rota.px, ay = rota.py;
         for (int i = rota.yer + 1; i < n; i++) {
@@ -150,13 +170,21 @@ class HaritaCizici {
                 if (!kalem || k0 > 0) yol.moveTo((float) (ax + dx * k0 - gx), (float) (ay + dy * k0 - gy));
                 yol.lineTo((float) (ax + dx * k1 - gx), (float) (ay + dy * k1 - gy));
                 kalem = k1 == 1; gorunur = true;
-            } else kalem = false;
+                int g = yog == null || i - 1 >= yog.length ? 0 : yog[i - 1];
+                if (g > 0) {
+                    Path q = renkli[g - 1];
+                    if (bitti != g || k0 > 0) q.moveTo((float) (ax + dx * k0 - gx), (float) (ay + dy * k0 - gy));
+                    q.lineTo((float) (ax + dx * k1 - gx), (float) (ay + dy * k1 - gy));
+                }
+                bitti = k1 == 1 ? g : -1;
+            } else { kalem = false; bitti = -1; }
             ax = bx; ay = by;
         }
         if (gorunur) {
             p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
             p.setStrokeWidth(15); p.setColor(0xFFFFFFFF); c.drawPath(yol, p);
             p.setStrokeWidth(10); p.setColor(0xFF1F6BFF); c.drawPath(yol, p);
+            if (yog != null) for (int i = 0; i < 3; i++) { p.setColor(RENK[i]); c.drawPath(renkli[i], p); }
         }
         float hx = (float) (x[n - 1] - gx), hy = (float) (y[n - 1] - gy);
         if (Math.hypot(hx, hy) < sinir) {
