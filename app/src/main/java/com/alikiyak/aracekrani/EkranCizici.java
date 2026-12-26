@@ -9,13 +9,15 @@ import android.graphics.Typeface;
 
 /** Ana ekranı çizer. Bütün ölçüler ekrana göre oranlanır. */
 class EkranCizici {
-    static final int HARITA = 0, YOLCULUK = 1, UYGULAMA = 2, AYAR = 3, GERI = 4, OYNAT = 5, ILERI = 6, KUTU = 7, YAKIT = 11, MUZIK = 12, VIDEO = 13, ADET = 14;
+    static final int HARITA = 0, YOLCULUK = 1, UYGULAMA = 2, AYAR = 3, GERI = 4, OYNAT = 5, ILERI = 6, KUTU = 7, YAKIT = 11, MUZIK = 12, VIDEO = 13, HEDEF = 14, ADET = 15;
 
     // gösterilecek değerler
     String gpsAd = "GPS";
     float hiz; int sinir = 120; boolean gps;
     String saat = "", tarih = "", bugun = "", ay = "", toplam = "";
     String yol = "", sure = "", ort = "", enYuksek = "", haritaAlt = "", ham = "";
+    /** Haritanın köşesindeki "Nereye?" düğmesi; hedef varken kalan yol */
+    String hedef = "Nereye?";
     String aracAd = "", plaka = "";
     Bitmap logo;
     final String[] ad = new String[4];
@@ -96,9 +98,10 @@ class EkranCizici {
     final RectF haritaKart = new RectF();
 
     int bul(float x, float y) {
+        if (harita != null && alan[HEDEF].contains(x, y)) return HEDEF;
         if (haritaKart.contains(x, y)) return HARITA;
         if (yolKart.contains(x, y)) return YOLCULUK;
-        for (int i = 0; i < ADET; i++) if (alan[i].contains(x, y)) return i;
+        for (int i = 0; i < HEDEF; i++) if (alan[i].contains(x, y)) return i;
         return -1;
     }
 
@@ -140,6 +143,7 @@ class EkranCizici {
             kart(c, solKart, KART);
             yarimGosterge(c);
             harita.ciz(c, haritaYer, u, simdi);
+            hedefDugme(c);
         }
         arac(c, harita == null ? solKart : yarim);
         // bugün / bu ay / gösterge km
@@ -218,6 +222,18 @@ class EkranCizici {
         yazi(c, gps ? gpsAd : "GPS yok", x + 7 * u, y, 15, gps ? YESIL : KIRMIZI, false, Paint.Align.CENTER, 0);
         float w = p.measureText(gps ? gpsAd : "GPS yok");
         c.drawCircle(x - w / 2 - 3 * u, y - 5 * u, 4 * u, p);
+    }
+
+    private void hedefDugme(Canvas c) {
+        p.setTypeface(kalin); p.setTextSize(20 * u);
+        float en = Math.min(haritaYer.width() - (dik ? 20 : 150) * u, p.measureText(hedef) + 62 * u);
+        float alt = haritaYer.bottom - (dik ? 36 : 10) * u;
+        RectF r = alan[HEDEF];
+        r.set(haritaYer.left + 10 * u, alt - 48 * u, haritaYer.left + 10 * u + en, alt);
+        p.setStyle(Paint.Style.FILL); p.setColor(basili == HEDEF ? 0xFF3C82FF : 0xFF1F6BFF);
+        c.drawRoundRect(r, 24 * u, 24 * u, p);
+        sekil(c, HARITA, r.left + 26 * u, r.centerY(), 11 * u, YAZI);
+        yazi(c, hedef, r.left + 45 * u, r.centerY() + 7 * u, 20, YAZI, true, Paint.Align.LEFT, en - 60 * u);
     }
 
     /** Göstergenin boş köşeleri: solda marka logosu, sağda araç adı ve plaka */

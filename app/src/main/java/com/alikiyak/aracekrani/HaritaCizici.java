@@ -12,6 +12,8 @@ class HaritaCizici {
     interface Karolar { Bitmap al(int x, int y); String durum(); }
 
     Karolar karolar;
+    /** Çizilecek yol; hedef yoksa çizilmez */
+    Rota rota;
     boolean kuzey;                       // true: kuzey hep üstte
     private double hx, hy;               // son GPS noktası (dünya pikseli)
     private double gx, gy;               // ekranda gösterilen nokta
@@ -96,6 +98,7 @@ class HaritaCizici {
                     karolar.al((int) Math.floor((gx + Math.sin(a) * m) / KARO), (int) Math.floor((gy - Math.cos(a) * m) / KARO));
                 }
             }
+            if (rota != null && rota.x != null) rotaCiz(c, cap);
             if (izAdet > 1) {
                 yol.reset();
                 for (int i = 0; i < izAdet; i++) {
@@ -126,6 +129,41 @@ class HaritaCizici {
         if (m != null) yazi(c, m, r.centerX(), r.top + 34 * u, 19 * u, 0xFFFFFFFF, Paint.Align.CENTER);
         yazi(c, "© OpenStreetMap", r.right - 14 * u, r.bottom - 10 * u, 13 * u, 0xFFC3CEDB, Paint.Align.RIGHT);
         c.restore();
+    }
+
+    /** Kalan yolun yalnızca ekrana giren parçaları; sonunda hedef noktası */
+    private void rotaCiz(Canvas c, double cap) {
+        double[] x = rota.x, y = rota.y;
+        int n = x.length;
+        double sinir = cap + 60;
+        yol.reset();
+        boolean kalem = false, gorunur = false;
+        double ax = rota.px, ay = rota.py;
+        for (int i = rota.yer + 1; i < n; i++) {
+            double bx = x[i], by = y[i];
+            // parça ekrana değiyor mu: araca en yakın noktasına bak
+            double dx = bx - ax, dy = by - ay, u = dx * dx + dy * dy;
+            double k = u == 0 ? 0 : Math.max(0, Math.min(1, ((gx - ax) * dx + (gy - ay) * dy) / u));
+            if (Math.hypot(ax + dx * k - gx, ay + dy * k - gy) < sinir) {
+                double k0 = 0, k1 = 1, boy = Math.sqrt(u);
+                if (boy > 4 * sinir) { k0 = Math.max(0, k - 2 * sinir / boy); k1 = Math.min(1, k + 2 * sinir / boy); }   // çok uzun parça kırpılır
+                if (!kalem || k0 > 0) yol.moveTo((float) (ax + dx * k0 - gx), (float) (ay + dy * k0 - gy));
+                yol.lineTo((float) (ax + dx * k1 - gx), (float) (ay + dy * k1 - gy));
+                kalem = k1 == 1; gorunur = true;
+            } else kalem = false;
+            ax = bx; ay = by;
+        }
+        if (gorunur) {
+            p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeWidth(15); p.setColor(0xFFFFFFFF); c.drawPath(yol, p);
+            p.setStrokeWidth(10); p.setColor(0xFF1F6BFF); c.drawPath(yol, p);
+        }
+        float hx = (float) (x[n - 1] - gx), hy = (float) (y[n - 1] - gy);
+        if (Math.hypot(hx, hy) < sinir) {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFFFFFFFF); c.drawCircle(hx, hy, 14, p);
+            p.setColor(0xFFFF3B30); c.drawCircle(hx, hy, 10, p);
+        }
     }
 
     private void yazi(Canvas c, String s, float x, float y, float boy, int renk, Paint.Align a) {

@@ -80,6 +80,8 @@ public class SurusServisi extends Service implements LocationListener {
         ben = this;
         km = Depo.km(this);
         if (km.konumVar) harita.konum(km.lat, km.lon, 0, Double.NaN, SystemClock.elapsedRealtime());
+        harita.rota = Rota.ben;
+        Hedefler.yukle(this);
         lm = (LocationManager) getSystemService(LOCATION_SERVICE);
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         es = new TelefonEs(this, el);
@@ -130,8 +132,11 @@ public class SurusServisi extends Service implements LocationListener {
         if (tel >= 0 && hiz > tel + 20) hiz = tel;      // iPhone 70 km/sa'ten fazla düşük diyorsa araç GPS'i yanılıyor
         km.konum(l.getLatitude(), l.getLongitude(), l.hasAccuracy() ? l.getAccuracy() : 20,
                 hiz, l.getElapsedRealtimeNanos() / 1000000L, saat);
-        if (!l.hasAccuracy() || l.getAccuracy() <= 50)
-            harita.konum(l.getLatitude(), l.getLongitude(), km.hiz, l.hasBearing() ? l.getBearing() : Double.NaN, sonNokta);
+        if (!l.hasAccuracy() || l.getAccuracy() <= 50) {
+            double yon = l.hasBearing() ? l.getBearing() : Double.NaN;
+            harita.konum(l.getLatitude(), l.getLongitude(), km.hiz, yon, sonNokta);
+            Rota.ben.konum(l.getLatitude(), l.getLongitude(), km.hiz, yon, sonNokta);
+        }
     }
     @Override public void onStatusChanged(String p, int s, Bundle b) { }
     @Override public void onProviderEnabled(String p) { }

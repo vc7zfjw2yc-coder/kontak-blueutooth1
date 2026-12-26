@@ -113,6 +113,7 @@ public class MainActivity extends Activity {
         SurusServisi.baslat(this);
         SurusServisi.onde(true);
         SurusServisi.videoAcik = false;
+        Rota.ben.vardi = () -> { Hedefler.kaydet(this); Toast.makeText(this, "Vardın.", Toast.LENGTH_LONG).show(); };
         el.removeCallbacks(tik);
         el.post(tik);
     }
@@ -152,6 +153,7 @@ public class MainActivity extends Activity {
         cz.gps = SurusServisi.hizVar();
         cz.gpsAd = SurusServisi.gpsVar() ? "GPS" : "iPhone";
         cz.sinir = ayar.getInt("sinir", 120);
+        cz.hedef = Rota.ben.yazi(TelefonEs.yakinda(), n);
         cz.aracAd = ayar.getString("aracAd", "");
         cz.plaka = ayar.getString("aracPlaka", "");
         cz.logo = AracKart.logo(c);
@@ -424,7 +426,8 @@ public class MainActivity extends Activity {
 
     // ---- dokunma ----
     private void dokun(int n) {
-        if (n == EkranCizici.HARITA) {
+        if (n == EkranCizici.HEDEF) Hedefler.ac(this);
+        else if (n == EkranCizici.HARITA) {
             String h = ayar.getString("harita", "");
             if (h.isEmpty()) uygSec("Araç ekranındaki CarPlay uygulaması hangisi?", "harita"); else baslat(h);
         } else if (n == EkranCizici.YOLCULUK) yolculuklar();
@@ -443,7 +446,8 @@ public class MainActivity extends Activity {
         }
     }
     private void uzun(int n) {
-        if (n == EkranCizici.HARITA) uygSec("Araç ekranındaki CarPlay uygulaması hangisi?", "harita");
+        if (n == EkranCizici.HEDEF) dokun(n);
+        else if (n == EkranCizici.HARITA) uygSec("Araç ekranındaki CarPlay uygulaması hangisi?", "harita");
         else if (n == EkranCizici.MUZIK) uygSec("YouTube Music hangi uygulamayla açılsın?", "ytmuzik");
         else if (n == EkranCizici.YAKIT || n == EkranCizici.VIDEO) dokun(n);
         else if (n >= EkranCizici.KUTU) uygSec("Buraya hangi uygulama gelsin?", "kutu" + (n - EkranCizici.KUTU));

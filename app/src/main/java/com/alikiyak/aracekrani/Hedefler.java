@@ -1,0 +1,188 @@
+package com.alikiyak.aracekrani;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.text.InputType;
+import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.widget.ArrayAdapter;
+import android.widget.EditText;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** "Nereye?" pencereleri, son gidilen yerler ve iPhone ile alışveriş. Ana iş parçacığında çalışır. */
+final class Hedefler {
+    private Hedefler() { }
+    private static final int SON = 8;
+    private static final long SAKLA = 2 * 3600_000L;       // araç kapanıp açılınca hedef bu süre durur
+    /** Pencere açıkken telefon sık konuşsun, sonuç beklemesin */
+    static boolean acik;
+    private static final Handler el = new Handler(Looper.getMainLooper());
+
+    // ---- iPhone ----
+    static JSONObject istek() throws JSONException {
+        Rota r = Rota.ben;
+        JSONObject o = new JSONObject();
+        if (r.konumVar()) o.put("lat", r.lat()).put("lon", r.lon());
+        if (r.aranan != null) return o.put("no", r.araNo).put("ara", r.aranan);
+        if (!r.yolBekler || r.hedef == null || !r.konumVar()) return null;
+        if (!Double.isNaN(r.yon())) o.put("yon", Math.round(r.yon()));
+        return o.put("no", r.yolNo).put("hlat", r.hedef.lat).put("hlon", r.hedef.lon);
+    }
+
+    static void sonuc(JSONObject o) {
+        int no = o.optInt("no");
+        String h = o.has("hata") ? o.optString("hata") : null;
+        if (o.has("p") || !o.optBoolean("arama")) {
+            Rota.ben.yolGeldi(no, o.has("p") ? o.optString("p") : null, o.optDouble("m", 0), o.optDouble("sn", 0), h, SystemClock.elapsedRealtime());
+            MainActivity.yenile();
+        } else Rota.ben.aramaGeldi(no, oku(o.optJSONArray("l")), h);
+    }
+
+    // ---- saklama ----
+    private static List<Rota.Yer> oku(JSONArray a) {
+        List<Rota.Yer> l = new ArrayList<>();
+        for (int i = 0; a != null && i < Math.min(a.length(), 12); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o == null || !o.has("lat") || !o.has("lon")) continue;
+            double la = o.optDouble("lat"), lo = o.optDouble("lon");
+            if (Math.abs(la) <= 85 && Math.abs(lo) <= 180) l.add(new Rota.Yer(o.optString("ad"), o.optString("alt"), la, lo));
+        }
+        return l;
+    }
+    private static JSONObject yaz(Rota.Yer y) throws JSONException { return new JSONObject().put("ad", y.ad).put("alt", y.alt).put("lat", y.lat).put("lon", y.lon); }
+
+    private static List<Rota.Yer> sonlar(Context c) {
+        try { return oku(new JSONArray(Depo.ayar(c).getString("sonYerler", "[]"))); } catch (JSONException e) { return new ArrayList<>(); }
+    }
+
+    static void kaydet(Context c) {
+        try {
+            Rota.Yer h = Rota.ben.hedef;
+            Depo.ayar(c).edit().putString("hedef", h == null ? "" : yaz(h).toString()).putLong("hedefT", Saat.simdi()).apply();
+        } catch (JSONException ignored) { }
+    }
+
+    static void yukle(Context c) {
+        SharedPreferences a = Depo.ayar(c);
+        String s = a.getString("hedef", "");
+        long gecen = Saat.simdi() - a.getLong("hedefT", 0);
+        if (s.isEmpty() || Rota.ben.hedef != null || gecen < 0 || gecen > SAKLA) return;
+        try {
+            List<Rota.Yer> l = oku(new JSONArray().put(new JSONObject(s)));
+            if (!l.isEmpty()) Rota.ben.hedefKoy(l.get(0), SystemClock.elapsedRealtime());
+        } catch (JSONException ignored) { }
+    }
+
+    private static void sec(Activity a, Rota.Yer y) {
+        Rota.ben.hedefKoy(y, SystemClock.elapsedRealtime());
+        kaydet(a);
+        List<Rota.Yer> l = sonlar(a);
+        l.add(0, y);
+        JSONArray j = new JSONArray();
+        try {
+            for (int i = 0; i < l.size() && j.length() < SON; i++)
+                if (i == 0 || Rota.uzaklik(y.lat, y.lon, l.get(i).lat, l.get(i).lon) > 30) j.put(yaz(l.get(i)));
+        } catch (JSONException ignored) { }
+        Depo.ayar(a).edit().putString("sonYerler", j.toString()).apply();
+        MainActivity.yenile();
+        if (!Rota.ben.konumVar()) Toast.makeText(a, "Aracın konumu gelince yol çizilecek.", Toast.LENGTH_LONG).show();
+    }
+
+    // ---- pencereler ----
+    static void ac(Activity a) {
+        Rota.Yer h = Rota.ben.hedef;
+        if (h != null) {
+            AlertDialog.Builder b = new AlertDialog.Builder(a).setTitle(h.ad.isEmpty() ? "Hedef" : h.ad).setMessage(h.alt)
+                    .setPositiveButton("Kapat", null)
+                    .setNegativeButton("Yolu bitir", (d, w) -> { Rota.ben.bitir(); kaydet(a); MainActivity.yenile(); });
+            if (!gidiyor(a)) b.setNeutralButton("Başka yer", (d, w) -> sor(a, ""));
+            b.show();
+        } else if (gidiyor(a)) Toast.makeText(a, "Gideceğin yeri araç dururken yaz.", Toast.LENGTH_LONG).show();
+        else sor(a, "");
+    }
+    private static boolean gidiyor(Context c) { return SurusServisi.hareketKmh(c) > 8; }
+
+    private static ArrayAdapter<String> liste(Activity a, List<Rota.Yer> l) {
+        List<String> s = new ArrayList<>();
+        Rota r = Rota.ben;
+        for (Rota.Yer y : l) {
+            String u = r.konumVar() ? Rota.mesafe(Rota.uzaklik(r.lat(), r.lon(), y.lat, y.lon)) : "";
+            s.add(y.ad + "\n" + y.alt + (y.alt.isEmpty() || u.isEmpty() ? "" : " · ") + u);
+        }
+        return new ArrayAdapter<>(a, android.R.layout.simple_list_item_1, s);
+    }
+
+    private static void sor(Activity a, String yazilan) {
+        final EditText e = new EditText(a);
+        e.setHint("Yer, cadde ya da mahalle");
+        e.setSingleLine(true);
+        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        e.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        e.setText(yazilan);
+        e.setSelectAllOnFocus(true);
+        final List<Rota.Yer> l = sonlar(a);
+        android.widget.LinearLayout k = new android.widget.LinearLayout(a);
+        k.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int b = (int) (20 * a.getResources().getDisplayMetrics().density);
+        k.setPadding(b, b / 2, b, 0);
+        k.addView(e);
+        final AlertDialog[] d = new AlertDialog[1];
+        if (!l.isEmpty()) {
+            android.widget.ListView v = new android.widget.ListView(a);
+            v.setAdapter(liste(a, l));
+            v.setOnItemClickListener((p, w, n, id) -> { d[0].dismiss(); sec(a, l.get(n)); });
+            k.addView(v);
+        }
+        d[0] = new AlertDialog.Builder(a).setTitle("Nereye?").setView(k)
+                .setPositiveButton("Ara", (x, w) -> ara(a, e.getText().toString().trim()))
+                .setNegativeButton("Vazgeç", null).create();
+        d[0].setOnDismissListener(x -> { if (Rota.ben.aranan == null) acik = false; });
+        e.setOnEditorActionListener((v, n, o) -> {
+            if (n != EditorInfo.IME_ACTION_SEARCH && n != EditorInfo.IME_NULL) return false;
+            if (d[0].isShowing()) { d[0].dismiss(); ara(a, e.getText().toString().trim()); }
+            return true;
+        });
+        d[0].getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE | (l.isEmpty() ? WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE : WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN));
+        acik = true;
+        d[0].show();
+    }
+
+    private static void ara(Activity a, String metin) {
+        if (metin.length() < 2) { acik = false; return; }
+        if (metin.length() > 100) metin = metin.substring(0, 100);
+        final String m = metin;
+        if (!TelefonEs.yakinda()) { acik = false; hata(a, m, "iPhone bağlı değil. CarPlay bağlanınca yeniden dene."); return; }
+        final AlertDialog b = new AlertDialog.Builder(a).setTitle(m).setMessage("Aranıyor…").setNegativeButton("Vazgeç", null).create();
+        final Runnable sure = () -> { Rota.ben.aramaBirak(); kapat(a, b); hata(a, m, "iPhone cevap vermedi. Araçlarım güncel olmalı ve yolculuk başlamış olmalı."); };
+        b.setOnDismissListener(x -> { el.removeCallbacks(sure); acik = false; if (m.equals(Rota.ben.aranan)) Rota.ben.aramaBirak(); });
+        acik = true;
+        b.show();
+        el.postDelayed(sure, 35_000);
+        Rota.ben.ara(m, (l, h) -> {
+            kapat(a, b);
+            if (a.isFinishing() || a.isDestroyed()) return;
+            if (h != null || l.isEmpty()) { hata(a, m, h != null ? h : "Bulunamadı. Daha kısa ya da başka bir adla dene."); return; }
+            new AlertDialog.Builder(a).setTitle("Hangisi?").setAdapter(liste(a, l), (d, n) -> sec(a, l.get(n)))
+                    .setNeutralButton("Yeniden yaz", (d, w) -> sor(a, m)).setNegativeButton("Vazgeç", null).show();
+        });
+    }
+
+    private static void kapat(Activity a, AlertDialog b) { if (!a.isFinishing() && !a.isDestroyed() && b.isShowing()) b.dismiss(); }
+
+    private static void hata(Activity a, String metin, String m) {
+        if (a.isFinishing() || a.isDestroyed()) return;
+        new AlertDialog.Builder(a).setMessage(m).setPositiveButton("Yeniden dene", (d, w) -> sor(a, metin)).setNegativeButton("Kapat", null).show();
+    }
+}
