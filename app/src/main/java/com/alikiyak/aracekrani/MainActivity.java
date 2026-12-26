@@ -141,6 +141,7 @@ public class MainActivity extends Activity {
         veri(this, cz);
         hedef = (float) SurusServisi.hizKmh(this);
         benzinKart();
+        lpgKart();
     }
 
     private double benzinDepo() { return ayar.getFloat("benzinDepo", 45); }
@@ -154,18 +155,37 @@ public class MainActivity extends Activity {
         KmHesap.Yakit f = k.sonYakit(KmHesap.BENZIN);
         int yol = Obd.kalanYol(d.depo, benzinDepo(), benzinL100());
         cz.benzin = new String[]{yol > 0 ? "~" + yol + " km" : "Yedekte", "%" + d.depo,
-                Math.round(d.depo * benzinDepo() / 100) + " L", f == null ? "yaklaşık, benzinle" : "Alım " + gunAy.format(new Date(f.saat)) + " · "
-                + Bicim.km0(Math.max(0, k.toplam - f.metre)) + " km · " + gunYaz(KmHesap.gunFarki(f.saat, Saat.simdi()))};
+                Math.round(d.depo * benzinDepo() / 100) + " L", f == null ? "yaklaşık, benzinle" : alim(k, f)};
         cz.benzinAz = yol <= 30;
     }
 
+    /** Alttaki satır: son alım, o günden beri km ve gün */
+    private String alim(KmHesap k, KmHesap.Yakit f) {
+        return "Alım " + gunAy.format(new Date(f.saat)) + " · " + Bicim.km0(Math.max(0, k.toplam - f.metre)) + " km · " + gunYaz(KmHesap.gunFarki(f.saat, Saat.simdi()));
+    }
+
+    private double lpgTank() { return ayar.getFloat("lpgTank", 32); }
+
+    /** OBD LPG deposunu bilmez: son alımdan beri gidilen km ve tüketimden hesaplanır */
+    private void lpgKart() {
+        KmHesap k = Depo.km(this);
+        KmHesap.Yakit f = k.sonYakit(KmHesap.LPG);
+        double t = k.tuketim(KmHesap.LPG);
+        if (f == null || t < 5 || t > 25) { cz.lpg = null; return; }
+        int yol = Obd.lpgYol(lpgTank(), t, Math.max(0, k.toplam - f.metre) / 1000);
+        cz.lpg = new String[]{yol > 0 ? "~" + yol + " km" : "LPG al", alim(k, f)};
+        cz.lpgAz = yol <= 30;
+    }
+
     private void benzinGir() {
-        final EditText e1 = new EditText(this), e2 = new EditText(this);
-        for (EditText e : new EditText[]{e1, e2}) {
+        final EditText e1 = new EditText(this), e2 = new EditText(this), e3 = new EditText(this);
+        for (EditText e : new EditText[]{e1, e2, e3}) {
             e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
             e.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789.,"));
         }
-        e1.setHint("Depo kaç litre? (45)");
+        e3.setHint("LPG doldurunca kaç litre alıyor? (32)");
+        e3.setText(String.format(TR, "%.0f", lpgTank()));
+        e1.setHint("Benzin deposu kaç litre? (45)");
         e1.setText(String.format(TR, "%.0f", benzinDepo()));
         e2.setHint("100 km'de kaç litre benzin? (boş: otomatik)");
         float v = ayar.getFloat("benzinL100", 0);
@@ -174,18 +194,26 @@ public class MainActivity extends Activity {
         l.setOrientation(android.widget.LinearLayout.VERTICAL);
         int b = (int) (20 * getResources().getDisplayMetrics().density);
         l.setPadding(b, 0, b, 0);
-        l.addView(e1); l.addView(e2);
-        new AlertDialog.Builder(this).setTitle("Benzinle kalan yol")
-                .setMessage("Depo litresi ve benzin tüketimi. Tüketimi boş bırakırsan LPG tüketiminden tahmin edilir. Depodaki son 6 litre yedek sayılır, kalan yola katılmaz.").setView(l)
+        for (int i = 0; i < 3; i++) {
+            TextView t = new TextView(this);
+            t.setText(new String[]{"LPG, dolumda aldığı litre", "Benzin deposu, litre", "Benzin tüketimi, L/100 (boş: otomatik)"}[i]);
+            l.addView(t);
+            l.addView(i == 0 ? e3 : i == 1 ? e1 : e2);
+        }
+        android.widget.ScrollView kay = new android.widget.ScrollView(this);
+        kay.addView(l);
+        new AlertDialog.Builder(this).setTitle("Kalan yol")
+                .setMessage("Her LPG alımında tam doldurduğun varsayılır. Benzinin son 6 litresi yedek sayılır.").setView(kay)
                 .setPositiveButton("Kaydet", (d, w) -> {
-                    double a = 0, c = 0;
+                    double a = 0, c = 0, g = 0;
                     try {
                         a = Double.parseDouble(e1.getText().toString().trim().replace(',', '.'));
+                        g = Double.parseDouble(e3.getText().toString().trim().replace(',', '.'));
                         String s = e2.getText().toString().trim().replace(',', '.');
                         c = s.isEmpty() ? 0 : Double.parseDouble(s);
                     } catch (NumberFormatException x) { a = 0; }
-                    if (a < 10 || a > 150 || (c != 0 && (c < 3 || c > 30))) { mesaj("Kaydedilmedi, sayıları kontrol et."); return; }
-                    ayar.edit().putFloat("benzinDepo", (float) a).putFloat("benzinL100", (float) c).apply();
+                    if (a < 10 || a > 150 || g < 10 || g > 150 || (c != 0 && (c < 3 || c > 30))) { mesaj("Kaydedilmedi, sayıları kontrol et."); return; }
+                    ayar.edit().putFloat("lpgTank", (float) g).putFloat("benzinDepo", (float) a).putFloat("benzinL100", (float) c).apply();
                     doldur(); ekran.invalidate();
                 }).setNegativeButton("Vazgeç", null).show();
     }
@@ -584,7 +612,7 @@ public class MainActivity extends Activity {
                 "Cihaz bilgisi ve donma kaydı",
                 "OBD denemesi (aracın kendi bilgileri)",
                 "OBD bilgileri (devir, su, akü, benzin): " + (ayar.getBoolean("obd", true) ? ObdOku.taze() != null ? "açık, bağlı" : "açık, " + ObdOku.durum : "kapalı"),
-                String.format(TR, "Benzinle kalan yol: %.0f L depo, %.1f L/100", benzinDepo(), benzinL100())};
+                String.format(TR, "Kalan yol ayarı: LPG %.0f L, benzin %.0f L", lpgTank(), benzinDepo())};
         new AlertDialog.Builder(this).setTitle("Ayarlar  ·  Design: Ali Kıyak").setItems(m, (d, w) -> {
             switch (w) {
                 case 0: kmGir(); break;

@@ -29,6 +29,9 @@ class EkranCizici {
     /** Depo OBD'den biliniyorsa benzin kartı kalan yolu gösterir: {kalan, yüzde, litre, alt yazı}; yoksa null */
     String[] benzin;
     boolean benzinAz;
+    /** LPG kartında kalan yol: {kalan, alt yazı}; hesaplanamıyorsa null */
+    String[] lpg;
+    boolean lpgAz;
     String aracAd = "", plaka = "";
     Bitmap logo;
     final String[] ad = new String[4];
@@ -216,11 +219,12 @@ class EkranCizici {
                 yazi(c, benzin[3], fx, fy + 38 * u, 17, SOLUK, false, S, fw);
                 continue;
             }
-            yazi(c, f1[i], fx + 20 * u, fy - 28 * u, 17, SOLUK, false, S, fw - 20 * u);
-            yazi(c, yakitKm[i] == null ? "Yakıt ekle" : yakitKm[i] + " km", fx, fy + 12 * u, yakitKm[i] == null ? 26 : 36, YAZI, true, S, tuketim[i].isEmpty() ? fw : fw * .54f);
+            boolean l = i == 0 && lpg != null;
+            yazi(c, l ? "LPG, kalan yol" : f1[i], fx + 20 * u, fy - 28 * u, 17, SOLUK, false, S, fw - 20 * u);
+            yazi(c, l ? lpg[0] : yakitKm[i] == null ? "Yakıt ekle" : yakitKm[i] + " km", fx, fy + 12 * u, yakitKm[i] == null ? 26 : 36, l && lpgAz ? KIRMIZI : YAZI, true, S, tuketim[i].isEmpty() ? fw : fw * .54f);
             yazi(c, tuketim[i], fx + fw, tlKm[i].isEmpty() ? fy + 9 * u : fy - 3 * u, 20, YAZI, true, Paint.Align.RIGHT, fw * .42f);
             yazi(c, tlKm[i], fx + fw, fy + 17 * u, 16, SOLUK, false, Paint.Align.RIGHT, fw * .42f);
-            yazi(c, yakitAlt[i], fx, fy + 38 * u, 17, SOLUK, false, S, fw);
+            yazi(c, l ? lpg[1] : yakitAlt[i], fx, fy + 38 * u, 17, SOLUK, false, S, fw);
         }
         // seçilen uygulamalar
         for (int i = 0; i < 4; i++) {

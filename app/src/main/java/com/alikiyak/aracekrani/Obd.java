@@ -73,6 +73,9 @@ final class Obd {
     /** Yedeğe kadar kalan yol, 10 km'ye yuvarlı */
     static int kalanYol(int yuzde, double depo, double l100) { return (int) Math.round(Math.max(0, yuzde / 100.0 * depo - YEDEK) / l100 * 10) * 10; }
 
+    /** LPG: her alımda tam dolduğu varsayılır; km: son alımdan beri. 10 km'ye yuvarlı, bittiyse 0 */
+    static int lpgYol(double tank, double l100, double km) { return (int) Math.max(0, Math.round((tank / l100 * 100 - km) / 10) * 10); }
+
     /** Mod 03: kayıtlı arıza kodları. can: CAN'de ilk bayt kod sayısıdır */
     static List<String> kodlar(int[] v, boolean can) {
         List<String> l = new ArrayList<>();
