@@ -285,7 +285,16 @@ public class MainActivity extends Activity {
         e.apply();
     }
 
-    private void kutulariYukle() { kutular(this, cz); }
+    /** Boş duran ilk kutuya bir kez Yandex Harita konur; kullanıcı değiştirirse dokunulmaz */
+    private void yandexKutu() {
+        if (ayar.getBoolean("yandexKutu", false)) return;
+        SharedPreferences.Editor e = ayar.edit().putBoolean("yandexKutu", true);
+        for (int i = 3; i >= 0; i--)
+            if (ayar.getString("kutu" + i, "").isEmpty()) { e.putString("kutu" + i, new ComponentName(this, YandexEkran.class).flattenToString()); break; }
+        e.apply();
+    }
+
+    private void kutulariYukle() { yandexKutu(); kutular(this, cz); }
 
     static void kutular(android.content.Context c0, EkranCizici cz) {
         SharedPreferences ayar = Depo.ayar(c0);
@@ -307,6 +316,13 @@ public class MainActivity extends Activity {
 
     private void uygSec(String baslik, String anahtar) {
         final List<Uyg> l = uygulamalar();
+        ResolveInfo yr = getPackageManager().resolveActivity(new Intent(this, YandexEkran.class), 0);
+        if (yr != null) {
+            Uyg yu = new Uyg();
+            yu.r = yr; yu.ad = "Yandex Harita (internetten)";
+            yu.kim = new ComponentName(this, YandexEkran.class).flattenToString();
+            l.add(0, yu);
+        }
         AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle(baslik)
                 .setAdapter(new UygListe(l), (d, w) -> {
                     if (anahtar == null) baslat(l.get(w).kim);
