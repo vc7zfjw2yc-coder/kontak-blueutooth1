@@ -18,14 +18,17 @@ class EkranCizici {
     String yol = "", sure = "", ort = "", enYuksek = "", haritaAlt = "", ham = "";
     /** Haritanın köşesindeki "Nereye?" düğmesi; hedef varken kalan yol */
     String hedef = "Nereye?";
-    /** OBD şeridi: devir, su, akü, depo; bağlantı yoksa null ve şerit hiç çizilmez */
+    /** OBD şeridi: devir, su, akü; bağlantı yoksa null ve şerit hiç çizilmez */
     String[] obd;
-    final int[] obdRenk = new int[4];
+    final int[] obdRenk = new int[3];
     private boolean obdYer, yuvarlak;
     /** Doluysa arıza lambası yanıyor */
     boolean ariza;
     /** Hızın birimi; araçtan geliyorsa belirtilir */
     String hizAd = "km/sa";
+    /** Depo OBD'den biliniyorsa benzin kartı kalan yolu gösterir: {kalan, yüzde, litre, alt yazı}; yoksa null */
+    String[] benzin;
+    boolean benzinAz;
     String aracAd = "", plaka = "";
     Bitmap logo;
     final String[] ad = new String[4];
@@ -204,6 +207,15 @@ class EkranCizici {
             float fx = f.left + 24 * u + i * f.width() / 2, fw = f.width() / 2 - 40 * u, fy = f.centerY();
             p.setStyle(Paint.Style.FILL); p.setColor(i == 0 ? MAVI : KIRMIZI);
             c.drawCircle(fx + 6 * u, fy - 34 * u, 6 * u, p);
+            if (i == 1 && benzin != null) {
+                int r = benzinAz ? KIRMIZI : YAZI;
+                yazi(c, "Benzin, kalan yol", fx + 20 * u, fy - 28 * u, 17, SOLUK, false, S, fw - 20 * u);
+                yazi(c, benzin[0], fx, fy + 12 * u, 36, r, true, S, fw * .62f);
+                yazi(c, benzin[1], fx + fw, fy - 3 * u, 20, r, true, Paint.Align.RIGHT, fw * .34f);
+                yazi(c, benzin[2], fx + fw, fy + 17 * u, 16, SOLUK, false, Paint.Align.RIGHT, fw * .34f);
+                yazi(c, benzin[3], fx, fy + 38 * u, 17, SOLUK, false, S, fw);
+                continue;
+            }
             yazi(c, f1[i], fx + 20 * u, fy - 28 * u, 17, SOLUK, false, S, fw - 20 * u);
             yazi(c, yakitKm[i] == null ? "Yakıt ekle" : yakitKm[i] + " km", fx, fy + 12 * u, yakitKm[i] == null ? 26 : 36, YAZI, true, S, tuketim[i].isEmpty() ? fw : fw * .54f);
             yazi(c, tuketim[i], fx + fw, tlKm[i].isEmpty() ? fy + 9 * u : fy - 3 * u, 20, YAZI, true, Paint.Align.RIGHT, fw * .42f);
@@ -245,13 +257,13 @@ class EkranCizici {
             r.set(ozet.left, ozet.top - 56 * u, ozet.right, ozet.top - 8 * u);
         }
         if (basili == OBD) { p.setStyle(Paint.Style.FILL); p.setColor(KART2); c.drawRoundRect(r, 14 * u, 14 * u, p); }
-        String[] a = {"Devir", "Su", "Akü", "Depo"};
-        int n = ariza ? 5 : 4;
+        String[] a = {"Devir", "Su", "Akü"};
+        int n = ariza ? 4 : 3;
         float w = r.width() / n;
         for (int i = 0; i < n; i++) {
             float x = r.left + w * (i + .5f);
-            yazi(c, i == 4 ? "!" : obd[i], x, r.centerY() + 2 * u, 21, i == 4 ? KIRMIZI : obdRenk[i], true, Paint.Align.CENTER, w - 8 * u);
-            yazi(c, i == 4 ? "Arıza" : a[i], x, r.centerY() + 19 * u, 14, i == 4 ? KIRMIZI : SOLUK, false, Paint.Align.CENTER, w - 8 * u);
+            yazi(c, i == 3 ? "!" : obd[i], x, r.centerY() + 2 * u, 21, i == 3 ? KIRMIZI : obdRenk[i], true, Paint.Align.CENTER, w - 8 * u);
+            yazi(c, i == 3 ? "Arıza" : a[i], x, r.centerY() + 19 * u, 14, i == 3 ? KIRMIZI : SOLUK, false, Paint.Align.CENTER, w - 8 * u);
         }
     }
 

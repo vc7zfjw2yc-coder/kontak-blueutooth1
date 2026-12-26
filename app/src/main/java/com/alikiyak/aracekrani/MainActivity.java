@@ -140,6 +140,53 @@ public class MainActivity extends Activity {
     private void doldur() {
         veri(this, cz);
         hedef = (float) SurusServisi.hizKmh(this);
+        benzinKart();
+    }
+
+    private double benzinDepo() { return ayar.getFloat("benzinDepo", 45); }
+    private double benzinL100() { return Obd.benzinTuketim(ayar.getFloat("benzinL100", 0), Depo.km(this).tuketim(KmHesap.LPG)); }
+
+    /** Depo OBD'den geliyorsa benzin kartında kalan yol */
+    private void benzinKart() {
+        ObdOku.Deger d = ObdOku.taze();
+        if (d == null || d.depo < 0) { cz.benzin = null; return; }
+        KmHesap k = Depo.km(this);
+        KmHesap.Yakit f = k.sonYakit(KmHesap.BENZIN);
+        cz.benzin = new String[]{"~" + Obd.kalanYol(d.depo, benzinDepo(), benzinL100()) + " km", "%" + d.depo,
+                Math.round(d.depo * benzinDepo() / 100) + " L", f == null ? "yaklaşık, benzinle" : "Alım " + gunAy.format(new Date(f.saat)) + " · "
+                + Bicim.km0(Math.max(0, k.toplam - f.metre)) + " km · " + gunYaz(KmHesap.gunFarki(f.saat, Saat.simdi()))};
+        cz.benzinAz = d.depo <= 10;
+    }
+
+    private void benzinGir() {
+        final EditText e1 = new EditText(this), e2 = new EditText(this);
+        for (EditText e : new EditText[]{e1, e2}) {
+            e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            e.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789.,"));
+        }
+        e1.setHint("Depo kaç litre? (45)");
+        e1.setText(String.format(TR, "%.0f", benzinDepo()));
+        e2.setHint("100 km'de kaç litre benzin? (boş: otomatik)");
+        float v = ayar.getFloat("benzinL100", 0);
+        if (v > 0) e2.setText(String.format(TR, "%.1f", v));
+        android.widget.LinearLayout l = new android.widget.LinearLayout(this);
+        l.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int b = (int) (20 * getResources().getDisplayMetrics().density);
+        l.setPadding(b, 0, b, 0);
+        l.addView(e1); l.addView(e2);
+        new AlertDialog.Builder(this).setTitle("Benzinle kalan yol")
+                .setMessage("Depo litresi ve benzin tüketimi. Tüketimi boş bırakırsan LPG tüketiminden tahmin edilir.").setView(l)
+                .setPositiveButton("Kaydet", (d, w) -> {
+                    double a = 0, c = 0;
+                    try {
+                        a = Double.parseDouble(e1.getText().toString().trim().replace(',', '.'));
+                        String s = e2.getText().toString().trim().replace(',', '.');
+                        c = s.isEmpty() ? 0 : Double.parseDouble(s);
+                    } catch (NumberFormatException x) { a = 0; }
+                    if (a < 10 || a > 150 || (c != 0 && (c < 3 || c > 30))) { mesaj("Kaydedilmedi, sayıları kontrol et."); return; }
+                    ayar.edit().putFloat("benzinDepo", (float) a).putFloat("benzinL100", (float) c).apply();
+                    doldur(); ekran.invalidate();
+                }).setNegativeButton("Vazgeç", null).show();
     }
 
     /** Ekrandaki bütün yazılar; uzaktan panel de bunları kullanır */
@@ -182,12 +229,11 @@ public class MainActivity extends Activity {
 
     private static void obdDoldur(EkranCizici cz, ObdOku.Deger d) {
         if (d == null) { cz.obd = null; cz.ariza = false; return; }
-        cz.obd = new String[]{"" + d.devir, d.su > -50 ? d.su + "°" : "–", d.volt > 0 ? String.format(TR, "%.1f V", d.volt) : "–", d.depo >= 0 ? "%" + d.depo : "–"};
+        cz.obd = new String[]{"" + d.devir, d.su > -50 ? d.su + "°" : "–", d.volt > 0 ? String.format(TR, "%.1f V", d.volt) : "–"};
         int k = EkranCizici.KIRMIZI, b = EkranCizici.YAZI;
         cz.obdRenk[0] = d.devir > 5500 ? k : b;
         cz.obdRenk[1] = d.su >= 108 ? k : d.su > -50 && d.su < 50 ? EkranCizici.MAVI : b;
         cz.obdRenk[2] = d.volt > 0 && (d.volt > 15.2 || (d.devir > 1000 ? d.volt < 12.8 : d.volt < 11.8)) ? k : b;
-        cz.obdRenk[3] = d.depo >= 0 && d.depo <= 10 ? k : b;
         cz.ariza = d.ariza;
     }
 
@@ -536,7 +582,8 @@ public class MainActivity extends Activity {
                 "Harita yönü: " + (kuzey ? "kuzey üstte" : "gittiğin yön üstte"),
                 "Cihaz bilgisi ve donma kaydı",
                 "OBD denemesi (aracın kendi bilgileri)",
-                "OBD şeridi (devir, su, akü, depo): " + (ayar.getBoolean("obd", true) ? ObdOku.taze() != null ? "açık, bağlı" : "açık, " + ObdOku.durum : "kapalı")};
+                "OBD bilgileri (devir, su, akü, benzin): " + (ayar.getBoolean("obd", true) ? ObdOku.taze() != null ? "açık, bağlı" : "açık, " + ObdOku.durum : "kapalı"),
+                String.format(TR, "Benzinle kalan yol: %.0f L depo, %.1f L/100", benzinDepo(), benzinL100())};
         new AlertDialog.Builder(this).setTitle("Ayarlar  ·  Design: Ali Kıyak").setItems(m, (d, w) -> {
             switch (w) {
                 case 0: kmGir(); break;
@@ -558,6 +605,7 @@ public class MainActivity extends Activity {
                 case 10: ayar.edit().putBoolean("kuzey", !kuzey).apply(); haritaAyarla(); ayarlar(); break;
                 case 12: startActivity(new Intent(this, ObdDeneme.class)); break;
                 case 13: ayar.edit().putBoolean("obd", !ayar.getBoolean("obd", true)).apply(); ayarlar(); break;
+                case 14: benzinGir(); break;
                 default: cihaz();
             }
         }).setPositiveButton("Kapat", null).show();

@@ -57,6 +57,20 @@ final class Obd {
         }
     }
 
+    /** Yakıt çalkalandığı için son okumaların ortancası */
+    static int ortanca(int[] son, int adet) {
+        if (adet <= 0) return -1;
+        int[] a = java.util.Arrays.copyOf(son, Math.min(adet, son.length));
+        java.util.Arrays.sort(a);
+        return a[a.length / 2];
+    }
+
+    /** Benzinle 100 km'de litre: girilmediyse LPG tüketiminden (LPG hacimce yaklaşık %20 fazla yakar), o da yoksa fabrika şehir içi değeri */
+    static double benzinTuketim(double girilen, double lpg) { return girilen > 0 ? girilen : lpg >= 5 && lpg <= 25 ? lpg / 1.2 : 9.4; }
+
+    /** Kalan yol, 10 km'ye yuvarlı */
+    static int kalanYol(int yuzde, double depo, double l100) { return (int) Math.round(yuzde / 100.0 * depo / l100 * 10) * 10; }
+
     /** Mod 03: kayıtlı arıza kodları. can: CAN'de ilk bayt kod sayısıdır */
     static List<String> kodlar(int[] v, boolean can) {
         List<String> l = new ArrayList<>();

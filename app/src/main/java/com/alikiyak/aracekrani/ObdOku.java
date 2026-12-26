@@ -87,6 +87,8 @@ final class ObdOku extends Thread {
         durum = "bağlı";
         Deger d = new Deger();
         int hata = 0;
+        int[] depolar = new int[15];
+        int depoAdet = 0;
         long yavas = -1000000, lamba = -1000000;
         while (calis() && hata < 6) {
             long t = SystemClock.elapsedRealtime();
@@ -102,7 +104,10 @@ final class ObdOku extends Thread {
                 yavas = t;
                 if ((v = b.oku(0x05, 1000)) != null && v.length > 0) n.su = v[0] - 40;
                 if ((v = b.oku(0x42, 2000)) != null && v.length > 1) n.volt = (v[0] * 256 + v[1]) / 1000.0;
-                if ((v = b.oku(0x2F, 2000)) != null && v.length > 0) n.depo = (int) Math.round(v[0] * 100 / 255.0);
+                if ((v = b.oku(0x2F, 2000)) != null && v.length > 0) {
+                    depolar[depoAdet++ % depolar.length] = (int) Math.round(v[0] * 100 / 255.0);
+                    n.depo = Obd.ortanca(depolar, depoAdet);
+                }
             }
             if (t - lamba > 60000) {
                 lamba = t;
