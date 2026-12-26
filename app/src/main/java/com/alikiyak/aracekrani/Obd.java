@@ -68,8 +68,10 @@ final class Obd {
     /** Benzinle 100 km'de litre: girilmediyse LPG tüketiminden (LPG hacimce yaklaşık %20 fazla yakar), o da yoksa fabrika şehir içi değeri */
     static double benzinTuketim(double girilen, double lpg) { return girilen > 0 ? girilen : lpg >= 5 && lpg <= 25 ? lpg / 1.2 : 9.4; }
 
-    /** Kalan yol, 10 km'ye yuvarlı */
-    static int kalanYol(int yuzde, double depo, double l100) { return (int) Math.round(yuzde / 100.0 * depo / l100 * 10) * 10; }
+    /** Sayılmayan yedek yakıt (litre). 27.12.2026: depo %26-29 iken aracın menzili 63 km gösterdi, bununla 60-70 km çıkıyor */
+    static final double YEDEK = 6;
+    /** Yedeğe kadar kalan yol, 10 km'ye yuvarlı */
+    static int kalanYol(int yuzde, double depo, double l100) { return (int) Math.round(Math.max(0, yuzde / 100.0 * depo - YEDEK) / l100 * 10) * 10; }
 
     /** Mod 03: kayıtlı arıza kodları. can: CAN'de ilk bayt kod sayısıdır */
     static List<String> kodlar(int[] v, boolean can) {

@@ -152,10 +152,11 @@ public class MainActivity extends Activity {
         if (d == null || d.depo < 0) { cz.benzin = null; return; }
         KmHesap k = Depo.km(this);
         KmHesap.Yakit f = k.sonYakit(KmHesap.BENZIN);
-        cz.benzin = new String[]{"~" + Obd.kalanYol(d.depo, benzinDepo(), benzinL100()) + " km", "%" + d.depo,
+        int yol = Obd.kalanYol(d.depo, benzinDepo(), benzinL100());
+        cz.benzin = new String[]{yol > 0 ? "~" + yol + " km" : "Yedekte", "%" + d.depo,
                 Math.round(d.depo * benzinDepo() / 100) + " L", f == null ? "yaklaşık, benzinle" : "Alım " + gunAy.format(new Date(f.saat)) + " · "
                 + Bicim.km0(Math.max(0, k.toplam - f.metre)) + " km · " + gunYaz(KmHesap.gunFarki(f.saat, Saat.simdi()))};
-        cz.benzinAz = d.depo <= 10;
+        cz.benzinAz = yol <= 30;
     }
 
     private void benzinGir() {
@@ -175,7 +176,7 @@ public class MainActivity extends Activity {
         l.setPadding(b, 0, b, 0);
         l.addView(e1); l.addView(e2);
         new AlertDialog.Builder(this).setTitle("Benzinle kalan yol")
-                .setMessage("Depo litresi ve benzin tüketimi. Tüketimi boş bırakırsan LPG tüketiminden tahmin edilir.").setView(l)
+                .setMessage("Depo litresi ve benzin tüketimi. Tüketimi boş bırakırsan LPG tüketiminden tahmin edilir. Depodaki son 6 litre yedek sayılır, kalan yola katılmaz.").setView(l)
                 .setPositiveButton("Kaydet", (d, w) -> {
                     double a = 0, c = 0;
                     try {
