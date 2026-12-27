@@ -752,7 +752,7 @@ public class MainActivity extends Activity {
         ((ActivityManager) getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(m);
         StatFs f = new StatFs(Environment.getDataDirectory().getPath());
         double g = 1024.0 * 1024 * 1024;
-        new AlertDialog.Builder(this).setTitle("Cihaz bilgisi").setMessage(Bekci.rapor(this) + "\n\n" + String.format(TR,
+        new AlertDialog.Builder(this).setTitle("Cihaz bilgisi").setMessage("Açılış kaydı:\n" + ayar.getString("acilisKayit", "yok") + "\n\n" + Bekci.rapor(this) + "\n\n" + String.format(TR,
                 "Yazan Android sürümü: %s\nSistemin API seviyesi: %d\n(29 = Android 10, 30 = 11, 31-32 = 12, 33 = 13, 34 = 14)\n\nRAM: %.1f GB (boş %.1f GB)\nDepolama: %.1f GB\nİşlemci: %s, %d çekirdek\nModel: %s %s\n\nBazı araç ekranlarında yazılım bu değerleri de değiştirebilir.",
                 Build.VERSION.RELEASE, Build.VERSION.SDK_INT, m.totalMem / g, m.availMem / g, f.getTotalBytes() / g,
                 Build.HARDWARE, Runtime.getRuntime().availableProcessors(), Build.MANUFACTURER, Build.MODEL))
@@ -788,6 +788,7 @@ public class MainActivity extends Activity {
         @Override public boolean onTouchEvent(MotionEvent e) {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    SurusServisi.acilisBirak();
                     uzunOldu = false;
                     cz.basili = cz.bul(e.getX(), e.getY());
                     el.postDelayed(uzunBas, 700);

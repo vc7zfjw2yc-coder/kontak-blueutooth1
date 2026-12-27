@@ -6,8 +6,10 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Canvas;
@@ -88,6 +90,10 @@ public class SurusServisi extends Service implements LocationListener {
         obd.start();
         bekci = new Bekci(this);
         bekci.start();
+        IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
+        f.addAction(Intent.ACTION_SCREEN_OFF);
+        try { registerReceiver(uyku, f); } catch (RuntimeException ignored) { }
+        if (SystemClock.elapsedRealtime() < 180000) acilisIste = true;      // cihaz yeni açılmış
     }
 
     @Override public int onStartCommand(Intent i, int f, int id) {
@@ -95,7 +101,61 @@ public class SurusServisi extends Service implements LocationListener {
         dinle();
         el.removeCallbacks(tik);
         el.post(tik);
+        if (acilisIste) { acilisIste = false; if (acilisT < 0) acilis("cihaz açıldı"); }
         return START_STICKY;
+    }
+
+    // ---- araç açılınca öne gelme ----
+    /** Üreticinin menüsü açılışta üste çıkabildiği için ekran bir süre denenir; dokunulunca bırakılır */
+    private static final long DENE = 30000;
+    static boolean acilisIste;
+    private static long acilisT = -1;
+    private long kapandi = -1;
+    private int ondeSay, deneme;
+
+    private final BroadcastReceiver uyku = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            long n = SystemClock.elapsedRealtime();
+            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { kapandi = n; return; }
+            if (kapandi >= 0 && n - kapandi > 20000) acilis("ekran uyandı");
+            kapandi = -1;
+        }
+    };
+
+    private void acilis(String neden) {
+        if (!Depo.ayar(this).getBoolean("acilis", true)) return;
+        if (Build.VERSION.SDK_INT >= 29 && !Settings.canDrawOverlays(this)) { kayit(this, neden + ", izin yok"); return; }
+        kayit(this, neden);
+        acilisT = SystemClock.elapsedRealtime();
+        ondeSay = 0; deneme = 0;
+        el.removeCallbacks(oneGel);
+        el.post(oneGel);
+    }
+
+    private final Runnable oneGel = new Runnable() {
+        @Override public void run() {
+            if (ekranOnde) {
+                if (++ondeSay >= 5) { kayit(SurusServisi.this, "ekranda kaldı, " + deneme + " deneme"); return; }
+            } else {
+                ondeSay = 0;
+                if (SystemClock.elapsedRealtime() - acilisT > DENE) { kayit(SurusServisi.this, "öne gelemedi, " + deneme + " deneme"); return; }
+                deneme++;
+                anaEkran();
+            }
+            el.postDelayed(this, 2000);
+        }
+    };
+
+    /** Kullanıcı bir şeye dokundu: artık öne gelmeye çalışma */
+    static void acilisBirak() { if (ben != null) ben.el.removeCallbacks(ben.oneGel); }
+
+    /** Son açılışlarda ne olduğu; Ayarlar → Cihaz bilgisi'nde görünür */
+    static void kayit(Context c, String s) {
+        String e = new java.text.SimpleDateFormat("dd.MM HH:mm:ss", java.util.Locale.US).format(new java.util.Date(Saat.simdi())) + "  " + s;
+        String[] l = (Depo.ayar(c).getString("acilisKayit", "") + "\n" + e).trim().split("\n");
+        StringBuilder b = new StringBuilder();
+        for (int i = Math.max(0, l.length - 8); i < l.length; i++) b.append(l[i]).append('\n');
+        Depo.ayar(c).edit().putString("acilisKayit", b.toString().trim()).apply();
     }
 
     private void dinle() {
@@ -269,6 +329,7 @@ public class SurusServisi extends Service implements LocationListener {
         obd.kapat(); es.kapat();
         bekci.kapat();
         el.removeCallbacksAndMessages(null);
+        try { unregisterReceiver(uyku); } catch (RuntimeException ignored) { }
         if (dinliyor) lm.removeUpdates(this);
         if (balon != null) kaldir(balon);
         if (panel != null) kaldir(panel);
