@@ -95,6 +95,7 @@ public class SurusServisi extends Service implements LocationListener {
         try { registerReceiver(uyku, f); } catch (RuntimeException ignored) { }
         kayit(this, "servis başladı, cihaz " + SystemClock.elapsedRealtime() / 60000 + " dk önce açılmış");
         Nabiz.kur(this);
+        menu = new MenuTusu(this, el, this::anaEkran);
         if (SystemClock.elapsedRealtime() < 180000) acilisIste = true;      // cihaz yeni açılmış
     }
 
@@ -113,6 +114,7 @@ public class SurusServisi extends Service implements LocationListener {
     static boolean acilisIste;
     static boolean calisiyor() { return ben != null; }
     private boolean acikti = true;
+    private MenuTusu menu;
     private static long acilisT = -1000000;
     private long kapandi = -1, sonTik;
     private int deneme;
@@ -151,7 +153,7 @@ public class SurusServisi extends Service implements LocationListener {
     };
 
     /** Kullanıcı bir şeye dokundu: artık öne gelmeye çalışma */
-    static void acilisBirak() { if (ben != null) ben.el.removeCallbacks(ben.oneGel); }
+    static void acilisBirak() { if (ben != null) { ben.el.removeCallbacks(ben.oneGel); ben.menu.birak(); } }
 
     /** Son açılışlarda ne olduğu; Ayarlar → Cihaz bilgisi'nde görünür */
     static void kayit(Context c, String s) {
@@ -180,6 +182,7 @@ public class SurusServisi extends Service implements LocationListener {
             if (sonTik > 0 && n - sonTik > 20000 && n - acilisT > 20000) acilis("uykudan uyandı, " + (n - sonTik) / 60000 + " dk uyumuş");
             sonTik = n;
             boolean acik = Nabiz.ekranAcik(SurusServisi.this);
+            menu.bak();
             if (acik != acikti) { acikti = acik; kayit(SurusServisi.this, acik ? "ekran açıldı" : "ekran kapandı"); }
             if (n - sonKayit > 5000) { sonKayit = n; Depo.kaydet(SurusServisi.this); Nabiz.yaz(SurusServisi.this); }
             if (videoAcik && !ekranOnde && hizKmh(SurusServisi.this) > 10) {
@@ -338,6 +341,7 @@ public class SurusServisi extends Service implements LocationListener {
         obd.kapat(); es.kapat();
         bekci.kapat();
         el.removeCallbacksAndMessages(null);
+        menu.kapat();
         try { unregisterReceiver(uyku); } catch (RuntimeException ignored) { }
         if (dinliyor) lm.removeUpdates(this);
         if (balon != null) kaldir(balon);

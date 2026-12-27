@@ -639,7 +639,8 @@ public class MainActivity extends Activity {
                 "OBD bilgileri (devir, su, akü, benzin): " + (ayar.getBoolean("obd", true) ? ObdOku.taze() != null ? "açık, bağlı" : "açık, " + ObdOku.durum : "kapalı"),
                 String.format(TR, "Kalan yol ayarı: LPG %.0f L, benzin %.0f L", lpgTank(this), benzinDepo(this)),
                 "Haritada trafik renkleri: " + (ayar.getBoolean("trafik", true) ? "açık" : "kapalı"),
-                "Ana ekran görünümü: " + (cz.kadranli ? "kadranlı" : "kartlı (eski)")};
+                "Ana ekran görünümü: " + (cz.kadranli ? "kadranlı" : "kartlı (eski)"),
+                "Ekranın MENU tuşu Araç Ekranı'nı açsın: " + (!ayar.getBoolean("menuTusu", true) ? "kapalı" : MenuTusu.izin(this) ? "açık" : "açık (çalışmıyorsa dokun, izin ver)")};
         new AlertDialog.Builder(this).setTitle("Ayarlar  ·  Design: Ali Kıyak").setItems(m, (d, w) -> {
             switch (w) {
                 case 0: kmGir(); break;
@@ -664,6 +665,16 @@ public class MainActivity extends Activity {
                 case 14: benzinGir(); break;
                 case 15: ayar.edit().putBoolean("trafik", !ayar.getBoolean("trafik", true)).apply(); haritaAyarla(); ayarlar(); break;
                 case 16: ayar.edit().putBoolean("kadranli", !cz.kadranli).apply(); haritaAyarla(); ayarlar(); break;
+                case 17:
+                    boolean tus = ayar.getBoolean("menuTusu", true);
+                    if (tus && !MenuTusu.izin(this)) {
+                        new AlertDialog.Builder(this).setTitle("MENU tuşu")
+                                .setMessage("Tuş hâlâ üreticinin ekranını açıyorsa \"kullanım erişimi\" izni gerekir. Açılan listeden Araç Ekranı'nı seçip izni aç.\n\nAraç Ekranı açıkken MENU'ye basarsan üreticinin ekranı gelir.")
+                                .setPositiveButton("İzni aç", (d2, w2) -> ac(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)))
+                                .setNeutralButton("Kapat, istemiyorum", (d2, w2) -> { ayar.edit().putBoolean("menuTusu", false).apply(); ayarlar(); })
+                                .setNegativeButton("Vazgeç", null).show();
+                    } else { ayar.edit().putBoolean("menuTusu", !tus).apply(); ayarlar(); }
+                    break;
                 default: cihaz();
             }
         }).setPositiveButton("Kapat", null).show();
