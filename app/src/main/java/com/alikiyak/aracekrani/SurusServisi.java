@@ -94,6 +94,7 @@ public class SurusServisi extends Service implements LocationListener {
         f.addAction(Intent.ACTION_SCREEN_OFF);
         try { registerReceiver(uyku, f); } catch (RuntimeException ignored) { }
         kayit(this, "servis başladı, cihaz " + SystemClock.elapsedRealtime() / 60000 + " dk önce açılmış");
+        Nabiz.kur(this);
         if (SystemClock.elapsedRealtime() < 180000) acilisIste = true;      // cihaz yeni açılmış
     }
 
@@ -102,17 +103,19 @@ public class SurusServisi extends Service implements LocationListener {
         dinle();
         el.removeCallbacks(tik);
         el.post(tik);
-        if (acilisIste) { acilisIste = false; if (acilisT < 0) acilis("cihaz açıldı"); }
+        if (acilisIste) { acilisIste = false; if (acilisT < 0) acilis("açılışta başladı"); }
         return START_STICKY;
     }
 
     // ---- araç açılınca öne gelme ----
     /** Üreticinin menüsü açılışta üste çıkabildiği için ekran bir süre denenir; dokunulunca bırakılır */
-    private static final long DENE = 30000;
+    private static final long DENE = 45000;
     static boolean acilisIste;
+    static boolean calisiyor() { return ben != null; }
+    private boolean acikti = true;
     private static long acilisT = -1000000;
     private long kapandi = -1, sonTik;
-    private int ondeSay, deneme;
+    private int deneme;
 
     private final BroadcastReceiver uyku = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
@@ -128,7 +131,7 @@ public class SurusServisi extends Service implements LocationListener {
         if (Build.VERSION.SDK_INT >= 29 && !Settings.canDrawOverlays(this)) { kayit(this, neden + ", izin yok"); return; }
         kayit(this, neden);
         acilisT = SystemClock.elapsedRealtime();
-        ondeSay = 0; deneme = 0;
+        deneme = 0;
         el.removeCallbacks(oneGel);
         el.post(oneGel);
     }
@@ -136,9 +139,9 @@ public class SurusServisi extends Service implements LocationListener {
     private final Runnable oneGel = new Runnable() {
         @Override public void run() {
             if (ekranOnde) {
-                if (++ondeSay >= 5) { kayit(SurusServisi.this, "ekranda kaldı, " + deneme + " deneme"); return; }
+                // CarPlay biraz sonra bağlanıp üste çıkabildiği için süre dolana kadar bakılır
+                if (SystemClock.elapsedRealtime() - acilisT > DENE) { kayit(SurusServisi.this, "ekranda kaldı, " + deneme + " deneme"); return; }
             } else {
-                ondeSay = 0;
                 if (SystemClock.elapsedRealtime() - acilisT > DENE) { kayit(SurusServisi.this, "öne gelemedi, " + deneme + " deneme"); return; }
                 deneme++;
                 anaEkran();
@@ -176,7 +179,9 @@ public class SurusServisi extends Service implements LocationListener {
             // Saniyede bir çalışan sayaç uzun süre durmuşsa cihaz uyumuştur; bazı ekranlar bunu yayınla bildirmiyor
             if (sonTik > 0 && n - sonTik > 20000 && n - acilisT > 20000) acilis("uykudan uyandı, " + (n - sonTik) / 60000 + " dk uyumuş");
             sonTik = n;
-            if (n - sonKayit > 5000) { sonKayit = n; Depo.kaydet(SurusServisi.this); }
+            boolean acik = Nabiz.ekranAcik(SurusServisi.this);
+            if (acik != acikti) { acikti = acik; kayit(SurusServisi.this, acik ? "ekran açıldı" : "ekran kapandı"); }
+            if (n - sonKayit > 5000) { sonKayit = n; Depo.kaydet(SurusServisi.this); Nabiz.yaz(SurusServisi.this); }
             if (videoAcik && !ekranOnde && hizKmh(SurusServisi.this) > 10) {
                 try {
                     startActivity(new Intent(SurusServisi.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
