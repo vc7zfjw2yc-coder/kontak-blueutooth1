@@ -157,7 +157,7 @@ final class KadranCizici {
         yazi(c, e.gps ? "" + Math.round(e.hiz) : "--", sag, cy + 22, 70, asti ? EkranCizici.KIRMIZI : 0xFFFFFFFF, true, IC * 1.7f);
         yazi(c, !e.gps ? "konum yok" : e.hizAd.contains("araçtan") ? "araçtan" : e.gpsAd, sag, cy + 50, 14, 0xFF93A5B8, false, 0);
         // yakıt halkaları
-        float ry = orta.bottom + 72, ra = Math.min(100, orta.width() / 4);
+        float ry = orta.bottom + 70, ra = Math.min(100, orta.width() / 4);
         halkaCiz(c, 0, mx - ra, ry, e.lpg, e.lpgAz);
         halkaCiz(c, 1, mx + ra, ry, e.benzin, e.benzinAz);
         // km şeridi
@@ -202,6 +202,7 @@ final class KadranCizici {
             yazi(c, km ? "km önce alındı" : "Yakıt ekle", 0, 25, 13, SOLUK, false, 88);
             yazi(c, ad, 0, 80, 15, 0xFFFFFFFF, true, 0);
         }
+        if (!e.tlKm[i].isEmpty()) yazi(c, e.tlKm[i], 0, 100, 17, YAKIT_RENK[i][0], true, 150);
         pompa(c, -9, 52, .95f, az && k != null ? EkranCizici.KIRMIZI : YAKIT_RENK[i][0]);
         c.restore();
     }
