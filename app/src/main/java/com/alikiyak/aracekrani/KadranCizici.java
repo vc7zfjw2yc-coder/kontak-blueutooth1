@@ -25,6 +25,7 @@ final class KadranCizici {
     static final int[] DUGMELER = {EkranCizici.HARITA, EkranCizici.VIDEO, EkranCizici.MUZIK, EkranCizici.KUTU + 2, EkranCizici.KUTU + 1,
             EkranCizici.GERI, EkranCizici.OYNAT, EkranCizici.ILERI, EkranCizici.UYGULAMA, EkranCizici.AYAR};
 
+    private static final java.util.Locale TR = new java.util.Locale("tr", "TR");
     private final EkranCizici e;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF t = new RectF(), orta = new RectF();
@@ -84,7 +85,7 @@ final class KadranCizici {
         c.scale(u, u);
         dolgu(new LinearGradient(0, 0, 0, H, new int[]{0xFF0C131D, 0xFF111B29, 0xFF070B11}, new float[]{0, .6f, 1}, Shader.TileMode.CLAMP));
         t.set(0, 0, W + 1, H + 1); c.drawRect(t, p);
-        kadranYuz(c, sag, 70, 10, 5, 60, 17);
+        kadranYuz(c, sag, 7, 1, 5, 6, 19);
         kadranYuz(c, sol, 200, 20, 4, 200, 15);
         cerceve(c, 14, seritY, W - 14, seritY + 60, 14, SERIT);
         for (int i = 0; i < dugme.length; i++) cerceve(c, dugme[i].left, dugme[i].top, dugme[i].right, dugme[i].bottom, 16, i == 0 ? YESIL_DUGME : DUGME);
@@ -134,7 +135,7 @@ final class KadranCizici {
         t.set(cx - IC, cy - IC, cx + IC, cy + IC);
         p.setColor(0xFF2A3542); c.drawArc(t, 0, 360, false, p);
         p.setColor(0xFF7D2024); c.drawArc(t, 11, 158, false, p);
-        yazi(c, cx > mx ? "x100 devir/dk" : "km/sa", cx, cy - IC * .5f, 14, 0xFF9FB0C2, false, 0);
+        yazi(c, cx > mx ? "x1000 devir/dk" : "km/sa", cx, cy - IC * .5f, 14, 0xFF9FB0C2, false, 0);
     }
 
     private void yay(Canvas c, float cx, float a, float b, int renk) {
@@ -163,7 +164,7 @@ final class KadranCizici {
         // devir
         boolean obd = e.obd != null;
         if (obd) ibre(c, sag, Math.min(1, e.devir / 7000f), e.obdRenk[0] == EkranCizici.KIRMIZI);
-        yazi(c, obd ? "" + Math.round(e.devir / 100) : "--", sag, cy + 16, 62, obd ? e.obdRenk[0] : SOLUK, true, IC * 1.7f);
+        yazi(c, obd ? String.format(TR, "%.1f", e.devir / 1000) : "--", sag, cy + 15, 54, obd ? e.obdRenk[0] : SOLUK, true, IC * 1.7f);
         if (obd) {
             yazi(c, "Su " + e.obd[1], sag, cy + 43, 17, e.obdRenk[1] == EkranCizici.YAZI ? 0xFFC3D0DD : e.obdRenk[1], false, 0);
             yazi(c, "Akü " + e.obd[2], sag, cy + 64, 15, e.obdRenk[2] == EkranCizici.YAZI ? 0xFF93A5B8 : e.obdRenk[2], false, 0);
