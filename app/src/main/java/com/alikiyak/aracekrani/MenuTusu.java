@@ -25,13 +25,13 @@ import java.util.Set;
 final class MenuTusu extends BroadcastReceiver {
     private final Context c;
     private final Handler el;
-    private final Runnable ac;
+    private final Runnable ac, perde;
     private final Set<String> ekranlar = new HashSet<>();
-    private long basildi, bakilan, bizdeT = -100000;
+    private long sonBasis = -100000, basildi = -100000, bakilan, bizdeT = -100000;
     private String onde = "";
 
-    MenuTusu(Context c, Handler el, Runnable ac) {
-        this.c = c; this.el = el; this.ac = ac;
+    MenuTusu(Context c, Handler el, Runnable ac, Runnable perde) {
+        this.c = c; this.el = el; this.ac = ac; this.perde = perde;
         for (ResolveInfo r : c.getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0))
             if (!r.activityInfo.packageName.equals(c.getPackageName())) ekranlar.add(r.activityInfo.packageName);
         ekranlar.remove("com.android.settings");
@@ -54,20 +54,40 @@ final class MenuTusu extends BroadcastReceiver {
 
     @Override public void onReceive(Context x, Intent i) {
         if (!"homekey".equals(i.getStringExtra("reason")) || !acik()) return;
-        boolean biz = bizdeydi();
+        long n = SystemClock.elapsedRealtime();
+        if (n - sonBasis < 700) return;                     // aynı basış iki kez bildirilebilir
+        sonBasis = n;
+        boolean biz = bizdeydi() || SurusServisi.perdeVar();
         SurusServisi.kayit(c, "MENU tuşu" + (biz ? ", bizdeydi" : ""));
-        if (!biz) baslat(); else birak();
+        if (!biz) { baslat(); return; }
+        if (SurusServisi.perdeVar()) vazgecT = n;           // sıradaki açılış iptal
+        birak();
+        SurusServisi.perdeKaldir();
     }
 
-    private void baslat() { basildi = SystemClock.elapsedRealtime(); el.removeCallbacks(dene); el.postDelayed(dene, 250); }
+    private static long vazgecT = -100000;
+    /** Üst üste iki kez basıldı: Android'in beklettiği açılış geldiğinde geri çekil */
+    static boolean vazgecildi() {
+        boolean v = SystemClock.elapsedRealtime() - vazgecT < 7000;
+        vazgecT = -100000;
+        return v;
+    }
+    void acildi() {
+        long s = SystemClock.elapsedRealtime() - basildi;
+        if (s < 15000) SurusServisi.kayit(c, "MENU sonrası " + String.format(java.util.Locale.US, "%.1f", s / 1000.0) + " sn'de açıldı");
+        basildi = -100000;
+        birak();
+    }
+
+    private void baslat() { perde.run(); vazgecT = -100000; basildi = SystemClock.elapsedRealtime(); el.removeCallbacks(dene); el.postDelayed(dene, 250); }
     void birak() { el.removeCallbacks(dene); }
 
-    /** Android, ana ekran tuşundan sonra uygulama açmayı birkaç saniye bekletebilir; o yüzden yeniden denenir */
+    /** Android, ana ekran tuşundan sonra uygulama açmayı 5 saniye bekletir; o sırada perde görünür */
     private final Runnable dene = new Runnable() {
         @Override public void run() {
             if (SurusServisi.ekranOnde || SystemClock.elapsedRealtime() - basildi > 8000) return;
             ac.run();
-            el.postDelayed(this, 900);
+            el.postDelayed(this, 2600);
         }
     };
 

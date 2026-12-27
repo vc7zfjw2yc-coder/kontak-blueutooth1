@@ -69,7 +69,9 @@ public class SurusServisi extends Service implements LocationListener {
 
     static void onde(boolean o) {
         ekranOnde = o;
-        if (ben != null) ben.balonGuncelle();
+        if (ben == null) return;
+        if (o) { ben.menu.acildi(); ben.el.postDelayed(SurusServisi::perdeKaldir, 350); }
+        ben.balonGuncelle();
     }
 
     private Bekci bekci;
@@ -95,7 +97,7 @@ public class SurusServisi extends Service implements LocationListener {
         try { registerReceiver(uyku, f); } catch (RuntimeException ignored) { }
         kayit(this, "servis başladı, cihaz " + SystemClock.elapsedRealtime() / 60000 + " dk önce açılmış");
         Nabiz.kur(this);
-        menu = new MenuTusu(this, el, this::anaEkran);
+        menu = new MenuTusu(this, el, this::anaEkran, this::perdeAc);
         if (SystemClock.elapsedRealtime() < 180000) acilisIste = true;      // cihaz yeni açılmış
     }
 
@@ -233,7 +235,7 @@ public class SurusServisi extends Service implements LocationListener {
     private Panel panel;
 
     private void balonGuncelle() {
-        boolean goster = !ekranOnde && Depo.ayar(this).getBoolean("balon", true) && Settings.canDrawOverlays(this);
+        boolean goster = !ekranOnde && perde == null && Depo.ayar(this).getBoolean("balon", true) && Settings.canDrawOverlays(this);
         boolean buyuk = goster && Depo.ayar(this).getBoolean("panel", false) && panelOlur();
         if (goster) {
             MainActivity.veri(this, cizim.e);
@@ -266,6 +268,55 @@ public class SurusServisi extends Service implements LocationListener {
                 Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
+    }
+
+    // ---- MENU tuşundan sonra, uygulama açılana kadar aynı ekranı gösteren perde ----
+    /** Perdedeyken dokunulan düğme; uygulama açılınca yapılır */
+    static int bekleyen = -1;
+    private Perde perde;
+    private EkranCizici perdeCizim;
+    static boolean perdeVar() { return ben != null && ben.perde != null; }
+    static void perdeKaldir() {
+        if (ben == null || ben.perde == null) return;
+        ben.el.removeCallbacks(ben.perdeSure);
+        ben.kaldir(ben.perde);
+        ben.perde = null;
+        ben.balonGuncelle();
+    }
+    private final Runnable perdeSure = () -> { bekleyen = -1; perdeKaldir(); };
+
+    private void perdeAc() {
+        if (perde != null || ekranOnde || !Settings.canDrawOverlays(this)) return;
+        bekleyen = -1;
+        if (perdeCizim == null) perdeCizim = new EkranCizici();
+        perdeCizim.basili = -1;
+        perdeCizim.kadranli = Depo.ayar(this).getBoolean("kadranli", true);
+        perdeCizim.harita = Depo.ayar(this).getBoolean("canli", true) ? harita : null;
+        MainActivity.kutular(this, perdeCizim);
+        Perde p = new Perde();
+        try { wm.addView(p, p.lp); perde = p; } catch (RuntimeException e) { return; }
+        balonGuncelle();
+        el.postDelayed(perdeSure, 8000);
+    }
+
+    private class Perde extends View {
+        final WindowManager.LayoutParams lp = pencere(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
+        Perde() { super(SurusServisi.this); }
+        @Override protected void onSizeChanged(int w, int h, int a, int b) { perdeCizim.boyut(w, h); }
+        @Override protected void onDraw(Canvas c) {
+            EkranCizici z = perdeCizim;
+            MainActivity.veri(SurusServisi.this, z);
+            z.hiz = (float) hizKmh(SurusServisi.this);
+            ObdOku.Deger o = ObdOku.taze();
+            z.devir = o == null ? 0 : o.devir;
+            z.simdi = SystemClock.elapsedRealtime();
+            z.ciz(c);
+            postInvalidateDelayed(250);
+        }
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { perdeCizim.basili = bekleyen = perdeCizim.bul(e.getX(), e.getY()); invalidate(); }
+            return true;
+        }
     }
 
     private class Panel extends View {
@@ -346,6 +397,8 @@ public class SurusServisi extends Service implements LocationListener {
         if (dinliyor) lm.removeUpdates(this);
         if (balon != null) kaldir(balon);
         if (panel != null) kaldir(panel);
+        if (perde != null) kaldir(perde);
+        perde = null;
         balon = null; panel = null;
         Depo.kaydet(this);
         ben = null;

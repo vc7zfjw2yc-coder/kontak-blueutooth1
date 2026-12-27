@@ -115,6 +115,10 @@ public class MainActivity extends Activity {
         tamEkran();
         SurusServisi.baslat(this);
         SurusServisi.onde(true);
+        if (MenuTusu.vazgecildi()) { SurusServisi.bekleyen = -1; el.post(() -> moveTaskToBack(true)); }
+        final int bek = SurusServisi.bekleyen;
+        SurusServisi.bekleyen = -1;
+        if (bek >= 0) el.postDelayed(() -> dokun(bek), 300);
         SurusServisi.videoAcik = false;
         SurusServisi.digerAcik = false;
         Rota.ben.vardi = () -> { Hedefler.kaydet(this); Toast.makeText(this, "Vardın.", Toast.LENGTH_LONG).show(); };
