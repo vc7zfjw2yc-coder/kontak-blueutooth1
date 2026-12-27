@@ -10,7 +10,7 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 
 /**
- * Kadranlı görünüm: solda devir, sağda hız, ortada harita ya da dönüş oku, altında LPG ve benzin halkaları.
+ * Kadranlı görünüm: solda hız, sağda devir, ortada harita ya da dönüş oku, altında LPG ve benzin halkaları.
  * Ölçüler 1024×600'e göredir. Değişmeyen parçalar bir kez resme çizilir ki zayıf cihazda ekran kasmasın.
  */
 final class KadranCizici {
@@ -54,7 +54,7 @@ final class KadranCizici {
         float bol = 14 + (W - 28) * .8f;
         alan(EkranCizici.YOLCULUK, 14, seritY, bol, seritY + 60);
         alan(EkranCizici.YAKIT, bol, seritY, W - 14, seritY + 60);
-        alan(EkranCizici.OBD, sol - R, cy - R, sol + R, cy + R);
+        alan(EkranCizici.OBD, sag - R, cy - R, sag + R, cy + R);
         halka.set(orta.left * u, (orta.bottom + 6) * u, orta.right * u, (seritY - 4) * u);
     }
     private final RectF halka = new RectF();
@@ -78,8 +78,8 @@ final class KadranCizici {
         c.scale(u, u);
         dolgu(new LinearGradient(0, 0, 0, H, new int[]{0xFF0C131D, 0xFF111B29, 0xFF070B11}, new float[]{0, .6f, 1}, Shader.TileMode.CLAMP));
         t.set(0, 0, W + 1, H + 1); c.drawRect(t, p);
-        kadranYuz(c, sol, 7, 1, 5, 6, 19);
-        kadranYuz(c, sag, 200, 20, 4, 200, 15);
+        kadranYuz(c, sag, 7, 1, 5, 6, 19);
+        kadranYuz(c, sol, 200, 20, 4, 200, 15);
         kutu(c, 14, seritY, W - 14, seritY + 60, 14, SERIT);
         for (int i = 0; i < dugme.length; i++) kutu(c, dugme[i].left, dugme[i].top, dugme[i].right, dugme[i].bottom, 14, i == 0 ? 0xFF17512F : DUGME);
         String[] a = {"Bu yolculuk", "Bugün", "Bu ay", "Gösterge", "LPG tüketimi"};
@@ -117,7 +117,7 @@ final class KadranCizici {
         t.set(cx - IC, cy - IC, cx + IC, cy + IC);
         p.setColor(0xFF2A3542); c.drawArc(t, 0, 360, false, p);
         p.setColor(0xFF7D2024); c.drawArc(t, 11, 158, false, p);
-        yazi(c, cx < mx ? "x1000 devir/dk" : "km/sa", cx, cy - IC * .5f, 14, 0xFF9FB0C2, false, 0);
+        yazi(c, cx > mx ? "x1000 devir/dk" : "km/sa", cx, cy - IC * .5f, 14, 0xFF9FB0C2, false, 0);
     }
 
     private void yay(Canvas c, float cx, float a, float b, int renk) {
@@ -142,20 +142,20 @@ final class KadranCizici {
         solYazi(c, e.saat, bas, orta.top - 20, 30, 0xFFFFFFFF, true, 0);
         solYazi(c, e.tarih, bas + s1 + 16, orta.top - 21, 17, SOLUK, false, 0);
         ortaCiz(c);
-        // devir
-        boolean obd = e.obd != null;
-        if (obd) ibre(c, sol, Math.min(1, e.devir / 7000f), e.obdRenk[0] == EkranCizici.KIRMIZI);
-        yazi(c, obd ? "" + Math.round(e.devir / 10) * 10 : "--", sol, cy + 14, 43, obd ? e.obdRenk[0] : SOLUK, true, IC * 1.7f);
-        if (obd) {
-            yazi(c, "Su " + e.obd[1], sol, cy + 43, 17, e.obdRenk[1] == EkranCizici.YAZI ? 0xFFC3D0DD : e.obdRenk[1], false, 0);
-            yazi(c, "Akü " + e.obd[2], sol, cy + 64, 15, e.obdRenk[2] == EkranCizici.YAZI ? 0xFF93A5B8 : e.obdRenk[2], false, 0);
-            if (e.ariza) yazi(c, "! Arıza", sol, cy + 85, 16, EkranCizici.KIRMIZI, true, 0);
-        } else yazi(c, "OBD bağlı değil", sol, cy + 43, 15, 0xFF93A5B8, false, 0);
         // hız
         boolean asti = e.sinir > 0 && e.hiz > e.sinir;
-        if (e.gps) ibre(c, sag, Math.max(0, Math.min(1, e.hiz / 200f)), asti);
-        yazi(c, e.gps ? "" + Math.round(e.hiz) : "--", sag, cy + 22, 70, asti ? EkranCizici.KIRMIZI : 0xFFFFFFFF, true, IC * 1.7f);
-        yazi(c, !e.gps ? "konum yok" : e.hizAd.contains("araçtan") ? "araçtan" : e.gpsAd, sag, cy + 50, 14, 0xFF93A5B8, false, 0);
+        if (e.gps) ibre(c, sol, Math.max(0, Math.min(1, e.hiz / 200f)), asti);
+        yazi(c, e.gps ? "" + Math.round(e.hiz) : "--", sol, cy + 22, 70, asti ? EkranCizici.KIRMIZI : 0xFFFFFFFF, true, IC * 1.7f);
+        yazi(c, !e.gps ? "konum yok" : e.hizAd.contains("araçtan") ? "araçtan" : e.gpsAd, sol, cy + 50, 14, 0xFF93A5B8, false, 0);
+        // devir
+        boolean obd = e.obd != null;
+        if (obd) ibre(c, sag, Math.min(1, e.devir / 7000f), e.obdRenk[0] == EkranCizici.KIRMIZI);
+        yazi(c, obd ? "" + Math.round(e.devir / 10) * 10 : "--", sag, cy + 14, 43, obd ? e.obdRenk[0] : SOLUK, true, IC * 1.7f);
+        if (obd) {
+            yazi(c, "Su " + e.obd[1], sag, cy + 43, 17, e.obdRenk[1] == EkranCizici.YAZI ? 0xFFC3D0DD : e.obdRenk[1], false, 0);
+            yazi(c, "Akü " + e.obd[2], sag, cy + 64, 15, e.obdRenk[2] == EkranCizici.YAZI ? 0xFF93A5B8 : e.obdRenk[2], false, 0);
+            if (e.ariza) yazi(c, "! Arıza", sag, cy + 85, 16, EkranCizici.KIRMIZI, true, 0);
+        } else yazi(c, "OBD bağlı değil", sag, cy + 43, 15, 0xFF93A5B8, false, 0);
         // yakıt halkaları
         float ry = orta.bottom + 70, ra = Math.min(100, orta.width() / 4);
         halkaCiz(c, 0, mx - ra, ry, e.lpg, e.lpgAz);
