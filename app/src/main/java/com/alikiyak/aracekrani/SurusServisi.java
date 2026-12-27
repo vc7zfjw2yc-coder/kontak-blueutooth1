@@ -93,6 +93,7 @@ public class SurusServisi extends Service implements LocationListener {
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
         f.addAction(Intent.ACTION_SCREEN_OFF);
         try { registerReceiver(uyku, f); } catch (RuntimeException ignored) { }
+        kayit(this, "servis başladı, cihaz " + SystemClock.elapsedRealtime() / 60000 + " dk önce açılmış");
         if (SystemClock.elapsedRealtime() < 180000) acilisIste = true;      // cihaz yeni açılmış
     }
 
@@ -109,8 +110,8 @@ public class SurusServisi extends Service implements LocationListener {
     /** Üreticinin menüsü açılışta üste çıkabildiği için ekran bir süre denenir; dokunulunca bırakılır */
     private static final long DENE = 30000;
     static boolean acilisIste;
-    private static long acilisT = -1;
-    private long kapandi = -1;
+    private static long acilisT = -1000000;
+    private long kapandi = -1, sonTik;
     private int ondeSay, deneme;
 
     private final BroadcastReceiver uyku = new BroadcastReceiver() {
@@ -172,6 +173,9 @@ public class SurusServisi extends Service implements LocationListener {
             if (!gpsVar()) km.bosluk = true;
             km.bostaKontrol(Saat.simdi());
             long n = SystemClock.elapsedRealtime();
+            // Saniyede bir çalışan sayaç uzun süre durmuşsa cihaz uyumuştur; bazı ekranlar bunu yayınla bildirmiyor
+            if (sonTik > 0 && n - sonTik > 20000 && n - acilisT > 20000) acilis("uykudan uyandı, " + (n - sonTik) / 60000 + " dk uyumuş");
+            sonTik = n;
             if (n - sonKayit > 5000) { sonKayit = n; Depo.kaydet(SurusServisi.this); }
             if (videoAcik && !ekranOnde && hizKmh(SurusServisi.this) > 10) {
                 try {
