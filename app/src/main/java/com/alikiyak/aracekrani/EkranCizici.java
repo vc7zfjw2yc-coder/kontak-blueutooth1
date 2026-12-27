@@ -37,7 +37,9 @@ class EkranCizici {
     final String[] ad = new String[4];
     final Bitmap[] simge = new Bitmap[4];
     /** Son yakıttan beri: LPG, benzin */
-    final String[] yakitKm = new String[2], yakitAlt = {"", ""}, tuketim = {"", ""}, tlKm = {"", ""};
+    final String[] yakitKm = new String[2], yakitAlt = {"", ""}, tuketim = {"", ""}, tlKm = {"", ""},
+            /** Son alım: "Alım 26.12 · dün"; kayıt yoksa boş */
+            alim = {"", ""};
     /** Canlı harita açıksa çizici, kapalıysa null: o zaman büyük yuvarlak gösterge */
     HaritaCizici harita;
     long simdi;

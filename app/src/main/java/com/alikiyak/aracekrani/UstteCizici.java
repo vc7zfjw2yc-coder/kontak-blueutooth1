@@ -49,7 +49,7 @@ final class UstteCizici {
             kd.kutu(z, 0, 0, 2, H + 1, 0, 0xFF2A3746);
             kadran(z, ek, true);
             String[] a = {"Bu yolculuk", "Bugün"};
-            for (int i = 0; i < 2; i++) kd.yazi(z, a[i], 78 + i * 146, 304 + 2 * ek, 14, KadranCizici.SOLUK, false, 130);
+            for (int i = 0; i < 2; i++) kd.yazi(z, a[i], 78 + i * 146, 290 + 2 * ek, 14, KadranCizici.SOLUK, false, 130);
         }
         t.set(0, 0, w, h);
         p.setStyle(Paint.Style.FILL); p.setColor(-1);
@@ -58,12 +58,12 @@ final class UstteCizici {
         c.scale(u, u);
         kadran(c, ek, false);
         boolean o = e.obd != null;
-        kd.yazi(c, o ? e.obd[0] + " devir" : "OBD yok", 78, 274 + 2 * ek, 17, o ? e.obdRenk[0] : KadranCizici.SOLUK, true, 138);
-        kd.yazi(c, o ? "Su " + e.obd[1] : "Su –", 224, 274 + 2 * ek, 17, o ? e.obdRenk[1] : KadranCizici.SOLUK, true, 138);
-        kd.yazi(c, e.yol + " km", 78, 328 + 2 * ek, 21, -1, true, 138);
-        kd.yazi(c, e.bugun + " km", 224, 328 + 2 * ek, 21, -1, true, 138);
-        kd.halkaCiz(c, 0, 78, 408 + 3 * ek, e.lpg, e.lpgAz);
-        kd.halkaCiz(c, 1, 224, 408 + 3 * ek, e.benzin, e.benzinAz);
+        kd.yazi(c, o ? e.obd[0] + " devir" : "OBD yok", 78, 262 + 2 * ek, 17, o ? e.obdRenk[0] : KadranCizici.SOLUK, true, 138);
+        kd.yazi(c, o ? "Su " + e.obd[1] : "Su –", 224, 262 + 2 * ek, 17, o ? e.obdRenk[1] : KadranCizici.SOLUK, true, 138);
+        kd.yazi(c, e.yol + " km", 78, 313 + 2 * ek, 21, -1, true, 138);
+        kd.yazi(c, e.bugun + " km", 224, 313 + 2 * ek, 21, -1, true, 138);
+        kd.halkaCiz(c, 0, 78, 391 + 3 * ek, e.lpg, e.lpgAz);
+        kd.halkaCiz(c, 1, 224, 391 + 3 * ek, e.benzin, e.benzinAz);
         for (int i = 0; i < 2; i++) {
             float x = 14 + i * 140, ust = H - 76;
             kd.kutu(c, x, ust, x + 132, H - 12, 14, e.basili == i + 1 ? 0xFF3C5A86 : i == 0 ? 0xFF1B2940 : 0xFF1F6BFF);
@@ -74,7 +74,7 @@ final class UstteCizici {
 
     private void kadran(Canvas c, float ek, boolean yuz) {
         c.save();
-        c.translate(PANEL_EN / 2 + 1, 126 + ek);
+        c.translate(PANEL_EN / 2 + 1, 120 + ek);
         c.scale(.72f, .72f);
         kd.tekHiz(c, yuz);
         c.restore();

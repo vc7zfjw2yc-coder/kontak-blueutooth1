@@ -48,7 +48,7 @@ final class KadranCizici {
         float ek = (H - 600) / 2;
         cy = 232 + ek; mx = W / 2; sol = 170 + Math.min(60, (W - 1024) / 6); sag = W - sol;
         seritY = H - 176; dugmeY = H - 104;
-        orta.set(sol + 178, 62 + ek, sag - 178, 244 + ek);
+        orta.set(sol + 178, 62 + ek, sag - 178, 232 + ek);
         float g = 7, en = (W - 28 - 9 * g) / 10;
         for (int i = 0; i < dugme.length; i++) dugme[i].set(14 + i * (en + g), dugmeY, 14 + i * (en + g) + en, dugmeY + 90);
         okRenk = new LinearGradient(0, -70, 0, 70, 0xFF48B4FF, 0xFF1F6BFF, Shader.TileMode.CLAMP);
@@ -157,7 +157,7 @@ final class KadranCizici {
             if (e.ariza) yazi(c, "! Arıza", sag, cy + 85, 16, EkranCizici.KIRMIZI, true, 0);
         } else yazi(c, "OBD bağlı değil", sag, cy + 43, 15, 0xFF93A5B8, false, 0);
         // yakıt halkaları
-        float ry = orta.bottom + 70, ra = Math.min(100, orta.width() / 4);
+        float ry = orta.bottom + 68, ra = Math.min(100, orta.width() / 4);
         halkaCiz(c, 0, mx - ra, ry, e.lpg, e.lpgAz);
         halkaCiz(c, 1, mx + ra, ry, e.benzin, e.benzinAz);
         // km şeridi
@@ -208,14 +208,15 @@ final class KadranCizici {
             boolean km = k[0].endsWith(" km");
             yazi(c, km ? k[0].replace("~", "").replace(" km", "") : k[0], 0, 8, km ? 36 : 20, az ? EkranCizici.KIRMIZI : 0xFFFFFFFF, true, 84);
             if (km) yazi(c, k[3].startsWith("Son ölçüm") ? "son ölçüm" : "kalan km", 0, 25, 13, SOLUK, false, 0);
-            yazi(c, ad + "  " + k[1] + " · " + k[2], 0, 80, 15, 0xFFFFFFFF, true, 150);
+            yazi(c, ad + "  " + k[1] + " · " + k[2], 0, 78, 15, 0xFFFFFFFF, true, 142);
         } else {
             boolean km = e.yakitKm[i] != null;
             yazi(c, km ? e.yakitKm[i] : "–", 0, 8, 32, 0xFFFFFFFF, true, 84);
             yazi(c, km ? "km önce alındı" : "Yakıt ekle", 0, 25, 13, SOLUK, false, 88);
-            yazi(c, ad, 0, 80, 15, 0xFFFFFFFF, true, 0);
+            yazi(c, ad, 0, 78, 15, 0xFFFFFFFF, true, 0);
         }
-        if (!e.tlKm[i].isEmpty()) yazi(c, e.tlKm[i], 0, 100, 17, YAKIT_RENK[i][0], true, 150);
+        if (!e.alim[i].isEmpty()) yazi(c, e.alim[i], 0, 96, 15, 0xFFD5DFE9, false, 142);
+        if (!e.tlKm[i].isEmpty()) yazi(c, e.tlKm[i], 0, e.alim[i].isEmpty() ? 98 : 114, 16, YAKIT_RENK[i][0], true, 142);
         pompa(c, -9, 52, .95f, az && k != null ? EkranCizici.KIRMIZI : YAKIT_RENK[i][0]);
         c.restore();
     }
@@ -276,18 +277,18 @@ final class KadranCizici {
 
     private void okCiz(Canvas c) {
         Rota.Donus d = e.donus;
-        float ox = orta.left + 76, oy = orta.top + 69;
+        float ox = orta.left + 76, oy = orta.top + 63;
         c.save();
         c.translate(ox, oy);
-        c.scale(.93f, .93f);
+        c.scale(.84f, .84f);
         p.setStyle(Paint.Style.FILL); p.setColor(0xFFFFFFFF); p.setShader(okRenk);
         ok(c, d.tur, d.cikis);
         p.setShader(null);
         c.restore();
         float x = orta.left + 148, en = orta.right - x - 12;
-        solYazi(c, e.donusYol, x, orta.top + 76, 38, 0xFFFFFFFF, true, en);
-        solYazi(c, d.yazi(), x, orta.top + 103, 19, 0xFFFFFFFF, true, en);
-        if (!d.ad.isEmpty()) solYazi(c, kisalt(d.ad, 16, en), x, orta.top + 126, 16, 0xFFB9C7D6, false, 0);
+        solYazi(c, e.donusYol, x, orta.top + 68, 36, 0xFFFFFFFF, true, en);
+        solYazi(c, d.yazi(), x, orta.top + 92, 18, 0xFFFFFFFF, true, en);
+        if (!d.ad.isEmpty()) solYazi(c, kisalt(d.ad, 16, en), x, orta.top + 113, 16, 0xFFB9C7D6, false, 0);
     }
 
     private String kisalt(String s, float boy, float en) {
