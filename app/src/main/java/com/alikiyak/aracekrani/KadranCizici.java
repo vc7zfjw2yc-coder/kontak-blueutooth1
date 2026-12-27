@@ -150,7 +150,7 @@ final class KadranCizici {
         // devir
         boolean obd = e.obd != null;
         if (obd) ibre(c, sag, Math.min(1, e.devir / 7000f), e.obdRenk[0] == EkranCizici.KIRMIZI);
-        yazi(c, obd ? "" + Math.round(e.devir / 10) * 10 : "--", sag, cy + 14, 43, obd ? e.obdRenk[0] : SOLUK, true, IC * 1.7f);
+        yazi(c, obd ? "" + Math.round(e.devir / 100) : "--", sag, cy + 16, 62, obd ? e.obdRenk[0] : SOLUK, true, IC * 1.7f);
         if (obd) {
             yazi(c, "Su " + e.obd[1], sag, cy + 43, 17, e.obdRenk[1] == EkranCizici.YAZI ? 0xFFC3D0DD : e.obdRenk[1], false, 0);
             yazi(c, "Akü " + e.obd[2], sag, cy + 64, 15, e.obdRenk[2] == EkranCizici.YAZI ? 0xFF93A5B8 : e.obdRenk[2], false, 0);
