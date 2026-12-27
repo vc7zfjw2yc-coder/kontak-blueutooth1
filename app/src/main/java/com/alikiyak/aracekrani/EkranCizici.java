@@ -9,7 +9,7 @@ import android.graphics.Typeface;
 
 /** Ana ekranı çizer. Bütün ölçüler ekrana göre oranlanır. */
 class EkranCizici {
-    static final int HARITA = 0, YOLCULUK = 1, UYGULAMA = 2, AYAR = 3, GERI = 4, OYNAT = 5, ILERI = 6, KUTU = 7, YAKIT = 11, MUZIK = 12, VIDEO = 13, HEDEF = 14, OBD = 15, ADET = 16;
+    static final int HARITA = 0, YOLCULUK = 1, UYGULAMA = 2, AYAR = 3, GERI = 4, OYNAT = 5, ILERI = 6, KUTU = 7, YAKIT = 11, MUZIK = 12, VIDEO = 13, HEDEF = 14, OBD = 15, GECIS = 16, ADET = 17;
 
     // gösterilecek değerler
     String gpsAd = "GPS";
@@ -48,8 +48,8 @@ class EkranCizici {
     private final RectF kadran = new RectF(), ozet = new RectF(), yolKart = new RectF(), muzik = new RectF(), t = new RectF();
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path yolu = new Path();
-    private final Typeface ince = Typeface.create("sans-serif", Typeface.NORMAL);
-    private final Typeface kalin = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    final Typeface ince = Typeface.create("sans-serif", Typeface.NORMAL);
+    final Typeface kalin = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     private float u = 1, W, H, dok;
     private boolean dik;
 
@@ -60,6 +60,9 @@ class EkranCizici {
 
     void boyut(float w, float h) {
         W = w; H = h;
+        kadranYer = kadranVar();
+        if (kadranYer) { if (w > 0 && h > 0) kd.boyut(w, h); return; }
+        kd.birak();
         dik = h > w;
         u = dik ? Math.min(w / 600f, h / 1024f) : Math.min(h / 600f, w / 1024f);
         float g = 14 * u;
@@ -115,6 +118,7 @@ class EkranCizici {
     final RectF haritaKart = new RectF();
 
     int bul(float x, float y) {
+        if (kadranYer) return kd.bul(x, y);
         if (harita != null && alan[HEDEF].contains(x, y)) return HEDEF;
         if (obd != null && alan[OBD].contains(x, y)) return OBD;
         if (haritaKart.contains(x, y)) return HARITA;
@@ -136,6 +140,8 @@ class EkranCizici {
     }
 
     void ciz(Canvas c) {
+        if (kadranVar() != kadranYer) boyut(W, H);
+        if (kadranYer) { kd.ciz(c, (int) W, (int) H); return; }
         if ((obd != null) != obdYer || (harita == null) != yuvarlak) { obdYer = obd != null; yuvarlak = harita == null; boyut(W, H); }
         c.drawColor(ZEMIN);
         Paint.Align O = Paint.Align.CENTER, S = Paint.Align.LEFT;
@@ -283,6 +289,17 @@ class EkranCizici {
         yazi(c, hedef, r.left + 45 * u, r.centerY() + 7 * u, 20, YAZI, true, Paint.Align.LEFT, en - 60 * u);
     }
 
+    /** Kadranlı görünüm; dik ve çok dar ekranda eskisi kalır */
+    boolean kadranli;
+    private boolean kadranYer;
+    private final KadranCizici kd = new KadranCizici(this);
+    /** Devir ibresi için; yolda sıradaki dönüş ve uzaklığı (yoksa null) */
+    float devir;
+    Rota.Donus donus;
+    String donusYol = "";
+    boolean okGizli;                     // dönüş oku yerine harita gösterilsin
+    boolean kadranVar() { return kadranli && W >= H * 1.25f; }
+
     /** Göstergenin boş köşeleri: solda marka logosu, sağda araç adı ve plaka */
     private void arac(Canvas c, RectF r) {
         if (logo != null) {
@@ -352,7 +369,7 @@ class EkranCizici {
         if (sinir > 0) yazi(c, "Uyarı " + sinir, mx, my + r * .82f, r * .09f / u, asti ? KIRMIZI : SOLUK, false, Paint.Align.CENTER, 0);
     }
 
-    private void sekil(Canvas c, int s, float x, float y, float b, int renk) {
+    void sekil(Canvas c, int s, float x, float y, float b, int renk) {
         p.setColor(renk); p.setStyle(Paint.Style.FILL);
         yolu.reset();
         switch (s) {

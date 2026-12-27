@@ -57,7 +57,7 @@ public class MainActivity extends Activity {
     private final EkranCizici cz = new EkranCizici();
     private Ekran ekran;
     private SharedPreferences ayar;
-    private float hedef;
+    private float hedef, devirHedef;
     private static final SimpleDateFormat saatB = new SimpleDateFormat("HH:mm", TR), tarihB = new SimpleDateFormat("d MMM EEE", TR);
 
     @Override protected void onCreate(Bundle b) {
@@ -81,6 +81,7 @@ public class MainActivity extends Activity {
         TrafikKaro.ben.acik = ayar.getBoolean("trafik", true);
         SurusServisi.harita.trafik = TrafikKaro.ben;
         SurusServisi.harita.kuzey = ayar.getBoolean("kuzey", false);
+        cz.kadranli = ayar.getBoolean("kadranli", true);
         cz.harita = acik ? SurusServisi.harita : null;
         ekran.invalidate();
     }
@@ -142,6 +143,8 @@ public class MainActivity extends Activity {
     private void doldur() {
         veri(this, cz);
         hedef = (float) SurusServisi.hizKmh(this);
+        ObdOku.Deger o = ObdOku.taze();
+        devirHedef = o == null ? 0 : o.devir;
     }
 
     static double benzinDepo(Context c) { return Depo.ayar(c).getFloat("benzinDepo", 45); }
@@ -242,6 +245,10 @@ public class MainActivity extends Activity {
         benzinKart(c, cz);
         lpgKart(c, cz);
         cz.hedef = Rota.ben.yazi(TelefonEs.yakinda(), n);
+        Rota.Donus dn = Rota.ben.donus();
+        if (dn == null) cz.okGizli = false;
+        cz.donus = dn;
+        cz.donusYol = dn == null ? "" : Rota.mesafe(Rota.ben.donusUzak(dn));
         cz.aracAd = ayar.getString("aracAd", "");
         cz.plaka = ayar.getString("aracPlaka", "");
         cz.logo = AracKart.logo(c);
@@ -552,6 +559,7 @@ public class MainActivity extends Activity {
     // ---- dokunma ----
     private void dokun(int n) {
         if (n == EkranCizici.HEDEF) Hedefler.ac(this);
+        else if (n == EkranCizici.GECIS) cz.okGizli = !cz.okGizli;
         else if (n == EkranCizici.OBD) obdPencere();
         else if (n == EkranCizici.HARITA) {
             String h = ayar.getString("harita", "");
@@ -572,7 +580,7 @@ public class MainActivity extends Activity {
         }
     }
     private void uzun(int n) {
-        if (n == EkranCizici.HEDEF || n == EkranCizici.OBD) dokun(n);
+        if (n == EkranCizici.HEDEF || n == EkranCizici.OBD || n == EkranCizici.GECIS) dokun(n);
         else if (n == EkranCizici.HARITA) uygSec("Araç ekranındaki CarPlay uygulaması hangisi?", "harita");
         else if (n == EkranCizici.MUZIK) uygSec("YouTube Music hangi uygulamayla açılsın?", "ytmuzik");
         else if (n == EkranCizici.YAKIT || n == EkranCizici.VIDEO) dokun(n);
@@ -625,7 +633,8 @@ public class MainActivity extends Activity {
                 "OBD denemesi (aracın kendi bilgileri)",
                 "OBD bilgileri (devir, su, akü, benzin): " + (ayar.getBoolean("obd", true) ? ObdOku.taze() != null ? "açık, bağlı" : "açık, " + ObdOku.durum : "kapalı"),
                 String.format(TR, "Kalan yol ayarı: LPG %.0f L, benzin %.0f L", lpgTank(this), benzinDepo(this)),
-                "Haritada trafik renkleri: " + (ayar.getBoolean("trafik", true) ? "açık" : "kapalı")};
+                "Haritada trafik renkleri: " + (ayar.getBoolean("trafik", true) ? "açık" : "kapalı"),
+                "Ana ekran görünümü: " + (cz.kadranli ? "kadranlı" : "kartlı (eski)")};
         new AlertDialog.Builder(this).setTitle("Ayarlar  ·  Design: Ali Kıyak").setItems(m, (d, w) -> {
             switch (w) {
                 case 0: kmGir(); break;
@@ -649,6 +658,7 @@ public class MainActivity extends Activity {
                 case 13: ayar.edit().putBoolean("obd", !ayar.getBoolean("obd", true)).apply(); ayarlar(); break;
                 case 14: benzinGir(); break;
                 case 15: ayar.edit().putBoolean("trafik", !ayar.getBoolean("trafik", true)).apply(); haritaAyarla(); ayarlar(); break;
+                case 16: ayar.edit().putBoolean("kadranli", !cz.kadranli).apply(); haritaAyarla(); ayarlar(); break;
                 default: cihaz();
             }
         }).setPositiveButton("Kapat", null).show();
@@ -761,9 +771,13 @@ public class MainActivity extends Activity {
             float f = hedef - cz.hiz;
             boolean akiyor = Math.abs(f) > .3f;
             cz.hiz = akiyor ? cz.hiz + f * .15f : hedef;
+            float g = devirHedef - cz.devir;
+            boolean doner = cz.kadranVar() && Math.abs(g) > 12;
+            cz.devir = doner ? cz.devir + g * .3f : devirHedef;
             cz.simdi = android.os.SystemClock.elapsedRealtime();
             cz.ciz(c);
-            if (akiyor) postInvalidateDelayed(33);
+            if (akiyor) postInvalidateDelayed(cz.kadranVar() ? 50 : 33);
+            else if (doner) postInvalidateDelayed(66);
             else if (cz.harita != null && cz.harita.hareketli()) postInvalidateDelayed(66);
         }
         @Override public boolean onTouchEvent(MotionEvent e) {

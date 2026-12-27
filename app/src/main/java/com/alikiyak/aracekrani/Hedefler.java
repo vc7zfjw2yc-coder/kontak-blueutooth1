@@ -45,7 +45,7 @@ final class Hedefler {
         int no = o.optInt("no");
         String h = o.has("hata") ? o.optString("hata") : null;
         if (o.has("p") || !o.optBoolean("arama")) {
-            Rota.ben.yolGeldi(no, o.has("p") ? o.optString("p") : null, o.optDouble("m", 0), o.optDouble("sn", 0), h, SystemClock.elapsedRealtime(), trafik(o), o.optInt("g"));
+            Rota.ben.yolGeldi(no, o.has("p") ? o.optString("p") : null, o.optDouble("m", 0), o.optDouble("sn", 0), h, SystemClock.elapsedRealtime(), trafik(o), o.optInt("g"), donusler(o), donusAd(o));
             MainActivity.yenile();
         } else Rota.ben.aramaGeldi(no, oku(o.optJSONArray("l")), h);
     }
@@ -59,6 +59,26 @@ final class Hedefler {
             if (s != null && s.length() == 3) l.add(new int[]{s.optInt(0), s.optInt(1), s.optInt(2)});
         }
         return l.toArray(new int[0][]);
+    }
+
+    /** d: [[enlem, boylam, tür, çıkış, yol adı]] */
+    private static JSONArray donus(JSONObject o, int i) {
+        JSONArray a = o.optJSONArray("d"), s = a == null ? null : a.optJSONArray(i);
+        return s != null && s.length() == 5 && Math.abs(s.optInt(2)) <= 6 ? s : null;
+    }
+    private static int donusAdet(JSONObject o) { JSONArray a = o.optJSONArray("d"); return a == null ? 0 : Math.min(a.length(), 400); }
+    private static double[][] donusler(JSONObject o) {
+        List<double[]> l = new ArrayList<>();
+        for (int i = 0; i < donusAdet(o); i++) {
+            JSONArray s = donus(o, i);
+            if (s != null) l.add(new double[]{s.optDouble(0, 0), s.optDouble(1, 0), s.optInt(2), s.optInt(3)});
+        }
+        return l.toArray(new double[0][]);
+    }
+    private static String[] donusAd(JSONObject o) {
+        List<String> l = new ArrayList<>();
+        for (int i = 0; i < donusAdet(o); i++) { JSONArray s = donus(o, i); if (s != null) l.add(s.optString(4)); }
+        return l.toArray(new String[0]);
     }
 
     // ---- saklama ----

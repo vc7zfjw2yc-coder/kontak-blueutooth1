@@ -34,6 +34,24 @@ class Rota {
     /** Her parça için trafik: 0 açık, 1 az, 2 çok, 3 kapalı; trafik bilinmiyorsa null */
     byte[] yogun;
     int gecikme;                    // trafik yüzünden kaybedilen süre, saniye
+    /** Yoldaki dönüşler, sırayla; iPhone eskiyse boş */
+    Donus[] donusler = {};
+    static final class Donus {
+        final int nokta, tur, cikis; final String ad;
+        Donus(int nokta, int tur, int cikis, String ad) { this.nokta = nokta; this.tur = tur; this.cikis = cikis; this.ad = ad; }
+        String yazi() {
+            String y = tur > 0 ? "sağa" : "sola";
+            switch (Math.abs(tur)) {
+                case 1: return "Hafif " + y;
+                case 2: return tur > 0 ? "Sağa" : "Sola";
+                case 3: return "Keskin " + y;
+                case 4: return "Geri dön";
+                case 5: return cikis > 0 ? cikis + ". çıkış" : "Dönel kavşak";
+                case 6: return "Hedef";
+                default: return "Düz";
+            }
+        }
+    }
     int yer;                        // aracın bulunduğu parça
     double px, py;                  // aracın yol üstündeki yeri
     double kalan, sure;             // metre, saniye
@@ -55,7 +73,7 @@ class Rota {
         if (s != null) s.geldi(l, h);
     }
 
-    void hedefKoy(Yer h, long simdi) { hedef = h; x = null; yogun = null; gecikme = 0; hata = null; disarida = 0; yenidenT = -1; iste(simdi); }
+    void hedefKoy(Yer h, long simdi) { hedef = h; x = null; yogun = null; donusler = new Donus[0]; gecikme = 0; hata = null; disarida = 0; yenidenT = -1; iste(simdi); }
 
     void bitir() { hedef = null; x = null; hata = null; yolBekler = false; yenidenT = -1; }
 
@@ -71,7 +89,10 @@ class Rota {
     void yolGeldi(int n, String poly, double metre, double sn, String h, long simdi) { yolGeldi(n, poly, metre, sn, h, simdi, null, 0); }
 
     /** trafik: {başlangıç, bitiş, yoğunluk 1-4} listesi; trafik bilgisi yoksa null */
-    void yolGeldi(int n, String poly, double metre, double sn, String h, long simdi, int[][] trafik, int gec) {
+    void yolGeldi(int n, String poly, double metre, double sn, String h, long simdi, int[][] trafik, int gec) { yolGeldi(n, poly, metre, sn, h, simdi, trafik, gec, null, null); }
+
+    /** don: {enlem, boylam, tür, çıkış} sırayla, adlar: girilecek yol */
+    void yolGeldi(int n, String poly, double metre, double sn, String h, long simdi, int[][] trafik, int gec, double[][] don, String[] adlar) {
         if (n != yolNo || !yolBekler || hedef == null) return;
         yolBekler = false;
         double[][] p = h == null && poly != null ? coz(poly) : null;
@@ -91,6 +112,7 @@ class Rota {
         }
         x = a; y = b; kum = m;
         toplamSn = sn;
+        donusKur(don, adlar);
         gecikme = trafik == null ? 0 : Math.max(0, gec);
         yogun = trafik == null ? null : new byte[k];
         if (trafik != null) for (int[] t : trafik)
@@ -100,6 +122,33 @@ class Rota {
         kalan = m[k - 1]; sure = sn;
         if (konumVar) izle();
     }
+
+    /** Dönüş noktası çizginin bir köşesidir: sıradaki ilk yakın köşe, yoksa en yakını */
+    private void donusKur(double[][] don, String[] adlar) {
+        List<Donus> l = new ArrayList<>();
+        int bas = 0;
+        for (int i = 0; don != null && i < don.length; i++) {
+            double ax = HaritaCizici.dunyaX(don[i][1]), ay = HaritaCizici.dunyaY(don[i][0]), k = HaritaCizici.metrePiksel(don[i][0]), en = 40;
+            int b = -1;
+            for (int j = bas; j < x.length; j++) {
+                double d = Math.hypot(x[j] - ax, y[j] - ay) * k;
+                if (d < en) { en = d; b = j; }
+                if (en < 4 && d > en + 20) break;
+            }
+            if (b < 0) continue;
+            bas = b;
+            l.add(new Donus(b, (int) don[i][2], (int) don[i][3], adlar[i] == null ? "" : adlar[i]));
+        }
+        donusler = l.toArray(new Donus[0]);
+    }
+
+    /** Sıradaki dönüş; bilinmiyorsa null */
+    Donus donus() {
+        if (hedef == null || x == null) return null;
+        for (Donus d : donusler) if (donusUzak(d) > 3) return d;
+        return null;
+    }
+    double donusUzak(Donus d) { return kum[d.nokta] - (kum[x.length - 1] - kalan); }
 
     static double[][] coz(String s) {
         List<double[]> l = new ArrayList<>();

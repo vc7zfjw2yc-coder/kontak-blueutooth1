@@ -1,0 +1,390 @@
+package com.alikiyak.aracekrani;
+
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
+import android.graphics.RectF;
+import android.graphics.Shader;
+
+/**
+ * Kadranlı görünüm: solda devir, sağda hız, ortada harita ya da dönüş oku, altında LPG ve benzin halkaları.
+ * Ölçüler 1024×600'e göredir. Değişmeyen parçalar bir kez resme çizilir ki zayıf cihazda ekran kasmasın.
+ */
+final class KadranCizici {
+    private static final float R = 164, IC = R * .62f, BAS = 135, ACI = 270;
+    private static final int CIZGI = 0xFF39C0FF, SOLUK = 0xFFA9B8C8, SERIT = 0xFF121C29, DUGME = 0xFF152030, DUGME2 = 0xFF2A3A50;
+    private static final int[][] YAKIT_RENK = {{0xFF5CC4FF, 0xFF1F6BFF}, {0xFFFFD05A, 0xFFF0A020}};
+    private static final String[] DUGME_AD = {"Harita", "YouTube", "YT Music", null, null, null, null, null, "Menü", "Ayarlar"};
+    /** Dördüncü ve beşinci düğme, seçilen uygulamalardan telefon ve radyo */
+    static final int[] DUGMELER = {EkranCizici.HARITA, EkranCizici.VIDEO, EkranCizici.MUZIK, EkranCizici.KUTU + 2, EkranCizici.KUTU + 1,
+            EkranCizici.GERI, EkranCizici.OYNAT, EkranCizici.ILERI, EkranCizici.UYGULAMA, EkranCizici.AYAR};
+
+    private final EkranCizici e;
+    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF t = new RectF(), orta = new RectF();
+    private final RectF[] dugme = new RectF[DUGMELER.length];
+    private final Path yol = new Path();
+    private final LinearGradient[] halkaRenk = new LinearGradient[2];
+    private LinearGradient okRenk;
+    private Bitmap zemin;
+    private float u = 1, W, H, sol, sag, cy, mx, seritY, dugmeY;
+
+    KadranCizici(EkranCizici e) { this.e = e; for (int i = 0; i < dugme.length; i++) dugme[i] = new RectF(); }
+
+    /** w ve h gerçek piksel; içeride her şey u ile büyütülür */
+    void boyut(float w, float h) {
+        u = Math.min(h / 600f, w / 1024f);
+        float yw = w / u, yh = h / u;
+        if (yw == W && yh == H && zemin != null && zemin.getWidth() == (int) w) return;
+        W = yw; H = yh;
+        float ek = (H - 600) / 2;
+        cy = 232 + ek; mx = W / 2; sol = 170 + Math.min(60, (W - 1024) / 6); sag = W - sol;
+        seritY = H - 176; dugmeY = H - 104;
+        orta.set(sol + 178, 62 + ek, sag - 178, 244 + ek);
+        float g = 7, en = (W - 28 - 9 * g) / 10;
+        for (int i = 0; i < dugme.length; i++) dugme[i].set(14 + i * (en + g), dugmeY, 14 + i * (en + g) + en, dugmeY + 90);
+        for (int i = 0; i < 2; i++) halkaRenk[i] = new LinearGradient(0, -56, 0, 56, YAKIT_RENK[i][0], YAKIT_RENK[i][1], Shader.TileMode.CLAMP);
+        okRenk = new LinearGradient(0, -70, 0, 70, 0xFF48B4FF, 0xFF1F6BFF, Shader.TileMode.CLAMP);
+        zemin = null;
+        for (RectF r : e.alan) r.setEmpty();
+        for (int i = 0; i < DUGMELER.length; i++) alan(DUGMELER[i], dugme[i].left, dugme[i].top, dugme[i].right, dugme[i].bottom);
+        float bol = 14 + (W - 28) * .8f;
+        alan(EkranCizici.YOLCULUK, 14, seritY, bol, seritY + 60);
+        alan(EkranCizici.YAKIT, bol, seritY, W - 14, seritY + 60);
+        alan(EkranCizici.OBD, sol - R, cy - R, sol + R, cy + R);
+        halka.set(orta.left * u, (orta.bottom + 6) * u, orta.right * u, (seritY - 4) * u);
+    }
+    private final RectF halka = new RectF();
+    private void alan(int i, float a, float b, float c, float d) { e.alan[i].set(a * u, b * u, c * u, d * u); }
+
+    /** Eski görünüme dönülünce resim bellekte durmasın, alanlar yeniden kurulsun */
+    void birak() { zemin = null; W = 0; }
+
+    int bul(float x, float y) {
+        if (e.alan[EkranCizici.HEDEF].contains(x, y)) return EkranCizici.HEDEF;
+        if (halka.contains(x, y)) return EkranCizici.YAKIT;
+        if (e.donus != null && orta.contains(x / u, y / u)) return EkranCizici.GECIS;
+        for (int i = 0; i < EkranCizici.HEDEF; i++) if (e.alan[i].contains(x, y)) return i;
+        return e.obd != null && e.alan[EkranCizici.OBD].contains(x, y) ? EkranCizici.OBD : -1;
+    }
+
+    // ---- değişmeyen parçalar ----
+    private Bitmap zeminCiz(int w, int h) {
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        c.scale(u, u);
+        dolgu(new LinearGradient(0, 0, 0, H, new int[]{0xFF0C131D, 0xFF111B29, 0xFF070B11}, new float[]{0, .6f, 1}, Shader.TileMode.CLAMP));
+        t.set(0, 0, W + 1, H + 1); c.drawRect(t, p);
+        kadranYuz(c, sol, 7, 1, 5, 6, 19);
+        kadranYuz(c, sag, 200, 20, 4, 200, 15);
+        kutu(c, 14, seritY, W - 14, seritY + 60, 14, SERIT);
+        for (int i = 0; i < dugme.length; i++) kutu(c, dugme[i].left, dugme[i].top, dugme[i].right, dugme[i].bottom, 14, i == 0 ? 0xFF17512F : DUGME);
+        String[] a = {"Bu yolculuk", "Bugün", "Bu ay", "Gösterge", "LPG tüketimi"};
+        float en = (W - 28) / 5;
+        for (int i = 0; i < 5; i++) {
+            yazi(c, a[i], 14 + en * (i + .5f), seritY + 23, 14, SOLUK, false, en - 10);
+            if (i > 0) { p.setColor(0xFF2A3746); t.set(14 + en * i, seritY + 12, 14 + en * i + 1.5f, seritY + 48); c.drawRect(t, p); }
+        }
+        return b;
+    }
+
+    /** ara: iki sayı arasındaki çizgi sayısı */
+    private void kadranYuz(Canvas c, float cx, int son, int adim, int ara, int kirmizi, float boy) {
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFF0B1016);
+        c.drawCircle(cx, cy, R, p);
+        dolgu(new RadialGradient(cx, cy, R, new int[]{0xFF1B2531, 0xFF1B2531, 0xFF47586B, 0xFF5E7084, 0xFF26323F}, new float[]{0, .62f, .753f, .924f, 1}, Shader.TileMode.CLAMP));
+        c.drawCircle(cx, cy, R * .985f, p);
+        p.setShader(null);
+        yay(c, cx, 0, 1, 0xFF0D141C);
+        if (kirmizi < son) yay(c, cx, (float) kirmizi / son, 1, 0xFFC8342B);
+        for (int i = 0; i <= son / adim * ara; i++) {
+            boolean ana = i % ara == 0;
+            float v = (float) i * adim / ara;
+            double a = Math.toRadians(BAS + ACI * v / son);
+            float co = (float) Math.cos(a), si = (float) Math.sin(a), d1 = R * .925f, d2 = R * (ana ? .85f : .89f);
+            boolean k = v >= kirmizi;
+            p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.BUTT); p.setStrokeWidth(ana ? 2.4f : 1.2f); p.setColor(k ? 0xFFFF8078 : 0xFFE9F0F7);
+            c.drawLine(cx + co * d1, cy + si * d1, cx + co * d2, cy + si * d2, p);
+            if (ana) yazi(c, "" + Math.round(v), cx + co * R * .745f, cy + si * R * .745f + boy * .35f, boy, k ? 0xFFFF9D97 : 0xFFFFFFFF, true, 0);
+        }
+        dolgu(new RadialGradient(cx, cy, IC, new int[]{0xFF10161E, 0xFF0B0E13, 0xFF3A1013}, new float[]{0, .72f, 1}, Shader.TileMode.CLAMP));
+        c.drawCircle(cx, cy, IC, p);
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2);
+        t.set(cx - IC, cy - IC, cx + IC, cy + IC);
+        p.setColor(0xFF2A3542); c.drawArc(t, 0, 360, false, p);
+        p.setColor(0xFF7D2024); c.drawArc(t, 11, 158, false, p);
+        yazi(c, cx < mx ? "x1000 devir/dk" : "km/sa", cx, cy - IC * .5f, 14, 0xFF9FB0C2, false, 0);
+    }
+
+    private void yay(Canvas c, float cx, float a, float b, int renk) {
+        float r = R * .955f;
+        t.set(cx - r, cy - r, cx + r, cy + r);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.BUTT); p.setStrokeWidth(R * .05f); p.setColor(renk);
+        c.drawArc(t, BAS + ACI * a, ACI * (b - a), false, p);
+    }
+
+    // ---- her karede ----
+    void ciz(Canvas c, int gw, int gh) {
+        if (zemin == null) zemin = zeminCiz(gw, gh);
+        t.set(0, 0, gw, gh);
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFFFFFFFF);
+        c.drawBitmap(zemin, null, t, p);
+        c.save();
+        c.scale(u, u);
+        p.setTypeface(e.kalin); p.setTextSize(30);
+        float s1 = p.measureText(e.saat);
+        p.setTextSize(17);
+        float bas = mx - (s1 + 16 + p.measureText(e.tarih)) / 2;
+        solYazi(c, e.saat, bas, orta.top - 20, 30, 0xFFFFFFFF, true, 0);
+        solYazi(c, e.tarih, bas + s1 + 16, orta.top - 21, 17, SOLUK, false, 0);
+        ortaCiz(c);
+        // devir
+        boolean obd = e.obd != null;
+        if (obd) ibre(c, sol, Math.min(1, e.devir / 7000f), e.obdRenk[0] == EkranCizici.KIRMIZI);
+        yazi(c, obd ? "" + Math.round(e.devir / 10) * 10 : "--", sol, cy + 14, 43, obd ? e.obdRenk[0] : SOLUK, true, IC * 1.7f);
+        if (obd) {
+            yazi(c, "Su " + e.obd[1], sol, cy + 43, 17, e.obdRenk[1] == EkranCizici.YAZI ? 0xFFC3D0DD : e.obdRenk[1], false, 0);
+            yazi(c, "Akü " + e.obd[2], sol, cy + 64, 15, e.obdRenk[2] == EkranCizici.YAZI ? 0xFF93A5B8 : e.obdRenk[2], false, 0);
+            if (e.ariza) yazi(c, "! Arıza", sol, cy + 85, 16, EkranCizici.KIRMIZI, true, 0);
+        } else yazi(c, "OBD bağlı değil", sol, cy + 43, 15, 0xFF93A5B8, false, 0);
+        // hız
+        boolean asti = e.sinir > 0 && e.hiz > e.sinir;
+        if (e.gps) ibre(c, sag, Math.max(0, Math.min(1, e.hiz / 200f)), asti);
+        yazi(c, e.gps ? "" + Math.round(e.hiz) : "--", sag, cy + 22, 70, asti ? EkranCizici.KIRMIZI : 0xFFFFFFFF, true, IC * 1.7f);
+        yazi(c, !e.gps ? "konum yok" : e.hizAd.contains("araçtan") ? "araçtan" : e.gpsAd, sag, cy + 50, 14, 0xFF93A5B8, false, 0);
+        // yakıt halkaları
+        float ry = orta.bottom + 72, ra = Math.min(100, orta.width() / 4);
+        halkaCiz(c, 0, mx - ra, ry, e.lpg, e.lpgAz);
+        halkaCiz(c, 1, mx + ra, ry, e.benzin, e.benzinAz);
+        // km şeridi
+        String[] d = {e.yol + " km", e.bugun + " km", e.ay + " km", e.toplam + " km", e.tuketim[0].isEmpty() ? "–" : e.tuketim[0]};
+        float en = (W - 28) / 5;
+        for (int i = 0; i < 5; i++) yazi(c, d[i], 14 + en * (i + .5f), seritY + 48, 20, 0xFFFFFFFF, true, en - 12);
+        dugmeCiz(c);
+        c.restore();
+    }
+
+    private void ibre(Canvas c, float cx, float o, boolean kirmizi) {
+        if (o > .002f) yay(c, cx, 0, o, kirmizi ? EkranCizici.KIRMIZI : CIZGI);
+        double a = Math.toRadians(BAS + ACI * o);
+        float co = (float) Math.cos(a), si = (float) Math.sin(a);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(4.5f); p.setColor(0xFFFF4438);
+        c.drawLine(cx + co * IC * 1.04f, cy + si * IC * 1.04f, cx + co * R * .9f, cy + si * R * .9f, p);
+    }
+
+    /** k: {"~220 km", "%84", "27 L", alt yazı}; bilinmiyorsa son alımdan beri gidilen km */
+    private void halkaCiz(Canvas c, int i, float cx, float y, String[] k, boolean az) {
+        float r = 56, bas = 135, aci = 270;
+        String ad = i == 0 ? "LPG" : "Benzin";
+        t.set(-r, -r, r, r);
+        c.save();
+        c.translate(cx, y);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(12); p.setColor(0xFF26323F);
+        c.drawArc(t, bas, aci, false, p);
+        if (k != null) {
+            float o = yuzde(k[1]) / 100f;
+            if (o > .01f) {
+                if (az) p.setColor(EkranCizici.KIRMIZI); else { p.setColor(0xFFFFFFFF); p.setShader(halkaRenk[i]); }
+                c.drawArc(t, bas, aci * o, false, p);
+                p.setShader(null);
+            }
+            boolean km = k[0].endsWith(" km");
+            yazi(c, km ? k[0].replace("~", "").replace(" km", "") : k[0], 0, 8, km ? 36 : 20, az ? EkranCizici.KIRMIZI : 0xFFFFFFFF, true, 84);
+            if (km) yazi(c, k[3].startsWith("Son ölçüm") ? "son ölçüm" : "kalan km", 0, 25, 13, SOLUK, false, 0);
+            yazi(c, ad + "  " + k[1] + " · " + k[2], 0, 80, 15, 0xFFFFFFFF, true, 150);
+        } else {
+            boolean km = e.yakitKm[i] != null;
+            yazi(c, km ? e.yakitKm[i] : "–", 0, 8, 32, 0xFFFFFFFF, true, 84);
+            yazi(c, km ? "km önce alındı" : "Yakıt ekle", 0, 25, 13, SOLUK, false, 88);
+            yazi(c, ad, 0, 80, 15, 0xFFFFFFFF, true, 0);
+        }
+        pompa(c, -9, 52, .95f, az && k != null ? EkranCizici.KIRMIZI : YAKIT_RENK[i][0]);
+        c.restore();
+    }
+
+    static int yuzde(String s) {
+        try { return Math.max(0, Math.min(100, Integer.parseInt(s.replace("%", "").trim()))); } catch (NumberFormatException x) { return 0; }
+    }
+
+    private void pompa(Canvas c, float x, float y, float k, int renk) {
+        c.save();
+        c.translate(x, y);
+        c.scale(k, k);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setStrokeCap(Paint.Cap.ROUND); p.setColor(renk);
+        t.set(0, -15, 12, 3); c.drawRoundRect(t, 2, 2, p);
+        t.set(3, -12, 9, -7); c.drawRect(t, p);
+        c.drawLine(-2, 4, 14, 4, p);
+        yol.reset();
+        yol.moveTo(12, -6); yol.cubicTo(15.5f, -6, 16.7f, -4, 16.5f, -1); yol.cubicTo(17.5f, 2, 19, 2, 20, -1);
+        yol.lineTo(20, -9); yol.lineTo(16, -13);
+        c.drawPath(yol, p);
+        c.restore();
+    }
+
+    // ---- orta: harita ya da dönüş oku ----
+    private void ortaCiz(Canvas c) {
+        boolean ok = e.donus != null && !e.okGizli;
+        t.set(orta.left, orta.top, orta.right, orta.bottom);
+        if (!ok && e.harita != null) {
+            c.save();
+            c.scale(1 / u, 1 / u);                              // harita kendi ölçeğini kullanır
+            gercek.set(orta.left * u, orta.top * u, orta.right * u, orta.bottom * u);
+            e.harita.ciz(c, gercek, u, e.simdi);
+            c.restore();
+        } else {
+            p.setStyle(Paint.Style.FILL); p.setColor(0xFF0E1722);
+            c.drawRoundRect(t, 16, 16, p);
+            if (ok) okCiz(c);
+            else yazi(c, "Canlı harita kapalı", mx, orta.centerY() - 10, 17, SOLUK, false, orta.width() - 20);
+        }
+        // GPS
+        String s = e.gps ? e.gpsAd : "GPS yok";
+        p.setTypeface(e.ince); p.setTextSize(14);
+        float w = p.measureText(s) + 34, x = orta.right - 10 - w;
+        kutu(c, x, orta.top + 10, x + w, orta.top + 36, 13, 0xCC070B11);
+        p.setColor(e.gps ? EkranCizici.YESIL : EkranCizici.KIRMIZI);
+        c.drawCircle(x + 14, orta.top + 23, 4, p);
+        solYazi(c, s, x + 23, orta.top + 28, 14, e.gps ? EkranCizici.YESIL : EkranCizici.KIRMIZI, false, 0);
+        // nereye
+        float boy = e.hedef.length() > 10 ? 16 : 17, enc = ok ? orta.width() - 24 : orta.width() - 140;
+        p.setTypeface(e.kalin); p.setTextSize(boy);
+        float n = Math.min(enc, p.measureText(e.hedef) + 50), sx = orta.left + 12, sy = orta.bottom - 48;
+        alan(EkranCizici.HEDEF, sx, sy - 4, sx + n, sy + 42);
+        kutu(c, sx, sy, sx + n, sy + 38, 19, e.basili == EkranCizici.HEDEF ? 0xFF3C82FF : 0xFF1F6BFF);
+        e.sekil(c, EkranCizici.HARITA, sx + 21, sy + 19, 9, 0xFFFFFFFF);
+        solYazi(c, e.hedef, sx + 36, sy + 25, boy, 0xFFFFFFFF, true, n - 48);
+    }
+    private final RectF gercek = new RectF();
+
+    private void okCiz(Canvas c) {
+        Rota.Donus d = e.donus;
+        float ox = orta.left + 76, oy = orta.top + 69;
+        c.save();
+        c.translate(ox, oy);
+        c.scale(.93f, .93f);
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFFFFFFFF); p.setShader(okRenk);
+        ok(c, d.tur, d.cikis);
+        p.setShader(null);
+        c.restore();
+        float x = orta.left + 148, en = orta.right - x - 12;
+        solYazi(c, e.donusYol, x, orta.top + 76, 38, 0xFFFFFFFF, true, en);
+        solYazi(c, d.yazi(), x, orta.top + 103, 19, 0xFFFFFFFF, true, en);
+        if (!d.ad.isEmpty()) solYazi(c, kisalt(d.ad, 16, en), x, orta.top + 126, 16, 0xFFB9C7D6, false, 0);
+    }
+
+    private String kisalt(String s, float boy, float en) {
+        p.setTypeface(e.ince); p.setTextSize(boy);
+        if (p.measureText(s) <= en) return s;
+        int n = s.length();
+        while (n > 1 && p.measureText(s.substring(0, n).trim() + "…") > en) n--;
+        return s.substring(0, n).trim() + "…";
+    }
+
+    /** tur: 0 düz, ±1 hafif, ±2 tam, ±3 keskin (artı sağ), 4 geri, 5 dönel kavşak, 6 varış */
+    private void ok(Canvas c, int tur, int cikis) {
+        float k = 20;
+        p.setStrokeWidth(k); p.setStrokeCap(Paint.Cap.BUTT);
+        yol.reset();
+        if (tur == 6) {                                         // varış: iğne
+            c.drawCircle(0, -14, 34, p);
+            yol.moveTo(-29, 4); yol.lineTo(29, 4); yol.lineTo(0, 56); yol.close();
+            c.drawPath(yol, p);
+            p.setShader(null); p.setColor(0xFF0E1722); c.drawCircle(0, -14, 14, p);
+            return;
+        }
+        if (tur == 5) {                                         // dönel kavşak: çember ve çıkış numarası
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(13);
+            t.set(-34, -46, 34, 22);
+            c.drawArc(t, 90, -230, false, p);
+            c.drawLine(0, 16, 0, 60, p);
+            double a = Math.toRadians(-140);
+            uc(c, 34 * (float) Math.cos(a), -12 + 34 * (float) Math.sin(a), -140 - 90, 21);
+            p.setShader(null);
+            if (cikis > 0) yazi(c, "" + cikis, 0, 0, 34, 0xFFFFFFFF, true, 0);
+            return;
+        }
+        if (tur < 0) c.scale(-1, 1);
+        int b = Math.abs(tur);
+        p.setStyle(Paint.Style.STROKE);
+        if (b == 4) {
+            yol.moveTo(24, 58); yol.lineTo(24, -18); yol.cubicTo(24, -50, -24, -50, -24, -18); yol.lineTo(-24, 10);
+            c.drawPath(yol, p);
+            uc(c, -24, 8, 90, 32);
+        } else if (b == 0) {
+            yol.moveTo(0, 58); yol.lineTo(0, -20);
+            c.drawPath(yol, p);
+            uc(c, 0, -18, -90, 34);
+        } else if (b == 1) {
+            yol.moveTo(-16, 58); yol.lineTo(-16, 18); yol.cubicTo(-16, 2, -12, -4, -4, -12); yol.lineTo(12, -28);
+            c.drawPath(yol, p);
+            uc(c, 11, -27, -45, 34);
+        } else if (b == 2) {
+            yol.moveTo(-26, 58); yol.lineTo(-26, -2); yol.cubicTo(-26, -16, -18, -24, -4, -24); yol.lineTo(14, -24);
+            c.drawPath(yol, p);
+            uc(c, 12, -24, 0, 34);
+        } else {
+            yol.moveTo(-26, 58); yol.lineTo(-26, -20); yol.cubicTo(-26, -40, -12, -42, -2, -30); yol.lineTo(16, -8);
+            c.drawPath(yol, p);
+            uc(c, 14, -10, 50, 32);
+        }
+    }
+
+    /** Ok ucu: (x, y) dibinin ortası, aci gittiği yön (derece, 0 sağ, 90 aşağı) */
+    private void uc(Canvas c, float x, float y, float aci, float b) {
+        double a = Math.toRadians(aci);
+        float co = (float) Math.cos(a), si = (float) Math.sin(a);
+        yol.reset();
+        yol.moveTo(x - si * b * .95f, y + co * b * .95f);
+        yol.lineTo(x + co * b * 1.15f, y + si * b * 1.15f);
+        yol.lineTo(x + si * b * .95f, y - co * b * .95f);
+        yol.close();
+        p.setStyle(Paint.Style.FILL);
+        c.drawPath(yol, p);
+    }
+
+    // ---- düğmeler ----
+    private void dugmeCiz(Canvas c) {
+        int[] renk = {EkranCizici.YESIL, 0xFFFF5A4E, 0xFFFFB84D, 0xFF4CD964, 0xFFFF5FA2, -1, -1, -1, -1, -1};
+        for (int i = 0; i < DUGMELER.length; i++) {
+            RectF r = dugme[i];
+            int n = DUGMELER[i];
+            if (e.basili == n) kutu(c, r.left, r.top, r.right, r.bottom, 14, i == 0 ? 0xFF1F6B45 : DUGME2);
+            float x = r.centerX(), y = r.top + 34;
+            if (n >= EkranCizici.GERI && n <= EkranCizici.ILERI) { e.sekil(c, n, x, r.centerY(), 15, -1); continue; }
+            String ad = DUGME_AD[i];
+            if (ad == null) {
+                int q = n - EkranCizici.KUTU;
+                ad = e.ad[q] == null ? "Ekle" : e.ad[q];
+                if (e.simge[q] != null) {
+                    t.set(x - 20, y - 20, x + 20, y + 20);
+                    p.setColor(0xFFFFFFFF); p.setFilterBitmap(true);
+                    c.drawBitmap(e.simge[q], null, t, p);
+                } else {
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(4); p.setStrokeCap(Paint.Cap.ROUND); p.setColor(SOLUK);
+                    c.drawLine(x - 12, y, x + 12, y, p); c.drawLine(x, y - 12, x, y + 12, p);
+                }
+            } else e.sekil(c, n, x, y, n == EkranCizici.HARITA ? 17 : 16, renk[i]);
+            yazi(c, ad, x, r.top + 75, 15, 0xFFD5DFE9, false, r.width() - 8);
+        }
+    }
+
+    // ---- yardımcılar ----
+    private void dolgu(Shader s) { p.setStyle(Paint.Style.FILL); p.setColor(0xFFFFFFFF); p.setShader(s); }
+    private void kutu(Canvas c, float a, float b, float d, float f, float r, int renk) {
+        p.setShader(null); p.setStyle(Paint.Style.FILL); p.setColor(renk);
+        t.set(a, b, d, f);
+        c.drawRoundRect(t, r, r, p);
+    }
+    private void yazi(Canvas c, String s, float x, float y, float boy, int renk, boolean k, float en) { yaz(c, s, x, y, boy, renk, k, en, Paint.Align.CENTER); }
+    private void solYazi(Canvas c, String s, float x, float y, float boy, int renk, boolean k, float en) { yaz(c, s, x, y, boy, renk, k, en, Paint.Align.LEFT); }
+    private void yaz(Canvas c, String s, float x, float y, float boy, int renk, boolean k, float en, Paint.Align a) {
+        p.setShader(null); p.setStyle(Paint.Style.FILL); p.setColor(renk); p.setTypeface(k ? e.kalin : e.ince); p.setTextAlign(a); p.setTextSize(boy);
+        float w = p.measureText(s);
+        if (en > 0 && w > en) p.setTextSize(boy * en / w);
+        c.drawText(s, x, y, p);
+    }
+}
