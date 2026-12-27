@@ -57,6 +57,13 @@ final class Obd {
         }
     }
 
+    /** Yokuşta depo şamandırası oynar: seviye ancak gidilen yolun yakabileceği kadar değişir, 12 puan artış yakıt alımıdır. Yüzde, km */
+    static double depoSuz(double eski, double eskiKm, int okunan, double km) {
+        if (eski < 0 || okunan - eski >= 12) return okunan;
+        double en = Math.max(0, km - eskiKm) * .4;
+        return Math.max(eski - en, Math.min(eski + en, okunan));
+    }
+
     /** Yakıt çalkalandığı için son okumaların ortancası */
     static int ortanca(int[] son, int adet) {
         if (adet <= 0) return -1;
