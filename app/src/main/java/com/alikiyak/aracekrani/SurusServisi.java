@@ -11,11 +11,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Paint;
 import android.graphics.PixelFormat;
-import android.graphics.RectF;
-import android.graphics.Typeface;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -158,88 +154,114 @@ public class SurusServisi extends Service implements LocationListener {
                 .setContentIntent(p).setOngoing(true).build();
     }
 
-    // ---- CarPlay üstündeki küçük gösterge ----
+    // ---- CarPlay üstündeki küçük kutu ve büyük panel ----
+    /** Araç Ekranı'ndan CarPlay dışında bir uygulama açıldı: onun üstüne büyük panel gelmez */
+    static boolean digerAcik;
+    private final UstteCizici cizim = new UstteCizici();
+    private Panel panel;
+
     private void balonGuncelle() {
         boolean goster = !ekranOnde && Depo.ayar(this).getBoolean("balon", true) && Settings.canDrawOverlays(this);
-        if (goster && balon == null) {
-            Balon b = new Balon(this);
+        boolean buyuk = goster && Depo.ayar(this).getBoolean("panel", false) && panelOlur();
+        if (goster) {
+            MainActivity.veri(this, cizim.e);
+            cizim.e.hiz = (float) hizKmh(this);
+        }
+        if (buyuk && panel == null) {
+            Panel b = new Panel();
+            try { wm.addView(b, b.lp); panel = b; } catch (RuntimeException ignored) { buyuk = false; }
+        } else if (!buyuk && panel != null) { kaldir(panel); panel = null; }
+        else if (panel != null) panel.invalidate();
+        boolean kucuk = goster && !buyuk;
+        if (kucuk && balon == null) {
+            Balon b = new Balon();
             try { wm.addView(b, b.lp); balon = b; } catch (RuntimeException ignored) { }
-        } else if (!goster && balon != null) {
-            try { wm.removeView(balon); } catch (RuntimeException ignored) { }
-            balon = null;
-        } else if (balon != null) balon.invalidate();
+        } else if (!kucuk && balon != null) { kaldir(balon); balon = null; }
+        else if (balon != null) balon.invalidate();
+    }
+    private void kaldir(View v) { try { wm.removeView(v); } catch (RuntimeException ignored) { } }
+
+    private android.util.DisplayMetrics ekran() { return getResources().getDisplayMetrics(); }
+    private boolean panelOlur() { return !digerAcik && ekran().widthPixels >= ekran().heightPixels * 1.25f; }
+    private void panelAc(boolean ac) { Depo.ayar(this).edit().putBoolean("panel", ac).apply(); balonGuncelle(); }
+    private void anaEkran() {
+        try { startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException ignored) { }
     }
 
-    private static class Balon extends View {
+    @SuppressWarnings("deprecation")
+    private static WindowManager.LayoutParams pencere(int w, int h) {
+        return new WindowManager.LayoutParams(w, h,
+                Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT);
+    }
+
+    private class Panel extends View {
         final WindowManager.LayoutParams lp;
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF r = new RectF();
-        private final Typeface kalin = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+        Panel() {
+            super(SurusServisi.this);
+            android.util.DisplayMetrics d = ekran();
+            float u = Math.min(d.heightPixels / 600f, d.widthPixels / 1024f);
+            lp = pencere((int) (UstteCizici.PANEL_EN * u), WindowManager.LayoutParams.MATCH_PARENT);
+            lp.gravity = Gravity.TOP | Gravity.END;
+        }
+        @Override protected void onDraw(Canvas c) { cizim.panel(c, getWidth(), getHeight()); }
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            int n = cizim.bul(e.getX(), e.getY(), getWidth(), getHeight()), a = e.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN) cizim.e.basili = n;
+            else if (a == MotionEvent.ACTION_UP) {
+                boolean bas = n > 0 && n == cizim.e.basili;
+                cizim.e.basili = -1;
+                if (bas) { if (n == UstteCizici.GIZLE) panelAc(false); else anaEkran(); }
+            } else if (a == MotionEvent.ACTION_CANCEL) cizim.e.basili = -1;
+            invalidate();
+            return true;
+        }
+    }
+
+    private class Balon extends View {
+        final WindowManager.LayoutParams lp;
         private final int w, h, kayma;
         private float bx, by;
         private int ilkX, ilkY;
         private boolean suruklendi;
 
-        @SuppressWarnings("deprecation")
-        Balon(Context c) {
-            super(c);
-            android.util.DisplayMetrics d = c.getResources().getDisplayMetrics();
-            int kisa = Math.min(d.widthPixels, d.heightPixels);
-            h = kisa * 15 / 100; w = h * 3 / 2; kayma = Math.max(8, h / 8);
-            SharedPreferences a = Depo.ayar(c);
-            lp = new WindowManager.LayoutParams(w, h,
-                    Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE,
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                    PixelFormat.TRANSLUCENT);
+        Balon() {
+            super(SurusServisi.this);
+            android.util.DisplayMetrics d = ekran();
+            h = Math.min(d.widthPixels, d.heightPixels) * 15 / 100;
+            w = (int) (h * UstteCizici.KUTU_EN / UstteCizici.KUTU_BOY);
+            kayma = Math.max(8, h / 8);
+            SharedPreferences a = Depo.ayar(SurusServisi.this);
+            lp = pencere(w, h);
             lp.gravity = Gravity.TOP | Gravity.START;
             lp.x = Math.max(0, Math.min(d.widthPixels - w, a.getInt("bx", d.widthPixels - w - kayma)));
             lp.y = Math.max(0, Math.min(d.heightPixels - h, a.getInt("by", kayma)));
         }
 
-        @Override protected void onDraw(Canvas c) {
-            Context x = getContext();
-            double hiz = SurusServisi.hizKmh(x);
-            int sinir = Depo.ayar(x).getInt("sinir", 120);
-            boolean asti = sinir > 0 && hiz > sinir;
-            r.set(0, 0, w, h);
-            p.setColor(asti ? 0xF0C62828 : 0xE010161F);
-            c.drawRoundRect(r, h * .28f, h * .28f, p);
-            p.setTypeface(kalin);
-            p.setTextAlign(Paint.Align.CENTER);
-            p.setColor(Color.WHITE);
-            p.setTextSize(h * .52f);
-            c.drawText(SurusServisi.hizVar() ? String.valueOf(Math.round(hiz)) : "--", w / 2f, h * .54f, p);
-            KmHesap k = Depo.km(x);
-            p.setColor(0xFFC3CEDB);
-            p.setTextSize(h * .23f);
-            c.drawText(Bicim.km1(k.simdi == null ? 0 : k.simdi.metre) + " km", w / 2f, h * .84f, p);
-        }
+        @Override protected void onDraw(Canvas c) { cizim.kutu(c, w, h); }
 
         @Override public boolean onTouchEvent(MotionEvent e) {
-            WindowManager m = (WindowManager) getContext().getSystemService(WINDOW_SERVICE);
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     bx = e.getRawX(); by = e.getRawY(); ilkX = lp.x; ilkY = lp.y; suruklendi = false;
-                    return true;
+                    break;
                 case MotionEvent.ACTION_MOVE:
                     float dx = e.getRawX() - bx, dy = e.getRawY() - by;
                     if (Math.abs(dx) + Math.abs(dy) > kayma) suruklendi = true;
                     if (suruklendi) {
                         lp.x = ilkX + (int) dx; lp.y = ilkY + (int) dy;
-                        m.updateViewLayout(this, lp);
+                        try { wm.updateViewLayout(this, lp); } catch (RuntimeException ignored) { }
                     }
-                    return true;
+                    break;
                 case MotionEvent.ACTION_UP:
                     if (suruklendi) Depo.ayar(getContext()).edit().putInt("bx", lp.x).putInt("by", lp.y).apply();
-                    else {
-                        try {
-                            getContext().startActivity(new Intent(getContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                        } catch (RuntimeException ignored) { }
-                    }
-                    return true;
+                    else if (panelOlur()) panelAc(true);
+                    else anaEkran();
+                    break;
                 default:
-                    return true;
             }
+            return true;
         }
     }
 
@@ -248,8 +270,9 @@ public class SurusServisi extends Service implements LocationListener {
         bekci.kapat();
         el.removeCallbacksAndMessages(null);
         if (dinliyor) lm.removeUpdates(this);
-        if (balon != null) try { wm.removeView(balon); } catch (RuntimeException ignored) { }
-        balon = null;
+        if (balon != null) kaldir(balon);
+        if (panel != null) kaldir(panel);
+        balon = null; panel = null;
         Depo.kaydet(this);
         ben = null;
         super.onDestroy();

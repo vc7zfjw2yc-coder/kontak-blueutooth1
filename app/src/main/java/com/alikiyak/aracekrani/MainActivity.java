@@ -116,6 +116,7 @@ public class MainActivity extends Activity {
         SurusServisi.baslat(this);
         SurusServisi.onde(true);
         SurusServisi.videoAcik = false;
+        SurusServisi.digerAcik = false;
         Rota.ben.vardi = () -> { Hedefler.kaydet(this); Toast.makeText(this, "Vardın.", Toast.LENGTH_LONG).show(); };
         el.removeCallbacks(tik);
         el.post(tik);
@@ -484,6 +485,7 @@ public class MainActivity extends Activity {
         ComponentName c = ComponentName.unflattenFromString(kim);
         if (c == null) return;
         if (video(c.getPackageName()) && !videoIzin()) return;
+        SurusServisi.digerAcik = !kim.equals(ayar.getString("harita", ""));
         ac(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(c)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
     }
@@ -508,6 +510,7 @@ public class MainActivity extends Activity {
     }
 
     private void youtube() {
+        SurusServisi.digerAcik = true;
         if (TelefonEs.vekil() != null) {
             if (SurusServisi.hareketKmh(this) > 5) mesaj("YouTube araç dururken açılır.");
             else ac(new Intent(this, YoutubeEkran.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -620,7 +623,7 @@ public class MainActivity extends Activity {
         String[] m = {
                 "Gösterge km'sini gir (" + Bicim.km0(k.toplam) + " km)",
                 "CarPlay uygulamasını seç",
-                "CarPlay üstünde küçük hız göstergesi: " + (!balon ? "kapalı" : ust ? "açık" : "izin bekliyor"),
+                "CarPlay üstünde gösterge (hız, km, yakıt): " + (!balon ? "kapalı" : ust ? "açık" : "izin bekliyor"),
                 "Hız uyarısı: " + (sn > 0 ? sn + " km/sa" : "kapalı"),
                 "Araç açılınca kendiliğinden başla: " + (!acilis ? "kapalı" : ust ? "açık" : "izin bekliyor"),
                 "Ana ekran olarak ayarla",

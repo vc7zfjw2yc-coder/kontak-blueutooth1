@@ -15,8 +15,9 @@ import android.graphics.Shader;
  */
 final class KadranCizici {
     private static final float R = 164, IC = R * .62f, BAS = 135, ACI = 270;
-    private static final int CIZGI = 0xFF39C0FF, SOLUK = 0xFFA9B8C8, SERIT = 0xFF121C29, DUGME = 0xFF152030, DUGME2 = 0xFF2A3A50;
-    private static final int[][] YAKIT_RENK = {{0xFF5CC4FF, 0xFF1F6BFF}, {0xFFFFD05A, 0xFFF0A020}};
+    static final int SOLUK = 0xFFA9B8C8;
+    private static final int CIZGI = 0xFF39C0FF, SERIT = 0xFF121C29, DUGME = 0xFF152030, DUGME2 = 0xFF2A3A50;
+    static final int[][] YAKIT_RENK = {{0xFF5CC4FF, 0xFF1F6BFF}, {0xFFFFD05A, 0xFFF0A020}};
     private static final String[] DUGME_AD = {"Harita", "YouTube", "YT Music", null, null, null, null, null, "Menü", "Ayarlar"};
     /** Dördüncü ve beşinci düğme, seçilen uygulamalardan telefon ve radyo */
     static final int[] DUGMELER = {EkranCizici.HARITA, EkranCizici.VIDEO, EkranCizici.MUZIK, EkranCizici.KUTU + 2, EkranCizici.KUTU + 1,
@@ -32,7 +33,11 @@ final class KadranCizici {
     private Bitmap zemin;
     private float u = 1, W, H, sol, sag, cy, mx, seritY, dugmeY;
 
-    KadranCizici(EkranCizici e) { this.e = e; for (int i = 0; i < dugme.length; i++) dugme[i] = new RectF(); }
+    KadranCizici(EkranCizici e) {
+        this.e = e;
+        for (int i = 0; i < dugme.length; i++) dugme[i] = new RectF();
+        for (int i = 0; i < 2; i++) halkaRenk[i] = new LinearGradient(0, -56, 0, 56, YAKIT_RENK[i][0], YAKIT_RENK[i][1], Shader.TileMode.CLAMP);
+    }
 
     /** w ve h gerçek piksel; içeride her şey u ile büyütülür */
     void boyut(float w, float h) {
@@ -46,7 +51,6 @@ final class KadranCizici {
         orta.set(sol + 178, 62 + ek, sag - 178, 244 + ek);
         float g = 7, en = (W - 28 - 9 * g) / 10;
         for (int i = 0; i < dugme.length; i++) dugme[i].set(14 + i * (en + g), dugmeY, 14 + i * (en + g) + en, dugmeY + 90);
-        for (int i = 0; i < 2; i++) halkaRenk[i] = new LinearGradient(0, -56, 0, 56, YAKIT_RENK[i][0], YAKIT_RENK[i][1], Shader.TileMode.CLAMP);
         okRenk = new LinearGradient(0, -70, 0, 70, 0xFF48B4FF, 0xFF1F6BFF, Shader.TileMode.CLAMP);
         zemin = null;
         for (RectF r : e.alan) r.setEmpty();
@@ -142,11 +146,7 @@ final class KadranCizici {
         solYazi(c, e.saat, bas, orta.top - 20, 30, 0xFFFFFFFF, true, 0);
         solYazi(c, e.tarih, bas + s1 + 16, orta.top - 21, 17, SOLUK, false, 0);
         ortaCiz(c);
-        // hız
-        boolean asti = e.sinir > 0 && e.hiz > e.sinir;
-        if (e.gps) ibre(c, sol, Math.max(0, Math.min(1, e.hiz / 200f)), asti);
-        yazi(c, e.gps ? "" + Math.round(e.hiz) : "--", sol, cy + 22, 70, asti ? EkranCizici.KIRMIZI : 0xFFFFFFFF, true, IC * 1.7f);
-        yazi(c, !e.gps ? "konum yok" : e.hizAd.contains("araçtan") ? "araçtan" : e.gpsAd, sol, cy + 50, 14, 0xFF93A5B8, false, 0);
+        hizCiz(c, sol);
         // devir
         boolean obd = e.obd != null;
         if (obd) ibre(c, sag, Math.min(1, e.devir / 7000f), e.obdRenk[0] == EkranCizici.KIRMIZI);
@@ -168,6 +168,19 @@ final class KadranCizici {
         c.restore();
     }
 
+    private void hizCiz(Canvas c, float sol) {
+        boolean asti = e.sinir > 0 && e.hiz > e.sinir;
+        if (e.gps) ibre(c, sol, Math.max(0, Math.min(1, e.hiz / 200f)), asti);
+        yazi(c, e.gps ? "" + Math.round(e.hiz) : "--", sol, cy + 22, 70, asti ? EkranCizici.KIRMIZI : 0xFFFFFFFF, true, IC * 1.7f);
+        yazi(c, !e.gps ? "konum yok" : e.hizAd.contains("araçtan") ? "araçtan" : e.gpsAd, sol, cy + 50, 14, 0xFF93A5B8, false, 0);
+    }
+
+    /** Yalnız hız kadranı, ortası (0, 0); yuz: değişmeyen kısmı */
+    void tekHiz(Canvas c, boolean yuz) {
+        cy = 0; mx = 1;
+        if (yuz) kadranYuz(c, 0, 200, 20, 4, 200, 15); else hizCiz(c, 0);
+    }
+
     private void ibre(Canvas c, float cx, float o, boolean kirmizi) {
         if (o > .002f) yay(c, cx, 0, o, kirmizi ? EkranCizici.KIRMIZI : CIZGI);
         double a = Math.toRadians(BAS + ACI * o);
@@ -177,7 +190,7 @@ final class KadranCizici {
     }
 
     /** k: {"~220 km", "%84", "27 L", alt yazı}; bilinmiyorsa son alımdan beri gidilen km */
-    private void halkaCiz(Canvas c, int i, float cx, float y, String[] k, boolean az) {
+    void halkaCiz(Canvas c, int i, float cx, float y, String[] k, boolean az) {
         float r = 56, bas = 135, aci = 270;
         String ad = i == 0 ? "LPG" : "Benzin";
         t.set(-r, -r, r, r);
@@ -211,7 +224,7 @@ final class KadranCizici {
         try { return Math.max(0, Math.min(100, Integer.parseInt(s.replace("%", "").trim()))); } catch (NumberFormatException x) { return 0; }
     }
 
-    private void pompa(Canvas c, float x, float y, float k, int renk) {
+    void pompa(Canvas c, float x, float y, float k, int renk) {
         c.save();
         c.translate(x, y);
         c.scale(k, k);
@@ -375,13 +388,13 @@ final class KadranCizici {
 
     // ---- yardımcılar ----
     private void dolgu(Shader s) { p.setStyle(Paint.Style.FILL); p.setColor(0xFFFFFFFF); p.setShader(s); }
-    private void kutu(Canvas c, float a, float b, float d, float f, float r, int renk) {
+    void kutu(Canvas c, float a, float b, float d, float f, float r, int renk) {
         p.setShader(null); p.setStyle(Paint.Style.FILL); p.setColor(renk);
         t.set(a, b, d, f);
         c.drawRoundRect(t, r, r, p);
     }
-    private void yazi(Canvas c, String s, float x, float y, float boy, int renk, boolean k, float en) { yaz(c, s, x, y, boy, renk, k, en, Paint.Align.CENTER); }
-    private void solYazi(Canvas c, String s, float x, float y, float boy, int renk, boolean k, float en) { yaz(c, s, x, y, boy, renk, k, en, Paint.Align.LEFT); }
+    void yazi(Canvas c, String s, float x, float y, float boy, int renk, boolean k, float en) { yaz(c, s, x, y, boy, renk, k, en, Paint.Align.CENTER); }
+    void solYazi(Canvas c, String s, float x, float y, float boy, int renk, boolean k, float en) { yaz(c, s, x, y, boy, renk, k, en, Paint.Align.LEFT); }
     private void yaz(Canvas c, String s, float x, float y, float boy, int renk, boolean k, float en, Paint.Align a) {
         p.setShader(null); p.setStyle(Paint.Style.FILL); p.setColor(renk); p.setTypeface(k ? e.kalin : e.ince); p.setTextAlign(a); p.setTextSize(boy);
         float w = p.measureText(s);
