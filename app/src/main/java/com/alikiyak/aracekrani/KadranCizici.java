@@ -16,7 +16,9 @@ import android.graphics.Shader;
 final class KadranCizici {
     private static final float R = 164, IC = R * .62f, BAS = 135, ACI = 270;
     static final int SOLUK = 0xFFA9B8C8;
-    private static final int CIZGI = 0xFF39C0FF, SERIT = 0xFF121C29, DUGME = 0xFF152030, DUGME2 = 0xFF2A3A50;
+    private static final int CIZGI = 0xFF39C0FF, DUGME2 = 0xFF5B7088;
+    private static final int[] METAL = {0xFF6C7F94, 0xFF33424F, 0xFF566779}, SERIT = {0xFF141C26, 0xFF0E141C, 0xFF0B1016},
+            DUGME = {0xFF4A5B6E, 0xFF35434F, 0xFF222D39}, YESIL_DUGME = {0xFF2F8A57, 0xFF1D633C, 0xFF124228};
     static final int[][] YAKIT_RENK = {{0xFF5CC4FF, 0xFF1F6BFF}, {0xFFFFD05A, 0xFFF0A020}};
     private static final String[] DUGME_AD = {"Harita", "YouTube", "YT Music", null, null, null, null, null, "Menü", "Ayarlar"};
     /** Dördüncü ve beşinci düğme, seçilen uygulamalardan telefon ve radyo */
@@ -84,8 +86,8 @@ final class KadranCizici {
         t.set(0, 0, W + 1, H + 1); c.drawRect(t, p);
         kadranYuz(c, sag, 70, 10, 5, 60, 17);
         kadranYuz(c, sol, 200, 20, 4, 200, 15);
-        kutu(c, 14, seritY, W - 14, seritY + 60, 14, SERIT);
-        for (int i = 0; i < dugme.length; i++) kutu(c, dugme[i].left, dugme[i].top, dugme[i].right, dugme[i].bottom, 14, i == 0 ? 0xFF17512F : DUGME);
+        cerceve(c, 14, seritY, W - 14, seritY + 60, 14, SERIT);
+        for (int i = 0; i < dugme.length; i++) cerceve(c, dugme[i].left, dugme[i].top, dugme[i].right, dugme[i].bottom, 16, i == 0 ? YESIL_DUGME : DUGME);
         String[] a = {"Bu yolculuk", "Bugün", "Bu ay", "Gösterge", "LPG tüketimi"};
         float en = (W - 28) / 5;
         for (int i = 0; i < 5; i++) {
@@ -93,6 +95,17 @@ final class KadranCizici {
             if (i > 0) { p.setColor(0xFF2A3746); t.set(14 + en * i, seritY + 12, 14 + en * i + 1.5f, seritY + 48); c.drawRect(t, p); }
         }
         return b;
+    }
+
+    /** Kadran renginde kutu: ince metal çerçeve, içi yukarıdan aşağı koyulaşır */
+    private void cerceve(Canvas c, float a, float b, float d, float f, float r, int[] ic) {
+        float k = 1.5f;
+        float[] yer = {0, .55f, 1};
+        dolgu(new LinearGradient(0, b, 0, f, METAL, yer, Shader.TileMode.CLAMP));
+        t.set(a, b, d, f); c.drawRoundRect(t, r, r, p);
+        dolgu(new LinearGradient(0, b + k, 0, f - k, ic, new float[]{0, .7f, 1}, Shader.TileMode.CLAMP));
+        t.set(a + k, b + k, d - k, f - k); c.drawRoundRect(t, r - k, r - k, p);
+        p.setShader(null);
     }
 
     /** ara: iki sayı arasındaki çizgi sayısı */
@@ -367,7 +380,7 @@ final class KadranCizici {
         for (int i = 0; i < DUGMELER.length; i++) {
             RectF r = dugme[i];
             int n = DUGMELER[i];
-            if (e.basili == n) kutu(c, r.left, r.top, r.right, r.bottom, 14, i == 0 ? 0xFF1F6B45 : DUGME2);
+            if (e.basili == n) kutu(c, r.left, r.top, r.right, r.bottom, 16, i == 0 ? 0xFF3AA468 : DUGME2);
             float x = r.centerX(), y = r.top + 34;
             if (n >= EkranCizici.GERI && n <= EkranCizici.ILERI) { e.sekil(c, n, x, r.centerY(), 15, -1); continue; }
             String ad = DUGME_AD[i];
