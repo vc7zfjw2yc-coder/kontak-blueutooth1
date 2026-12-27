@@ -82,7 +82,7 @@ final class KadranCizici {
         c.scale(u, u);
         dolgu(new LinearGradient(0, 0, 0, H, new int[]{0xFF0C131D, 0xFF111B29, 0xFF070B11}, new float[]{0, .6f, 1}, Shader.TileMode.CLAMP));
         t.set(0, 0, W + 1, H + 1); c.drawRect(t, p);
-        kadranYuz(c, sag, 7, 1, 5, 6, 19);
+        kadranYuz(c, sag, 70, 10, 5, 60, 17);
         kadranYuz(c, sol, 200, 20, 4, 200, 15);
         kutu(c, 14, seritY, W - 14, seritY + 60, 14, SERIT);
         for (int i = 0; i < dugme.length; i++) kutu(c, dugme[i].left, dugme[i].top, dugme[i].right, dugme[i].bottom, 14, i == 0 ? 0xFF17512F : DUGME);
@@ -121,7 +121,7 @@ final class KadranCizici {
         t.set(cx - IC, cy - IC, cx + IC, cy + IC);
         p.setColor(0xFF2A3542); c.drawArc(t, 0, 360, false, p);
         p.setColor(0xFF7D2024); c.drawArc(t, 11, 158, false, p);
-        yazi(c, cx > mx ? "x1000 devir/dk" : "km/sa", cx, cy - IC * .5f, 14, 0xFF9FB0C2, false, 0);
+        yazi(c, cx > mx ? "x100 devir/dk" : "km/sa", cx, cy - IC * .5f, 14, 0xFF9FB0C2, false, 0);
     }
 
     private void yay(Canvas c, float cx, float a, float b, int renk) {
