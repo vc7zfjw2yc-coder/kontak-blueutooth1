@@ -40,7 +40,8 @@ abstract class Tasarim {
     String hs, hb, r3, r1, su, su1, ak, suAk, saatS;
     int suR;
     boolean asti;
-    final String[] yk = new String[2], yn = new String[2], ya = new String[2], yl = new String[2], al = new String[2];
+    final String[] yk = new String[2], yn = new String[2], ya = new String[2], yl = new String[2], al = new String[2],
+            kis = new String[2];              // dar yerler: gün sayısı olmadan "26.12 · 42 km"
     final int[] yy = new int[2];
     final boolean[] az = new boolean[2];
     static final String[] AD = {"LPG", "Benzin"};
@@ -119,6 +120,7 @@ abstract class Tasarim {
             String[] k = i == 0 ? e.lpg : e.benzin;
             az[i] = k != null && (i == 0 ? e.lpgAz : e.benzinAz);
             al[i] = e.alim[i].replace("Alım ", "");
+            kis[i] = al[i].replaceFirst(" · .* (?=\\S+ km$)", " · ");
             if (k == null) {
                 boolean km = e.yakitKm[i] != null;
                 yn[i] = km ? e.yakitKm[i] : "–"; yk[i] = km ? e.yakitKm[i] + " km" : "–";
@@ -265,7 +267,7 @@ abstract class Tasarim {
         pompa(a - r * .15, b + r * .92, r / 60, hue(i));
         if (z > 0) {
             sig(AD[i] + "  " + yl[i], a, b + r + d1, z, r * 2.6, fg, O);
-            if (!al[i].isEmpty()) sii("Alım " + al[i], a, b + r + d1 + 18, z - 2, r * 2.5, dim, O);
+            if (!al[i].isEmpty()) sii(r < 56 ? kis[i] : al[i], a, b + r + d1 + 18, z - 2, r * 2.5, dim, O);
         }
         dyn = ilk;
     }
