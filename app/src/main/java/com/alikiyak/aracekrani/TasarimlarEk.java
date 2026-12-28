@@ -3,10 +3,10 @@ package com.alikiyak.aracekrani;
 import android.graphics.Paint;
 import android.graphics.Shader;
 
-/** 31-37 arası hazır ekranlar ve bütün tasarımların kısa yolları */
+/** 31-43 arası hazır ekranlar ve bütün tasarımların kısa yolları */
 abstract class TasarimlarEk extends Tasarim {
     static final String[] EK_ADLAR = {"Cam kartlar", "Beyaz, yolda araban", "Siyah, büyük harita", "Siyah, araban ortada",
-            "Açık gri, araban önde", "En sade", "Füme, yolda araban"};
+            "Açık gri, araban önde", "En sade", "Füme, yolda araban", "Vitrin", "Gece stüdyosu", "Araç durumu", "Halkanın içinde araban", "Haritada araban", "Gün batımı"};
 
     TasarimlarEk(EkranCizici e, KadranCizici kd) { super(e, kd); }
 
@@ -21,12 +21,13 @@ abstract class TasarimlarEk extends Tasarim {
     void ek(int n) {
         switch (n) {
             case 31: t31(); break; case 32: t32(); break; case 33: t33(); break; case 34: t34(); break;
-            case 35: t35(); break; case 36: t36(); break; default: t37();
+            case 35: t35(); break; case 36: t36(); break; case 37: t37(); break; case 38: t38(); break;
+            case 39: t39(); break; case 40: t40(); break; case 41: t41(); break; case 42: t42(); break; default: t43();
         }
     }
-    static final int ADET = 37;
-    /** Aracın fotoğrafını kullanan ekranlar */
-    static boolean arabali(int n) { return n == 32 || n == 34 || n == 35 || n == 37; }
+    static final int ADET = 43;
+    /** Ekranın kullandığı araç fotoğrafı (EkranCizici.araba sırası), yoksa -1 */
+    static int arabaNo(int n) { return n == 32 || n == 34 || n == 37 || n == 42 ? 0 : n == 35 || n == 40 ? 1 : n == 41 ? 2 : n == 43 ? 3 : n == 38 ? 4 : n == 39 ? 5 : -1; }
     /** Yolu akan ekranlar */
     static boolean yollu(int n) { return n == 32 || n == 34 || n == 37; }
     static String ad(int n) { return n <= 30 ? Tasarimlar.ADLAR[n - 1] : EK_ADLAR[n - 31]; }
@@ -74,7 +75,7 @@ abstract class TasarimlarEk extends Tasarim {
     }
     /** Aracın fotoğrafı; (a, b) alt orta nokta */
     private void foto(int n, double a, double b, double w) {
-        if (yok()) return;
+        if (yok() || e.araba[n] == null) return;
         android.graphics.Bitmap m = e.araba[n];
         double h = w * m.getHeight() / m.getWidth();
         t.set((float) (a - w / 2), (float) (b - h), (float) (a + w / 2), (float) b);
@@ -200,6 +201,80 @@ abstract class TasarimlarEk extends Tasarim {
         yolSahne(170, 172, 424, 30, 166, 0xFF232529, 0xFF6A7078, 0xFF3E6AE1, 1.0, 0xFFE9ECEF, 0xFF9AA2AC);
         yBar(0, 364, 346, 306, 7, 0); yBar(1, 698, 346, 306, 7, 0);
         rr(0, 432, 1024, 70, 0, 0xFF1F2125); kmS(6, 434, 1012, 62, 0, 20, false, 0, 1, 2, 3, 4, 5);
+        altSerit(0xFF000000);
+    }
+
+    // Vitrin: araban önden, yansımasıyla
+    private void t38() {
+        sadeTema(true); zem(0xFF000000);
+        foto(4, 512, 492, 344);
+        hiz(168, 148, 156, 300, fg); bir(168, 182, 19, dim); cub(24, 202, 290, 6, rp / 7, dr(fg), line); dyi(r3 + " devir", 168, 230, 17, dr(dim), O); obdYer(24, 192, 290, 46);
+        harita(16, 250, 310, 238, 12, null, 0, 0);
+        saatT(1004, 46, 30, G); donus(716, 58, 1.1, acc, 0); yBar(0, 716, 142, 288, 7, 0); yBar(1, 716, 216, 288, 7, 0); kmL(716, 290, 288, 176, 15, 0, 1, 2, 3, 4, 5); sa(860, 490, 15, O, fg, 288);
+        altSerit(0xFF101114);
+    }
+
+    // Gece stüdyosu: çapraz önden, büyük
+    private void t39() {
+        sadeTema(true); zem(0xFF000000);
+        foto(5, 224, 500, 382);
+        saatT(24, 44, 28, S); sa(420, 42, 15, G, fg, 200);
+        hiz(588, 154, 156, 270, fg); bir(588, 188, 19, dim); dyi(r3 + " devir", 588, 214, 17, dr(dim), O); obdYer(500, 196, 176, 26);
+        harita(738, 14, 272, 268, 12, null, 0, 0); donus(462, 222, 1.0, acc, 0);
+        yBar(0, 462, 306, 262, 7, 0); yBar(1, 748, 306, 262, 7, 0); kmS(452, 386, 566, 54, 0, 18, false, 0, 1, 2); kmS(452, 442, 566, 54, 0, 18, false, 3, 4, 5);
+        altSerit(0xFF101114);
+    }
+
+    private void isaret(double a, double b, double x, double y, double u, int r) { cz(a, b, x, y, 1.5, r); cz(x, y, u, y, 1.5, r); da(a, b, 5, r); dh(a, b, 9, r, 1.5); }
+    // Araç durumu: bilgiler arabanın üstünden çizgiyle gösterilir
+    private void t40() {
+        sadeTema(false); zem(0xFFF4F5F7);
+        golge(506, 268, 440, 46, 0x70000000); foto(1, 512, 284, 400);
+        isaret(338, 160, 306, 128, 286, lpg); isaret(640, 128, 690, 84, 738, 0xFF3E6AE1);
+        yBar(0, 24, 20, 258, 7, 0); yBar(1, 24, 100, 258, 7, 0);
+        rr(742, 14, 268, 160, 12, -1); String[] ad = {"Motor suyu", "Akü", "Devir"}; for (int i = 0; i < 3; i++) { ti(ad[i], 760, 50 + i * 48, 17, dim, S); if (i > 0) cz(760, 18 + i * 48, 992, 18 + i * 48, 1, line); }
+        dy(su1, 992, 51, 21, e.obd != null && e.obdRenk[1] == EkranCizici.KIRMIZI ? red : fg, G); dy(ak, 992, 99, 21, fg, G); dy(r3, 992, 147, 21, dr(fg), G); obdYer(742, 14, 268, 160);
+        dyn = true; if (e.ariza) sig("! Arıza kaydı var", 512, 32, 18, 240, red, O); dyn = false;
+        hiz(152, 372, 160, 250, fg); bir(152, 408, 19, dim); saatT(152, 462, 30, O);
+        harita(296, 300, 432, 190, 12, null, 0, 0); donus(742, 186, 1.1, acc, 0); kmL(752, 270, 248, 222, 16, 0, 1, 2, 3, 4, 5);
+        altSerit(0xFF171A20);
+    }
+
+    // Halkanın içinde araban
+    private void t41() {
+        sadeTema(true); zem(rg(512, 260, 560, rk(0xFF20242B, 0xFF0A0B0D), 0, 1));
+        Ko o = ko(); o.w = 12; o.sz = 16; o.sd = .16; o.renk = hr(acc); o.cr = 0xFF6A7078; o.sr = dim; kad(512, 254, 240, 200, 20, 2, v, o);
+        golge(512, 400, 300, 40, 0xC0000000); foto(2, 512, 408, 226);
+        hiz(512, 172, 84, 170, fg); bir(512, 196, 16, dim); dyi(r3 + " devir", 512, 440, 18, dr(dim), O); cub(432, 454, 160, 6, rp / 7, dr(fg), line); obdYer(420, 420, 184, 50);
+        saatT(16, 46, 30, S); harita(16, 62, 256, 256, 12, null, 0, 0); donus(12, 330, 1.05, acc, 0); sa(20, 440, 16, S, fg, 250);
+        yBar(0, 770, 20, 238, 7, 0); yBar(1, 770, 100, 238, 7, 0); kmL(770, 184, 238, 300, 16, 0, 1, 2, 3, 4, 5);
+        altSerit(0xFF000000);
+    }
+
+    // Haritada araban: konum okunun yerinde araba
+    private void t42() {
+        sadeTema(true); int K = 0xF0121316;
+        kendi = true; harita(0, 0, 1024, 502, 0, null, 0, 0); atif(512, 492);
+        dyn = true;
+        if (e.harita == null || !e.harita.kuzey) { golge(512, 372, 150, 34, 0xB0000000); foto(0, 512, 378, 118); }
+        rr(14, 98, 224, 170, 14, K); hiz(126, 200, 112, 200, fg); bir(126, 226, 16, dim); dyi(r3 + " devir", 126, 252, 16, dr(dim), O); obdYer(40, 236, 172, 28); donus(14, 14, 1.06, -1, K);
+        rr(14, 280, 224, 208, 14, K); kmL(28, 284, 196, 200, 14, 0, 1, 2, 3, 4, 5);
+        rr(746, 14, 264, 76, 14, K); saatT(878, 50, 28, O); sa(878, 76, 15, O, fg, 240); rr(746, 102, 264, 172, 14, K); yBar(0, 760, 110, 236, 7, 0); yBar(1, 760, 190, 236, 7, 0);
+        dyn = false;
+        altSerit(0xFF000000);
+    }
+
+    // Gün batımı: araban çapraz arkadan, ufka bakıyor
+    private void t43() {
+        sadeTema(true); zem(0xFF0E0F11);
+        rr(0, 0, 1024, 300, 0, lg(0, 0, 0, 300, 0xFF1B2140, 0xFF5A3560, 0xFFD9694A, 0xFFFFC27A)); da(150, 262, 210, rg(150, 262, 210, rk(0xC0FFE9B8, 0x00FFC27A), 0, 1)); da(150, 262, 30, 0xFFFFF3D6);
+        pol(0xFF2C2238, 0, 268, 90, 236, 190, 262, 300, 214, 430, 258, 560, 226, 700, 262, 860, 220, 1024, 256, 1024, 302, 0, 302);
+        rr(0, 298, 1024, 206, 0, lg(0, 298, 0, 504, 0xFF4A3A42, 0xFF26242A, 0xFF17171A)); pol(0x38FFE0B0, 0, 372, 190, 299, 196, 299, 0, 384);
+        golge(306, 462, 520, 58, 0xD0000000); foto(3, 306, 484, 436);
+        hiz(484, 98, 108, 180, fg); bir(484, 123, 17, 0xFFF3DDD0); int esk = dim; dim = 0xFFF3DDD0; donus(12, 12, 1.1, 0xFFFFD79A, 0); dim = esk;
+        dy(r3 + " devir", 484, 146, 16, dr(0xFFF3DDD0), O); obdYer(400, 142, 160, 24);
+        rr(598, 14, 412, 476, 16, 0xE8121316); saatT(616, 50, 28, S); sa(992, 48, 16, G, fg, 190);
+        harita(612, 64, 384, 164, 10, null, 0, 0); yBar(0, 616, 236, 376, 7, 0); yBar(1, 616, 304, 376, 7, 0); kmS(604, 374, 400, 54, 0, 17, false, 0, 1, 2); kmS(604, 430, 400, 54, 0, 17, false, 3, 4, 5);
         altSerit(0xFF000000);
     }
 }

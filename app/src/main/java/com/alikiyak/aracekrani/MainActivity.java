@@ -810,14 +810,16 @@ public class MainActivity extends Activity {
     static void gorunumKoy(Context c, SharedPreferences a, EkranCizici z) {
         int n = gorunum(a);
         z.tasarim = n <= 30 ? n : n > 35 ? n - 5 : 0;
-        if (TasarimlarEk.arabali(z.tasarim)) for (int i = 0; i < 2; i++) z.araba[i] = araba(c, i);
+        int i = TasarimlarEk.arabaNo(z.tasarim);
+        if (i >= 0) z.araba[i] = araba(c, i);
         z.kadranli = n != 35;
         z.temaKoy(n > 30 && n < 35 ? n - 30 : 0);
     }
-    private static final android.graphics.Bitmap[] ARABA = new android.graphics.Bitmap[2];
+    private static final int[] ARABA_R = {R.drawable.araba_arka, R.drawable.araba_yan, R.drawable.araba_on, R.drawable.araba_arkacap, R.drawable.vitrin_on, R.drawable.vitrin_cap};
+    private static final android.graphics.Bitmap[] ARABA = new android.graphics.Bitmap[ARABA_R.length];
     private static android.graphics.Bitmap araba(Context c, int i) {
         if (ARABA[i] == null) {
-            ARABA[i] = android.graphics.BitmapFactory.decodeResource(c.getResources(), i == 0 ? R.drawable.araba_arka : R.drawable.araba_yan);
+            ARABA[i] = android.graphics.BitmapFactory.decodeResource(c.getResources(), ARABA_R[i]);
             if (ARABA[i] != null) ARABA[i].setHasMipMap(true);
         }
         return ARABA[i];

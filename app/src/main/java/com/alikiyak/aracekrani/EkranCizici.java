@@ -36,8 +36,8 @@ class EkranCizici {
     Bitmap logo;
     final String[] ad = new String[4];
     final Bitmap[] simge = new Bitmap[4];
-    /** Aracın kesilmiş fotoğrafları: 0 arkadan, 1 çapraz önden; yoksa çizim kullanılır */
-    final Bitmap[] araba = new Bitmap[2];
+    /** Aracın kesilmiş fotoğrafları: 0 arkadan, 1 çapraz önden, 2 önden, 3 çapraz arkadan, 4 ve 5 yansımalı (siyah zemin); yoksa çizim ya da boşluk */
+    final Bitmap[] araba = new Bitmap[6];
     /** Son yakıttan beri: LPG, benzin */
     final String[] yakitKm = new String[2], yakitAlt = {"", ""}, tuketim = {"", ""}, tlKm = {"", ""},
             /** Son alım: "Alım 26.12 · 2 günde 42 km"; kayıt yoksa boş */
