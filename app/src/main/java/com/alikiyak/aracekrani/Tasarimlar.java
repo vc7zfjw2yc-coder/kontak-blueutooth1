@@ -524,7 +524,7 @@ final class Tasarimlar extends Tasarim {
     private void t26() {
         acc = 0xFF2FD6FF; acc2 = 0xFF1A8DFF; card = 0xCC0A2234; line = 0xFF1D4C69; dim = 0xFF9CC6DC;
         zem(lg(0, 0, 0, 600, 0xFF04141F, 0xFF062A40));
-        kure(220, 212, 196, v / 200, asti ? 0xFFFF6A5A : 0xFF3FE0FF, asti ? 0xFFB01010 : 0xFF0A5FD0); hiz(220, 250, 146, 340, BEY); bir(220, 290, 20, BEY);
+        kure(220, 212, 196, v / 200, asti ? 0xFFFF6A5A : 0xFF3FE0FF, asti ? 0xFFB01010 : 0xFF0A5FD0); boolean es = asti; asti = false; hiz(220, 250, 146, 340, BEY); asti = es; bir(220, 290, 20, BEY);     // sıvı zaten kızarıyor, sayı beyaz kalsın
         kure(516, 104, 84, rp / 7, 0xFFFFC45A, 0xFFE06A10); dy(r3, 516, 112, 38, BEY, O); dyi("devir", 516, 136, 15, BEY, O); obdYer(432, 20, 168, 168);
         kure(488, 308, 90, yy[0] / 100.0, az[0] ? 0xFFFF6A5A : 0xFF5CC8FF, az[0] ? 0xFFB01010 : 0xFF1F5FE0); kure(678, 282, 80, yy[1] / 100.0, az[1] ? 0xFFFF6A5A : 0xFFFFD96A, az[1] ? 0xFFB01010 : 0xFFE09010);
         dyn = true; for (int i = 0; i < 2; i++) { double a = i == 0 ? 488 : 678, b = i == 0 ? 304 : 272; sig(yk[i], a, b, 32, 140, BEY, O); sig(AD[i] + " " + yl[i], a, b + 22, 14, 142, BEY, O); sii(al[i], a, b + 40, 13, 120, BEY, O); } dyn = false;
