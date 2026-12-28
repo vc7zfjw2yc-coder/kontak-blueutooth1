@@ -171,6 +171,7 @@ class TelefonEs extends Thread {
             km.ayBas = o.optDouble("ayBas") * 1000;
             km.ayAd = o.optString("ay");
         }
+        if (o.has("yerler")) Hedefler.yerlerGeldi(c, o.optJSONArray("yerler"));
         a.edit().putString("telefon", kim).putLong("esZaman", Saat.simdi()).apply();
         Depo.kaydet(c);
         // Panelden gelen ayar, telefonun km'si işlendikten sonra: elle girilen km ezilmesin
@@ -187,6 +188,8 @@ class TelefonEs extends Thread {
             List<String> t = TrafikKaro.ben.istek();
             if (!t.isEmpty()) y.put("trafik", new JSONArray(t));
         }
+        JSONArray yy = Hedefler.yeniYerler(c);
+        if (yy != null) y.put("yerYeni", yy);
         JSONObject yi = Hedefler.istek();
         if (yi != null) y.put("yol", yi);
         if (yi != null || Hedefler.acik) y.put("acele", true);

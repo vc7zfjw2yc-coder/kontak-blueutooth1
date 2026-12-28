@@ -82,9 +82,10 @@ final class Hedefler {
     }
 
     // ---- saklama ----
-    private static List<Rota.Yer> oku(JSONArray a) {
+    private static List<Rota.Yer> oku(JSONArray a) { return oku(a, 12); }
+    private static List<Rota.Yer> oku(JSONArray a, int en) {
         List<Rota.Yer> l = new ArrayList<>();
-        for (int i = 0; a != null && i < Math.min(a.length(), 12); i++) {
+        for (int i = 0; a != null && i < Math.min(a.length(), en); i++) {
             JSONObject o = a.optJSONObject(i);
             if (o == null || !o.has("lat") || !o.has("lon")) continue;
             double la = o.optDouble("lat"), lo = o.optDouble("lon");
@@ -96,6 +97,58 @@ final class Hedefler {
 
     private static List<Rota.Yer> sonlar(Context c) {
         try { return oku(new JSONArray(Depo.ayar(c).getString("sonYerler", "[]"))); } catch (JSONException e) { return new ArrayList<>(); }
+    }
+
+    // Kayıtlı yerler: asıl liste iPhone'da durur (telYerler); araçta eklenenler telefon alana kadar yeniYerler'de bekler
+    private static List<Rota.Yer> liste(Context c, String ad) {
+        try { return oku(new JSONArray(Depo.ayar(c).getString(ad, "[]")), 40); } catch (JSONException e) { return new ArrayList<>(); }
+    }
+    private static boolean var(List<Rota.Yer> l, Rota.Yer y) {
+        for (Rota.Yer x : l) if (Rota.uzaklik(x.lat, x.lon, y.lat, y.lon) < 15) return true;
+        return false;
+    }
+    private static List<Rota.Yer> kayitlilar(Context c) {
+        List<Rota.Yer> l = liste(c, "telYerler");
+        for (Rota.Yer y : liste(c, "yeniYerler")) if (!var(l, y)) l.add(y);
+        return l;
+    }
+    private static void yazListe(Context c, String ad, List<Rota.Yer> l) {
+        JSONArray j = new JSONArray();
+        try { for (Rota.Yer y : l) j.put(yaz(y)); } catch (JSONException ignored) { }
+        String s = j.toString();
+        if (!s.equals(Depo.ayar(c).getString(ad, ""))) Depo.ayar(c).edit().putString(ad, s).apply();
+    }
+    /** iPhone'un listesi geldi; ona ulaşmış olanlar bekleyenlerden düşer */
+    static void yerlerGeldi(Context c, JSONArray a) {
+        if (a == null) return;
+        List<Rota.Yer> t = oku(a, 40), k = new ArrayList<>();
+        yazListe(c, "telYerler", t);
+        for (Rota.Yer y : liste(c, "yeniYerler")) if (!var(t, y)) k.add(y);
+        yazListe(c, "yeniYerler", k);
+    }
+    /** Telefonun henüz almadığı kayıtlar; yoksa null */
+    static JSONArray yeniYerler(Context c) {
+        JSONArray j = new JSONArray();
+        try { for (Rota.Yer y : liste(c, "yeniYerler")) j.put(yaz(y)); } catch (JSONException ignored) { }
+        return j.length() == 0 ? null : j;
+    }
+    private static void yerKaydet(Activity a, Rota.Yer y, Runnable sonra) {
+        final EditText e = new EditText(a);
+        e.setSingleLine(true);
+        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        e.setText(y.ad);
+        e.setSelectAllOnFocus(true);
+        AlertDialog d = new AlertDialog.Builder(a).setTitle("Yeri kaydet, adı ne olsun?").setView(e).setNegativeButton("Vazgeç", null)
+                .setPositiveButton("Kaydet", (x, w) -> {
+                    String s = e.getText().toString().trim();
+                    List<Rota.Yer> l = liste(a, "yeniYerler");
+                    if (l.size() < 40) l.add(new Rota.Yer(s.isEmpty() ? y.ad : s.substring(0, Math.min(40, s.length())), y.alt.isEmpty() ? y.ad : y.alt, y.lat, y.lon));
+                    yazListe(a, "yeniYerler", l);
+                    Toast.makeText(a, "Kaydedildi.", Toast.LENGTH_SHORT).show();
+                    if (sonra != null) sonra.run();
+                }).create();
+        d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        d.show();
     }
 
     static void kaydet(Context c) {
@@ -156,12 +209,14 @@ final class Hedefler {
     }
     private static boolean gidiyor(Context c) { return SurusServisi.hareketKmh(c) > 8; }
 
-    private static ArrayAdapter<String> liste(Activity a, List<Rota.Yer> l) {
+    private static ArrayAdapter<String> liste(Activity a, List<Rota.Yer> l) { return liste(a, l, kayitlilar(a)); }
+    /** Kayıtlı yerlerin başında yıldız */
+    private static ArrayAdapter<String> liste(Activity a, List<Rota.Yer> l, List<Rota.Yer> kayitli) {
         List<String> s = new ArrayList<>();
         Rota r = Rota.ben;
         for (Rota.Yer y : l) {
             String u = r.konumVar() ? Rota.mesafe(Rota.uzaklik(r.lat(), r.lon(), y.lat, y.lon)) : "";
-            s.add(y.ad + "\n" + y.alt + (y.alt.isEmpty() || u.isEmpty() ? "" : " · ") + u);
+            s.add((var(kayitli, y) ? "★ " : "") + y.ad + "\n" + y.alt + (y.alt.isEmpty() || u.isEmpty() ? "" : " · ") + u);
         }
         return new ArrayAdapter<>(a, android.R.layout.simple_list_item_1, s);
     }
@@ -174,7 +229,8 @@ final class Hedefler {
         e.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         e.setText(yazilan);
         e.setSelectAllOnFocus(true);
-        final List<Rota.Yer> l = sonlar(a);
+        final List<Rota.Yer> l = kayitlilar(a);
+        for (Rota.Yer y : sonlar(a)) if (!var(l, y)) l.add(y);
         android.widget.LinearLayout k = new android.widget.LinearLayout(a);
         k.setOrientation(android.widget.LinearLayout.VERTICAL);
         int b = (int) (20 * a.getResources().getDisplayMetrics().density);
@@ -185,6 +241,17 @@ final class Hedefler {
             android.widget.ListView v = new android.widget.ListView(a);
             v.setAdapter(liste(a, l));
             v.setOnItemClickListener((p, w, n, id) -> { d[0].dismiss(); sec(a, l.get(n)); });
+            v.setOnItemLongClickListener((p, w, n, id) -> {
+                Rota.Yer y = l.get(n);
+                if (var(kayitlilar(a), y)) Toast.makeText(a, "Bu yer kayıtlı. Silmek için iPhone'da Araçlarım'ı kullan.", Toast.LENGTH_LONG).show();
+                else { d[0].dismiss(); yerKaydet(a, y, () -> sor(a, "")); }
+                return true;
+            });
+            android.widget.TextView t = new android.widget.TextView(a);
+            t.setText("Kaydetmek için yere uzun bas");
+            t.setTextSize(14);
+            t.setPadding(b / 4, b / 4, 0, b / 4);
+            k.addView(t);
             k.addView(v);
         }
         d[0] = new AlertDialog.Builder(a).setTitle("Nereye?").setView(k)
@@ -217,8 +284,15 @@ final class Hedefler {
             kapat(a, b);
             if (a.isFinishing() || a.isDestroyed()) return;
             if (h != null || l.isEmpty()) { hata(a, m, h != null ? h : "Bulunamadı. Daha kısa ya da başka bir adla dene."); return; }
-            new AlertDialog.Builder(a).setTitle("Hangisi?").setAdapter(liste(a, l), (d, n) -> sec(a, l.get(n)))
-                    .setNeutralButton("Yeniden yaz", (d, w) -> sor(a, m)).setNegativeButton("Vazgeç", null).show();
+            AlertDialog s = new AlertDialog.Builder(a).setTitle("Hangisi? (kaydetmek için uzun bas)").setAdapter(liste(a, l), (d, n) -> sec(a, l.get(n)))
+                    .setNeutralButton("Yeniden yaz", (d, w) -> sor(a, m)).setNegativeButton("Vazgeç", null).create();
+            s.getListView().setOnItemLongClickListener((p, w, n, id) -> {
+                Rota.Yer y = l.get(n);
+                if (var(kayitlilar(a), y)) Toast.makeText(a, "Bu yer zaten kayıtlı.", Toast.LENGTH_SHORT).show();
+                else yerKaydet(a, y, null);
+                return true;
+            });
+            s.show();
         });
     }
 
