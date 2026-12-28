@@ -116,7 +116,18 @@ final class Hedefler {
         } catch (JSONException ignored) { }
     }
 
-    private static void sec(Activity a, Rota.Yer y) {
+    /** iPhone'dan gelen hedef; açık "Nereye?" penceresi kapanır. Cevap: hata yazısı ya da null */
+    static String telefondan(Context c, JSONObject o) {
+        List<Rota.Yer> l = o == null ? new ArrayList<>() : oku(new JSONArray().put(o));
+        if (l.isEmpty()) return "Yer okunamadı.";
+        if (pencere != null) { try { if (pencere.isShowing()) pencere.dismiss(); } catch (RuntimeException ignored) { } pencere = null; }
+        sec(c, l.get(0));
+        Toast.makeText(c, "Telefondan hedef geldi: " + l.get(0).ad, Toast.LENGTH_LONG).show();
+        return null;
+    }
+    private static AlertDialog pencere;
+
+    private static void sec(Context a, Rota.Yer y) {
         Rota.ben.hedefKoy(y, SystemClock.elapsedRealtime());
         kaydet(a);
         List<Rota.Yer> l = sonlar(a);
@@ -157,7 +168,7 @@ final class Hedefler {
 
     private static void sor(Activity a, String yazilan) {
         final EditText e = new EditText(a);
-        e.setHint("Yer, cadde ya da mahalle");
+        e.setHint("Yer, cadde ya da mahalle (iPhone'dan da gönderebilirsin)");
         e.setSingleLine(true);
         e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         e.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
@@ -179,7 +190,7 @@ final class Hedefler {
         d[0] = new AlertDialog.Builder(a).setTitle("Nereye?").setView(k)
                 .setPositiveButton("Ara", (x, w) -> ara(a, e.getText().toString().trim()))
                 .setNegativeButton("Vazgeç", null).create();
-        d[0].setOnDismissListener(x -> { if (Rota.ben.aranan == null) acik = false; });
+        d[0].setOnDismissListener(x -> { if (pencere == d[0]) pencere = null; if (Rota.ben.aranan == null) acik = false; });
         e.setOnEditorActionListener((v, n, o) -> {
             if (n != EditorInfo.IME_ACTION_SEARCH && n != EditorInfo.IME_NULL) return false;
             if (d[0].isShowing()) { d[0].dismiss(); ara(a, e.getText().toString().trim()); }
@@ -187,6 +198,7 @@ final class Hedefler {
         });
         d[0].getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE | (l.isEmpty() ? WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE : WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN));
         acik = true;
+        pencere = d[0];
         d[0].show();
     }
 

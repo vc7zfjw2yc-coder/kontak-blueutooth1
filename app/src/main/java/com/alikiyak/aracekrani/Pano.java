@@ -110,6 +110,8 @@ final class Pano {
             case "yolBitir":
                 k.bitir();
                 return null;
+            case "hedef":                                       // iPhone'da seçilen yer
+                return Hedefler.telefondan(c, o.optJSONObject("deger"));
             case "dokun":
                 return MainActivity.uzaktanDokun(o.optInt("deger", -1));
             default:
