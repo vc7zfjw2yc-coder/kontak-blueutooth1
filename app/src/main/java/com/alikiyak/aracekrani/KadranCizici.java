@@ -21,6 +21,8 @@ final class KadranCizici {
             DUGME = {0xFF4A5B6E, 0xFF35434F, 0xFF222D39}, YESIL_DUGME = {0xFF2F8A57, 0xFF1D633C, 0xFF124228};
     static final int[][] YAKIT_RENK = {{0xFF5CC4FF, 0xFF1F6BFF}, {0xFFFFD05A, 0xFFF0A020}};
     private static final String[] DUGME_AD = {"Harita", "YouTube", "YT Music", null, null, null, null, null, "Menü", "Ayarlar"};
+    /** Km şeridindeki bölmelerin yeri; ortadaki (bu ay) tam ortada, LPG bölmesi geniş */
+    private static final float[] SERIT_YER = {0, .2f, .4f, .6f, .75f, 1};
     /** Dördüncü ve beşinci düğme, seçilen uygulamalardan telefon ve radyo */
     static final int[] DUGMELER = {EkranCizici.HARITA, EkranCizici.VIDEO, EkranCizici.MUZIK, EkranCizici.KUTU + 2, EkranCizici.KUTU + 1,
             EkranCizici.GERI, EkranCizici.OYNAT, EkranCizici.ILERI, EkranCizici.UYGULAMA, EkranCizici.AYAR};
@@ -58,7 +60,7 @@ final class KadranCizici {
         zemin = null;
         for (RectF r : e.alan) r.setEmpty();
         for (int i = 0; i < DUGMELER.length; i++) alan(DUGMELER[i], dugme[i].left, dugme[i].top, dugme[i].right, dugme[i].bottom);
-        float bol = 14 + (W - 28) * .8f;
+        float bol = 14 + (W - 28) * SERIT_YER[4];
         alan(EkranCizici.YOLCULUK, 14, seritY, bol, seritY + 60);
         alan(EkranCizici.YAKIT, bol, seritY, W - 14, seritY + 60);
         alan(EkranCizici.OBD, sag - R, cy - R, sag + R, cy + R);
@@ -90,10 +92,10 @@ final class KadranCizici {
         cerceve(c, 14, seritY, W - 14, seritY + 60, 14, SERIT);
         for (int i = 0; i < dugme.length; i++) cerceve(c, dugme[i].left, dugme[i].top, dugme[i].right, dugme[i].bottom, 16, i == 0 ? YESIL_DUGME : DUGME);
         String[] a = {"Bu yolculuk", "Bugün", "Bu ay", "Gösterge", "LPG tüketimi"};
-        float en = (W - 28) / 5;
         for (int i = 0; i < 5; i++) {
-            yazi(c, a[i], 14 + en * (i + .5f), seritY + 23, 14, SOLUK, false, en - 10);
-            if (i > 0) { p.setColor(0xFF2A3746); t.set(14 + en * i, seritY + 12, 14 + en * i + 1.5f, seritY + 48); c.drawRect(t, p); }
+            float x = 14 + (W - 28) * SERIT_YER[i], en = (W - 28) * (SERIT_YER[i + 1] - SERIT_YER[i]);
+            yazi(c, a[i], x + en / 2, seritY + 23, 14, SOLUK, false, en - 10);
+            if (i > 0) { p.setColor(0xFF2A3746); t.set(x, seritY + 12, x + 1.5f, seritY + 48); c.drawRect(t, p); }
         }
         return b;
     }
@@ -176,8 +178,12 @@ final class KadranCizici {
         halkaCiz(c, 1, mx + ra, ry, e.benzin, e.benzinAz);
         // km şeridi
         String[] d = {e.yol + " km", e.bugun + " km", e.ay + " km", e.toplam + " km", e.tuketim[0].isEmpty() ? "–" : e.tuketim[0]};
-        float en = (W - 28) / 5;
-        for (int i = 0; i < 5; i++) yazi(c, d[i], 14 + en * (i + .5f), seritY + 48, 20, 0xFFFFFFFF, true, en - 12);
+        for (int i = 0; i < 5; i++) {
+            float x = 14 + (W - 28) * SERIT_YER[i], en = (W - 28) * (SERIT_YER[i + 1] - SERIT_YER[i]);
+            if (i < 4 || e.tlKm[0].isEmpty()) { yazi(c, d[i], x + en / 2, seritY + 48, 20, 0xFFFFFFFF, true, en - 12); continue; }
+            yazi(c, d[i], x + en * .27f, seritY + 48, 20, 0xFFFFFFFF, true, en * .46f);      // LPG: tüketim ve km başına TL yan yana
+            yazi(c, e.tlKm[0], x + en * .74f, seritY + 48, 20, YAKIT_RENK[0][0], true, en * .46f);
+        }
         dugmeCiz(c);
         c.restore();
     }
@@ -230,7 +236,8 @@ final class KadranCizici {
             yazi(c, ad, 0, 78, 15, 0xFFFFFFFF, true, 0);
         }
         if (!e.alim[i].isEmpty()) yazi(c, e.alim[i], 0, 96, 15, 0xFFD5DFE9, false, 142);
-        if (!e.tlKm[i].isEmpty()) yazi(c, e.tlKm[i], 0, e.alim[i].isEmpty() ? 98 : 114, 16, YAKIT_RENK[i][0], true, 142);
+        // LPG'ninki ana ekranda şeritte yazar; W yalnız CarPlay panelinde 0'dır, orada halkanın altında kalır
+        if (!e.tlKm[i].isEmpty() && (i > 0 || W == 0)) yazi(c, e.tlKm[i], 0, e.alim[i].isEmpty() ? 98 : 114, 16, YAKIT_RENK[i][0], true, 142);
         pompa(c, -9, 52, .95f, az && k != null ? EkranCizici.KIRMIZI : YAKIT_RENK[i][0]);
         c.restore();
     }
