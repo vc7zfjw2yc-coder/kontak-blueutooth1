@@ -81,7 +81,7 @@ public class MainActivity extends Activity {
         TrafikKaro.ben.acik = ayar.getBoolean("trafik", true);
         SurusServisi.harita.trafik = TrafikKaro.ben;
         SurusServisi.harita.kuzey = ayar.getBoolean("kuzey", false);
-        gorunumKoy(ayar, cz);
+        gorunumKoy(this, ayar, cz);
         cz.harita = acik ? SurusServisi.harita : null;
         ekran.invalidate();
     }
@@ -798,24 +798,37 @@ public class MainActivity extends Activity {
 
     /** Ana ekran görünümü */
     // ---- ekran tasarımı ----
-    /** 0 kadranlı, 1-30 hazır tasarım, 31-34 kadranlı ekranın renk temaları, 35 kartlı (ilk ekran) */
-    private static final int GORUNUM = 36;
+    /** 0 kadranlı, 1-30 hazır tasarım, 31-34 kadranlı ekranın renk temaları, 35 kartlı (ilk ekran), 36 ve sonrası 31. tasarımdan devam (kayıtlı seçimler kaymasın) */
+    private static final int GORUNUM = 6 + TasarimlarEk.ADET;
+    /** Listedeki ve kaydırmadaki sıra: kadranlı, bütün tasarımlar, renk temaları, kartlı */
+    private static int sira(int k) { return k <= 30 ? k : k <= TasarimlarEk.ADET ? k + 5 : k - TasarimlarEk.ADET + 30; }
+    private static int siradaki(int n) { int k = 0; while (sira(k) != n) k++; return k; }
     static int gorunum(SharedPreferences a) {
         int n = a.getInt("tasarim", a.getBoolean("kadranli", true) ? 0 : 35);
         return n < 0 || n >= GORUNUM ? 0 : n;
     }
-    static void gorunumKoy(SharedPreferences a, EkranCizici z) {
+    static void gorunumKoy(Context c, SharedPreferences a, EkranCizici z) {
         int n = gorunum(a);
-        z.tasarim = n <= 30 ? n : 0;
+        z.tasarim = n <= 30 ? n : n > 35 ? n - 5 : 0;
+        if (TasarimlarEk.arabali(z.tasarim)) for (int i = 0; i < 2; i++) z.araba[i] = araba(c, i);
         z.kadranli = n != 35;
         z.temaKoy(n > 30 && n < 35 ? n - 30 : 0);
     }
+    private static final android.graphics.Bitmap[] ARABA = new android.graphics.Bitmap[2];
+    private static android.graphics.Bitmap araba(Context c, int i) {
+        if (ARABA[i] == null) {
+            ARABA[i] = android.graphics.BitmapFactory.decodeResource(c.getResources(), i == 0 ? R.drawable.araba_arka : R.drawable.araba_yan);
+            if (ARABA[i] != null) ARABA[i].setHasMipMap(true);
+        }
+        return ARABA[i];
+    }
     private static String gorunumAd(int n) {
+        if (n > 35) return n - 5 + ". " + TasarimlarEk.ad(n - 5);
         return n == 0 ? "Kadranlı (mavi-gri)" : n <= 30 ? n + ". " + Tasarimlar.ADLAR[n - 1] : n == 35 ? "Kartlı (ilk ekran)" : "Kadranlı, " + KadranCizici.TEMA_AD[n - 31];
     }
     private void gorunumSec(int n) {
         ayar.edit().putInt("tasarim", n).apply();
-        gorunumKoy(ayar, cz);
+        gorunumKoy(this, ayar, cz);
         ekran.invalidate();
         if (gorunumYazi != null) gorunumYazi.cancel();
         gorunumYazi = Toast.makeText(this, gorunumAd(n), Toast.LENGTH_SHORT);
@@ -824,9 +837,9 @@ public class MainActivity extends Activity {
     private Toast gorunumYazi;
     private void tasarimSec() {
         String[] a = new String[GORUNUM];
-        for (int i = 0; i < GORUNUM; i++) a[i] = gorunumAd(i);
+        for (int i = 0; i < GORUNUM; i++) a[i] = gorunumAd(sira(i));
         new AlertDialog.Builder(this).setTitle("Ekran tasarımı (ekranı yana kaydırarak da değişir)")
-                .setSingleChoiceItems(a, gorunum(ayar), (d, i) -> { d.dismiss(); gorunumSec(i); })
+                .setSingleChoiceItems(a, siradaki(gorunum(ayar)), (d, i) -> { d.dismiss(); gorunumSec(sira(i)); })
                 .setNegativeButton("Kapat", null).show();
     }
 
@@ -855,7 +868,7 @@ public class MainActivity extends Activity {
             if (akiyor) postInvalidateDelayed(kd ? 50 : 33);
             else if (doner) postInvalidateDelayed(66);
             else if (cz.harita != null && cz.harita.hareketli()) postInvalidateDelayed(66);
-            else if (cz.tasarim == 8 || cz.tasarim == 15 && cz.hiz > 1) postInvalidateDelayed(100);     // radar ve yol çizgileri
+            else if (cz.tasarim == 8 || (cz.tasarim == 15 || TasarimlarEk.yollu(cz.tasarim)) && cz.hiz > 1) postInvalidateDelayed(100);     // radar ve yol çizgileri
         }
         @Override public boolean onTouchEvent(MotionEvent e) {
             switch (e.getActionMasked()) {
@@ -876,7 +889,7 @@ public class MainActivity extends Activity {
                     cz.basili = -1;
                     float dx = e.getX() - ilkX;
                     if (!uzunOldu && Math.abs(dx) > getWidth() * .3f && Math.abs(e.getY() - ilkY) < getHeight() * .25f && e.getEventTime() - e.getDownTime() < 900) {
-                        gorunumSec((gorunum(ayar) + (dx < 0 ? 1 : GORUNUM - 1)) % GORUNUM);      // yana kaydırma: sıradaki tasarım
+                        gorunumSec(sira((siradaki(gorunum(ayar)) + (dx < 0 ? 1 : GORUNUM - 1)) % GORUNUM));      // yana kaydırma: sıradaki tasarım
                         break;
                     }
                     if (n >= 0 && !uzunOldu) dokun(n);

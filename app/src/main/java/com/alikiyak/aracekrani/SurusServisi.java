@@ -290,7 +290,7 @@ public class SurusServisi extends Service implements LocationListener {
         bekleyen = -1;
         if (perdeCizim == null) perdeCizim = new EkranCizici();
         perdeCizim.basili = -1;
-        MainActivity.gorunumKoy(Depo.ayar(this), perdeCizim);
+        MainActivity.gorunumKoy(this, Depo.ayar(this), perdeCizim);
         perdeCizim.harita = Depo.ayar(this).getBoolean("canli", true) ? harita : null;
         MainActivity.kutular(this, perdeCizim);
         Perde p = new Perde();

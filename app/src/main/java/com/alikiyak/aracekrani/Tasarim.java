@@ -292,7 +292,7 @@ abstract class Tasarim {
         if (dil == 0) rr(a, y, w, h, h / 2, line); else for (int q = 0; q < dil; q++) rr(a + q * e1, y, e1 - 4, h, 3, line);
         dyn = true;
         boolean say = ya[i].equals("kalan km") || ya[i].equals("son ölçüm"), genis = say && w >= 250 && !gi[i].isEmpty();
-        if (genis) tx(AD[i], a, b + 19, 18, hue(i), S);       // iki km sığsın diye pompa simgesi yok
+        if (genis || w < 200) tx(AD[i], a, b + 19, 18, hue(i), S);       // iki km sığsın diye pompa simgesi yok
         else { pompa(a + 2, b + 18, 1.05, hue(i)); tx(AD[i], a + 32, b + 19, 18, fg, S); }
         double x = a + w;
         sig(yk[i], x, b + 20, genis ? 23 : 26, w * .5, az[i] ? red : fg, G); x -= p.measureText(yk[i]) + 5;
@@ -443,7 +443,7 @@ abstract class Tasarim {
                 sii(yolAd(), a + 86 * k, b + 60 * k, 16 * k, m, g, S);
             } else {
                 if (!yok()) e.sekil(c, EkranCizici.HARITA, (float) (a + 40 * k), (float) (b + 35 * k), (float) (18 * k), r);
-                sig(e.hedef, a + 74 * k, b + 42 * k, 20 * k, w - 80 * k, f, S);
+                sig(e.hedef, a + 74 * k, b + 42 * k, 20 * k, w - 92 * k, f, S);
             }
         }
         dyn = ilk;

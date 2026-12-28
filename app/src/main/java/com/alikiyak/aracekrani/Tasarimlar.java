@@ -6,7 +6,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 
 /** 30 hazır ekran. Her biri kendi kadranı ve yerleşimiyle; numaralar kullanıcıya gösterilen önizlemelerle aynı. */
-final class Tasarimlar extends Tasarim {
+final class Tasarimlar extends TasarimlarEk {
     static final String[] ADLAR = {"Tek büyük kadran", "Kenarda yarım aylar", "Dev rakam", "Tam ekran harita", "Klasik otomobil", "Yarış",
             "Uçak kokpiti", "Radar", "Kutucuklar", "Kayan cetvel", "İç içe halkalar", "80'lerin dijitali",
             "Üçlü spor kadran", "Altıgen petek", "Önünde yol", "Kağıt gibi sade", "Yan menü", "Gün doğumu",
@@ -23,17 +23,9 @@ final class Tasarimlar extends Tasarim {
             case 11: t11(); break; case 12: t12(); break; case 13: t13(); break; case 14: t14(); break; case 15: t15(); break;
             case 16: t16(); break; case 17: t17(); break; case 18: t18(); break; case 19: t19(); break; case 20: t20(); break;
             case 21: t21(); break; case 22: t22(); break; case 23: t23(); break; case 24: t24(); break; case 25: t25(); break;
-            case 26: t26(); break; case 27: t27(); break; case 28: t28(); break; case 29: t29(); break; default: t30();
+            case 26: t26(); break; case 27: t27(); break; case 28: t28(); break; case 29: t29(); break; case 30: t30(); break; default: ek(n);
         }
     }
-
-    /** Kısa yollar: her karede değişen yazı ve çubuk */
-    private void hiz(double a, double b, double z, double en, int r) { boolean i = dyn; dyn = true; sig(hs, a, b, z, en, hr(r), O); dyn = i; }
-    private void bir(double a, double b, double z, int r) { boolean i = dyn; dyn = true; ti(hb, a, b, z, r); dyn = i; }
-    private void dy(String s, double a, double b, double z, int r, int h) { boolean i = dyn; dyn = true; tx(s, a, b, z, r, h); dyn = i; }
-    private void dyi(String s, double a, double b, double z, int r, int h) { boolean i = dyn; dyn = true; ti(s, a, b, z, r, h); dyn = i; }
-    private void cub(double a, double b, double w, double h, double o, int r, int iz) { rr(a, b, w, h, h / 2, iz); boolean i = dyn; dyn = true; if (o > .005) rr(a, b, Math.max(h, w * Math.min(1, o)), h, h / 2, r); dyn = i; }
-    private int dr(int r) { return e.obd != null && e.obdRenk[0] == EkranCizici.KIRMIZI ? red : r; }
 
     private void t1() {
         acc = 0xFF36D1FF; acc2 = 0xFF2F7DFF;
