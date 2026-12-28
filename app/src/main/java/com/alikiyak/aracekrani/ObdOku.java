@@ -91,6 +91,7 @@ final class ObdOku extends Thread {
         int depoAdet = 0;
         double suz = Depo.ayar(c).getFloat("depoSuz", -1), suzKm = 0;
         try { suzKm = Double.parseDouble(Depo.ayar(c).getString("depoSuzKm", "0")); } catch (NumberFormatException e) { suz = -1; }
+        final boolean ilkKez = suz < 0;      // önceki süzülmüş değer yoksa ilk beş okuma olduğu gibi alınır
         long depoYaz = 0;
         long yavas = -1000000, lamba = -1000000;
         while (calis() && hata < 6) {
@@ -111,14 +112,14 @@ final class ObdOku extends Thread {
                     depolar[depoAdet++ % depolar.length] = (int) Math.round(v[0] * 100 / 255.0);
                     int okunan = Obd.ortanca(depolar, depoAdet);
                     double km = Depo.km(c).toplam / 1000;
-                    if (depoAdet >= 5 || suz < 0) {                     // ilk okumalar oturmadan eldeki değer değişmez
-                        suz = Obd.depoSuz(depoAdet < 5 ? -1 : suz, suzKm, okunan, km);
+                    if (depoAdet >= 5 || ilkKez) {                      // ilk okumalar oturmadan eldeki değer değişmez
+                        suz = Obd.depoSuz(ilkKez && depoAdet <= 5 ? -1 : suz, suzKm, okunan, km);
                         suzKm = km;
                     }
                     n.depo = (int) Math.round(suz);
                     if (n.depo != d.depo || t - depoYaz > 60000) {      // OBD kopunca son ölçüm gösterilsin
                         depoYaz = t;
-                        Depo.ayar(c).edit().putInt("depoSon", n.depo).putFloat("depoSuz", depoAdet < 5 ? -1 : (float) suz).putString("depoSuzKm", String.valueOf(suzKm)).putLong("depoT", Saat.simdi()).apply();
+                        Depo.ayar(c).edit().putInt("depoSon", n.depo).putFloat("depoSuz", ilkKez && depoAdet < 5 ? -1 : (float) suz).putString("depoSuzKm", String.valueOf(suzKm)).putLong("depoT", Saat.simdi()).apply();
                     }
                 }
             }

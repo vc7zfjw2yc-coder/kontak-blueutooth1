@@ -180,6 +180,8 @@ class TelefonEs extends Thread {
         ObdOku.Deger dg = ObdOku.taze();
         JSONObject dp = new JSONObject().put("lt", MainActivity.lpgTank(c)).put("dl", MainActivity.benzinDepo(c)).put("bl", MainActivity.benzinL100(c));
         if (dg != null && dg.depo >= 0) dp.put("y", dg.depo);
+        int dy = MainActivity.depoSimdi(c);
+        if (dy >= 0) dp.put("k", MainActivity.benzinYol(c, dy, km.sonYakit(KmHesap.BENZIN)));
         y.put("depo", dp);
         if (o.has("trafik")) {
             List<String> t = TrafikKaro.ben.istek();

@@ -57,11 +57,11 @@ final class Obd {
         }
     }
 
-    /** Yokuşta depo şamandırası oynar: seviye ancak gidilen yolun yakabileceği kadar değişir, 12 puan artış yakıt alımıdır. Yüzde, km */
+    /** Yokuşta depo şamandırası oynar: seviye ancak gidilen yolun yakabileceği kadar düşer, eğim ortalansın diye 10 km'de oturur; 12 puan artış yakıt alımıdır. Yüzde, km */
     static double depoSuz(double eski, double eskiKm, int okunan, double km) {
         if (eski < 0 || okunan - eski >= 12) return okunan;
-        double en = Math.max(0, km - eskiKm) * .4;
-        return Math.max(eski - en, Math.min(eski + en, okunan));
+        double yol = Math.max(0, km - eskiKm), adim = (okunan - eski) * (1 - Math.exp(-yol / 10));
+        return eski + Math.max(-yol * .25, Math.min(yol * .4, adim));
     }
 
     /** Yakıt çalkalandığı için son okumaların ortancası */
@@ -79,6 +79,14 @@ final class Obd {
     static final double YEDEK = 6;
     /** Yedeğe kadar kalan yol, 10 km'ye yuvarlı */
     static int kalanYol(int yuzde, double depo, double l100) { return (int) Math.round(Math.max(0, yuzde / 100.0 * depo - YEDEK) / l100 * 10) * 10; }
+
+    /** Araçtaki menzil girildiyse o anki seviyeden bulunan yedek (litre) */
+    static double yedekBul(double yuzde, double depo, double l100, double menzil) { return yuzde / 100 * depo - menzil * l100 / 100; }
+    /** Araca eşitlenmiş kalan yol (km); benzin alınmadıkça girilen menzilden fazla çıkmaz */
+    static int esitYol(double yuzde, double depo, double l100, double yedek, double menzil, double menzilYuzde, boolean alindi) {
+        double yol = Math.max(0, (yuzde / 100 * depo - yedek) / l100 * 100);
+        return (int) Math.round(alindi || yuzde - menzilYuzde >= 12 ? yol : Math.min(yol, menzil));
+    }
 
     /** LPG tankında kalan litre */
     static double lpgLitre(double tank, double l100, double km) { return Math.max(0, tank - km * l100 / 100); }
