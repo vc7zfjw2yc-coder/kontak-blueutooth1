@@ -27,6 +27,12 @@ final class KadranCizici {
     static final int[] DUGMELER = {EkranCizici.HARITA, EkranCizici.VIDEO, EkranCizici.MUZIK, EkranCizici.KUTU + 2, EkranCizici.KUTU + 1,
             EkranCizici.GERI, EkranCizici.OYNAT, EkranCizici.ILERI, EkranCizici.UYGULAMA, EkranCizici.AYAR};
 
+    /** Temalar: asıl renk, yerine gelen */
+    private static final int[][] TEMA = {
+            {0xFF0C131D, 0xFF0B0908, 0xFF111B29, 0xFF14100E, 0xFF070B11, 0xFF070605, 0xFF1B2531, 0xFF0D0B0A, 0xFF47586B, 0xFF1A1513, 0xFF5E7084, 0xFF241C19, 0xFF26323F, 0xFF2E2320, 0xFF10161E, 0xFF0E0C0B, 0xFF0B0E13, 0xFF0C0A09, 0xFF3A1013, 0xFF3A130A, 0xFF6C7F94, 0xFFB4513A, 0xFF33424F, 0xFF5A2A1E, 0xFF566779, 0xFF8A4030, 0xFF141C26, 0xFF17110F, 0xFF0E141C, 0xFF110D0B, 0xFF0B1016, 0xFF0C0908, 0xFF4A5B6E, 0xFF2C211D, 0xFF35434F, 0xFF201815, 0xFF222D39, 0xFF15100E, 0xFF2F8A57, 0xFF7A2E1C, 0xFF1D633C, 0xFF5A2214, 0xFF124228, 0xFF3A160D, 0xFF0D141C, 0xFF2A1712, 0xFF39C0FF, 0xFFFF5A2E, 0xFFE9F0F7, 0xFFFF9A7A, 0xFFFFFFFD, 0xFFFFB59C, 0xFF2A3542, 0xFFFF6A45, 0xFF7D2024, 0xFFFF6A45, 0xFF0E1722, 0xFF14100E, 0xFFA9B8C8, 0xFFD8A898, 0xFF48B4FF, 0xFFFF8A5C, 0xFF1F6BFF, 0xFFD8431F, 0xFF2A3746, 0xFF4A2A20, 0xFF9FB0C2, 0xFFD8A898, 0xFF93A5B8, 0xFFD8A898, 0xFF3DDC84, 0xFFFFB59C, 0xFF5B7088, 0xFF6A3A2A, 0xFF3AA468, 0xFFA8452C},
+            {0xFF0C131D, 0xFFE9EEF3, 0xFF111B29, 0xFFDDE4EB, 0xFF070B11, 0xFFCFD8E1, 0xFF1B2531, 0xFFC3CDD7, 0xFF47586B, 0xFFF2F6F9, 0xFF5E7084, 0xFFFFFFFF, 0xFF26323F, 0xFFC2CDD7, 0xFF10161E, 0xFFFFFFFF, 0xFF0B0E13, 0xFFFAFCFD, 0xFF3A1013, 0xFFDCE4EB, 0xFF6C7F94, 0xFFFFFFFF, 0xFF33424F, 0xFFB9C5D0, 0xFF566779, 0xFFA3B1BE, 0xFF141C26, 0xFFFFFFFF, 0xFF0E141C, 0xFFF6F9FB, 0xFF0B1016, 0xFFECF1F5, 0xFF4A5B6E, 0xFFFFFFFF, 0xFF35434F, 0xFFF3F6F9, 0xFF222D39, 0xFFE1E8EE, 0xFF2F8A57, 0xFFBFEBD0, 0xFF1D633C, 0xFFA5DFBB, 0xFF124228, 0xFF8BD2A6, 0xFF0D141C, 0xFFC4CED8, 0xFF39C0FF, 0xFF1573E6, 0xFFE9F0F7, 0xFF3A4957, 0xFFFF8078, 0xFFD02A20, 0xFFFF9D97, 0xFFD02A20, 0xFFFFFFFD, 0xFF14202C, 0xFFFFFFFE, 0xFF14202C, 0xFF2A3542, 0xFFB4C0CC, 0xFF7D2024, 0xFF8FA0B0, 0xFF0E1722, 0xFFF6F9FB, 0xFFA9B8C8, 0xFF55677A, 0xFF2A3746, 0xFFC2CDD7, 0xFF9FB0C2, 0xFF55677A, 0xFF93A5B8, 0xFF55677A, 0xFFC3D0DD, 0xFF33424F, 0xFFD5DFE9, 0xFF24323F, 0xFFB9C7D6, 0xFF44566A, 0xCC070B11, 0xDDFFFFFF, 0xFF3DDC84, 0xFF0B7A3E, 0xFFFF5A4E, 0xFFE0352B, 0xFFFFB84D, 0xFFE08A00, 0xFF4CD964, 0xFF1FA845, 0xFF5CC4FF, 0xFF1573E6, 0xFFFFD05A, 0xFFE59A10, 0xFFF0A020, 0xFFC97C00, 0xFF5B7088, 0xFFC8D3DD, 0xFF3AA468, 0xFF7CC79A},
+            {0xFF0C131D, 0xFF000000, 0xFF111B29, 0xFF000000, 0xFF070B11, 0xFF000000, 0xFF1B2531, 0xFF000000, 0xFF47586B, 0xFF000000, 0xFF5E7084, 0xFF000000, 0xFF26323F, 0xFF262C33, 0xFF10161E, 0xFF000000, 0xFF0B0E13, 0xFF000000, 0xFF3A1013, 0xFF000000, 0xFF6C7F94, 0xFF2A2E33, 0xFF33424F, 0xFF1C1F23, 0xFF566779, 0xFF1C1F23, 0xFF141C26, 0xFF0A0B0D, 0xFF0E141C, 0xFF0A0B0D, 0xFF0B1016, 0xFF000000, 0xFF4A5B6E, 0xFF16181B, 0xFF35434F, 0xFF16181B, 0xFF222D39, 0xFF16181B, 0xFF2F8A57, 0xFF12381F, 0xFF1D633C, 0xFF12381F, 0xFF124228, 0xFF12381F, 0xFF0D141C, 0xFF22262B, 0xFF39C0FF, 0xFFFFFFFF, 0xFFE9F0F7, 0xFF7C858F, 0xFFFFFFFD, 0xFF9AA3AD, 0xFF2A3542, 0xFF000000, 0xFF7D2024, 0xFF000000, 0xFF0E1722, 0xFF000000, 0xFF5B7088, 0xFF2E343B, 0xFF3AA468, 0xFF1E5C34},
+            {0xFF0C131D, 0xFF0A0720, 0xFF111B29, 0xFF140A33, 0xFF070B11, 0xFF06041A, 0xFF1B2531, 0xFF0B0826, 0xFF47586B, 0xFF1A1150, 0xFF5E7084, 0xFF2B1A78, 0xFF26323F, 0xFF241A58, 0xFF10161E, 0xFF0C0828, 0xFF0B0E13, 0xFF0A0722, 0xFF3A1013, 0xFF3A0F6B, 0xFF6C7F94, 0xFF19C8F0, 0xFF33424F, 0xFF6B3BE0, 0xFF566779, 0xFFE23BE0, 0xFF141C26, 0xFF130C36, 0xFF0E141C, 0xFF0F092C, 0xFF0B1016, 0xFF0B0722, 0xFF4A5B6E, 0xFF241762, 0xFF35434F, 0xFF1A104A, 0xFF222D39, 0xFF120B36, 0xFF2F8A57, 0xFF0E6E6A, 0xFF1D633C, 0xFF0A4F55, 0xFF124228, 0xFF083A44, 0xFF0D141C, 0xFF1B1246, 0xFF39C0FF, 0xFF19E3FF, 0xFFE9F0F7, 0xFF8FE9FF, 0xFF2A3542, 0xFF6B3BE0, 0xFF7D2024, 0xFFE23BE0, 0xFF0E1722, 0xFF120B34, 0xFF48B4FF, 0xFF19E3FF, 0xFF1F6BFF, 0xFF7A2BE8, 0xFF2A3746, 0xFF3A2A80, 0xFFA9B8C8, 0xFFB9B0E8, 0xFF5B7088, 0xFF4A30A8, 0xFF3AA468, 0xFF18908A}};
     private static final java.util.Locale TR = new java.util.Locale("tr", "TR");
     private final EkranCizici e;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -41,8 +47,23 @@ final class KadranCizici {
     KadranCizici(EkranCizici e) {
         this.e = e;
         for (int i = 0; i < dugme.length; i++) dugme[i] = new RectF();
-        for (int i = 0; i < 2; i++) halkaRenk[i] = new LinearGradient(0, -56, 0, 56, YAKIT_RENK[i][0], YAKIT_RENK[i][1], Shader.TileMode.CLAMP);
+        halkaKur();
     }
+
+    private void halkaKur() {
+        for (int i = 0; i < 2; i++) halkaRenk[i] = new LinearGradient(0, -56, 0, 56, r(YAKIT_RENK[i][0]), r(YAKIT_RENK[i][1]), Shader.TileMode.CLAMP);
+    }
+
+    /** Renk teması: 0 mavi-gri (asıl), 1 Fiorino, 2 gündüz, 3 sade siyah, 4 neon */
+    int tema;
+    static final String[] TEMA_AD = {"Fiorino renkleri", "Gündüz (beyaz)", "Sade siyah", "Neon"};
+    void temaKoy(int n) { if (n == tema) return; tema = n; halkaKur(); birak(); }
+    /** Asıl rengin temadaki karşılığı */
+    private int r(int renk) {
+        if (tema > 0) { int[] t = TEMA[tema - 1]; for (int i = 0; i < t.length; i += 2) if (t[i] == renk) return t[i + 1]; }
+        return renk;
+    }
+    private int[] rd(int[] d) { if (tema == 0) return d; int[] y = new int[d.length]; for (int i = 0; i < y.length; i++) y[i] = r(d[i]); return y; }
 
     /** w ve h gerçek piksel; içeride her şey u ile büyütülür */
     void boyut(float w, float h) {
@@ -56,7 +77,7 @@ final class KadranCizici {
         orta.set(sol + 178, 62 + ek, sag - 178, 232 + ek);
         float g = 7, en = (W - 28 - 9 * g) / 10;
         for (int i = 0; i < dugme.length; i++) dugme[i].set(14 + i * (en + g), dugmeY, 14 + i * (en + g) + en, dugmeY + 90);
-        okRenk = new LinearGradient(0, -70, 0, 70, 0xFF48B4FF, 0xFF1F6BFF, Shader.TileMode.CLAMP);
+        okRenk = new LinearGradient(0, -70, 0, 70, r(0xFF48B4FF), r(0xFF1F6BFF), Shader.TileMode.CLAMP);
         zemin = null;
         for (RectF r : e.alan) r.setEmpty();
         for (int i = 0; i < DUGMELER.length; i++) alan(DUGMELER[i], dugme[i].left, dugme[i].top, dugme[i].right, dugme[i].bottom);
@@ -71,6 +92,7 @@ final class KadranCizici {
 
     /** Eski görünüme dönülünce resim bellekte durmasın, alanlar yeniden kurulsun */
     void birak() { zemin = null; W = 0; }
+    boolean bos() { return W == 0; }
 
     int bul(float x, float y) {
         if (e.alan[EkranCizici.HEDEF].contains(x, y)) return EkranCizici.HEDEF;
@@ -85,17 +107,17 @@ final class KadranCizici {
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         c.scale(u, u);
-        dolgu(new LinearGradient(0, 0, 0, H, new int[]{0xFF0C131D, 0xFF111B29, 0xFF070B11}, new float[]{0, .6f, 1}, Shader.TileMode.CLAMP));
+        dolgu(new LinearGradient(0, 0, 0, H, new int[]{r(0xFF0C131D), r(0xFF111B29), r(0xFF070B11)}, new float[]{0, .6f, 1}, Shader.TileMode.CLAMP));
         t.set(0, 0, W + 1, H + 1); c.drawRect(t, p);
         kadranYuz(c, sag, 7, 1, 5, 6, 19);
         kadranYuz(c, sol, 200, 20, 4, 200, 15);
-        cerceve(c, 14, seritY, W - 14, seritY + 60, 14, SERIT);
-        for (int i = 0; i < dugme.length; i++) cerceve(c, dugme[i].left, dugme[i].top, dugme[i].right, dugme[i].bottom, 16, i == 0 ? YESIL_DUGME : DUGME);
+        cerceve(c, 14, seritY, W - 14, seritY + 60, 14, rd(SERIT));
+        for (int i = 0; i < dugme.length; i++) cerceve(c, dugme[i].left, dugme[i].top, dugme[i].right, dugme[i].bottom, 16, i == 0 ? rd(YESIL_DUGME) : rd(DUGME));
         String[] a = {"Bu yolculuk", "Bugün", "Bu ay", "Gösterge", "LPG tüketimi"};
         for (int i = 0; i < 5; i++) {
             float x = 14 + (W - 28) * SERIT_YER[i], en = (W - 28) * (SERIT_YER[i + 1] - SERIT_YER[i]);
-            yazi(c, a[i], x + en / 2, seritY + 23, 14, SOLUK, false, en - 10);
-            if (i > 0) { p.setColor(0xFF2A3746); t.set(x, seritY + 12, x + 1.5f, seritY + 48); c.drawRect(t, p); }
+            yazi(c, a[i], x + en / 2, seritY + 23, 14, r(SOLUK), false, en - 10);
+            if (i > 0) { p.setColor(r(0xFF2A3746)); t.set(x, seritY + 12, x + 1.5f, seritY + 48); c.drawRect(t, p); }
         }
         return b;
     }
@@ -104,7 +126,7 @@ final class KadranCizici {
     private void cerceve(Canvas c, float a, float b, float d, float f, float r, int[] ic) {
         float k = 1.5f;
         float[] yer = {0, .55f, 1};
-        dolgu(new LinearGradient(0, b, 0, f, METAL, yer, Shader.TileMode.CLAMP));
+        dolgu(new LinearGradient(0, b, 0, f, rd(METAL), yer, Shader.TileMode.CLAMP));
         t.set(a, b, d, f); c.drawRoundRect(t, r, r, p);
         dolgu(new LinearGradient(0, b + k, 0, f - k, ic, new float[]{0, .7f, 1}, Shader.TileMode.CLAMP));
         t.set(a + k, b + k, d - k, f - k); c.drawRoundRect(t, r - k, r - k, p);
@@ -113,31 +135,31 @@ final class KadranCizici {
 
     /** ara: iki sayı arasındaki çizgi sayısı */
     private void kadranYuz(Canvas c, float cx, int son, int adim, int ara, int kirmizi, float boy) {
-        p.setStyle(Paint.Style.FILL); p.setColor(0xFF0B1016);
+        p.setStyle(Paint.Style.FILL); p.setColor(r(0xFF0B1016));
         c.drawCircle(cx, cy, R, p);
-        dolgu(new RadialGradient(cx, cy, R, new int[]{0xFF1B2531, 0xFF1B2531, 0xFF47586B, 0xFF5E7084, 0xFF26323F}, new float[]{0, .62f, .753f, .924f, 1}, Shader.TileMode.CLAMP));
+        dolgu(new RadialGradient(cx, cy, R, new int[]{r(0xFF1B2531), r(0xFF1B2531), r(0xFF47586B), r(0xFF5E7084), r(0xFF26323F)}, new float[]{0, .62f, .753f, .924f, 1}, Shader.TileMode.CLAMP));
         c.drawCircle(cx, cy, R * .985f, p);
         p.setShader(null);
-        yay(c, cx, 0, 1, 0xFF0D141C);
-        if (kirmizi < son) yay(c, cx, (float) kirmizi / son, 1, 0xFFC8342B);
+        yay(c, cx, 0, 1, r(0xFF0D141C));
+        if (kirmizi < son) yay(c, cx, (float) kirmizi / son, 1, r(0xFFC8342B));
         for (int i = 0; i <= son / adim * ara; i++) {
             boolean ana = i % ara == 0;
             float v = (float) i * adim / ara;
             double a = Math.toRadians(BAS + ACI * v / son);
             float co = (float) Math.cos(a), si = (float) Math.sin(a), d1 = R * .925f, d2 = R * (ana ? .85f : .89f);
             boolean k = v >= kirmizi;
-            p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.BUTT); p.setStrokeWidth(ana ? 2.4f : 1.2f); p.setColor(k ? 0xFFFF8078 : 0xFFE9F0F7);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.BUTT); p.setStrokeWidth(ana ? 2.4f : 1.2f); p.setColor(k ? r(0xFFFF8078) : r(0xFFE9F0F7));
             c.drawLine(cx + co * d1, cy + si * d1, cx + co * d2, cy + si * d2, p);
-            if (ana) yazi(c, "" + Math.round(v), cx + co * R * .745f, cy + si * R * .745f + boy * .35f, boy, k ? 0xFFFF9D97 : 0xFFFFFFFF, true, 0);
+            if (ana) yazi(c, "" + Math.round(v), cx + co * R * .745f, cy + si * R * .745f + boy * .35f, boy, k ? r(0xFFFF9D97) : r(0xFFFFFFFD), true, 0);
         }
-        dolgu(new RadialGradient(cx, cy, IC, new int[]{0xFF10161E, 0xFF0B0E13, 0xFF3A1013}, new float[]{0, .72f, 1}, Shader.TileMode.CLAMP));
+        dolgu(new RadialGradient(cx, cy, IC, new int[]{r(0xFF10161E), r(0xFF0B0E13), r(0xFF3A1013)}, new float[]{0, .72f, 1}, Shader.TileMode.CLAMP));
         c.drawCircle(cx, cy, IC, p);
         p.setShader(null);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2);
         t.set(cx - IC, cy - IC, cx + IC, cy + IC);
-        p.setColor(0xFF2A3542); c.drawArc(t, 0, 360, false, p);
-        p.setColor(0xFF7D2024); c.drawArc(t, 11, 158, false, p);
-        yazi(c, cx > mx ? "x1000 devir/dk" : "km/sa", cx, cy - IC * .5f, 14, 0xFF9FB0C2, false, 0);
+        p.setColor(r(0xFF2A3542)); c.drawArc(t, 0, 360, false, p);
+        p.setColor(r(0xFF7D2024)); c.drawArc(t, 11, 158, false, p);
+        yazi(c, cx > mx ? "x1000 devir/dk" : "km/sa", cx, cy - IC * .5f, 14, r(0xFF9FB0C2), false, 0);
     }
 
     private void yay(Canvas c, float cx, float a, float b, int renk) {
@@ -151,7 +173,7 @@ final class KadranCizici {
     void ciz(Canvas c, int gw, int gh) {
         if (zemin == null) zemin = zeminCiz(gw, gh);
         t.set(0, 0, gw, gh);
-        p.setStyle(Paint.Style.FILL); p.setColor(0xFFFFFFFF);
+        p.setStyle(Paint.Style.FILL); p.setColor(r(0xFFFFFFFF));
         c.drawBitmap(zemin, null, t, p);
         c.save();
         c.scale(u, u);
@@ -159,19 +181,19 @@ final class KadranCizici {
         float s1 = p.measureText(e.saat);
         p.setTextSize(17);
         float bas = mx - (s1 + 16 + p.measureText(e.tarih)) / 2;
-        solYazi(c, e.saat, bas, orta.top - 20, 30, 0xFFFFFFFF, true, 0);
-        solYazi(c, e.tarih, bas + s1 + 16, orta.top - 21, 17, SOLUK, false, 0);
+        solYazi(c, e.saat, bas, orta.top - 20, 30, r(0xFFFFFFFE), true, 0);
+        solYazi(c, e.tarih, bas + s1 + 16, orta.top - 21, 17, r(SOLUK), false, 0);
         ortaCiz(c);
         hizCiz(c, sol);
         // devir
         boolean obd = e.obd != null;
         if (obd) ibre(c, sag, Math.min(1, e.devir / 7000f), e.obdRenk[0] == EkranCizici.KIRMIZI);
-        yazi(c, obd ? String.format(TR, "%.1f", e.devir / 1000) : "--", sag, cy + 15, 54, obd ? e.obdRenk[0] : SOLUK, true, IC * 1.7f);
+        yazi(c, obd ? String.format(TR, "%.1f", e.devir / 1000) : "--", sag, cy + 15, 54, obd ? (e.obdRenk[0] == EkranCizici.YAZI ? r(0xFFFFFFFE) : e.obdRenk[0]) : r(SOLUK), true, IC * 1.7f);
         if (obd) {
-            yazi(c, "Su " + e.obd[1], sag, cy + 43, 17, e.obdRenk[1] == EkranCizici.YAZI ? 0xFFC3D0DD : e.obdRenk[1], false, 0);
-            yazi(c, "Akü " + e.obd[2], sag, cy + 64, 15, e.obdRenk[2] == EkranCizici.YAZI ? 0xFF93A5B8 : e.obdRenk[2], false, 0);
+            yazi(c, "Su " + e.obd[1], sag, cy + 43, 17, e.obdRenk[1] == EkranCizici.YAZI ? r(0xFFC3D0DD) : e.obdRenk[1], false, 0);
+            yazi(c, "Akü " + e.obd[2], sag, cy + 64, 15, e.obdRenk[2] == EkranCizici.YAZI ? r(0xFF93A5B8) : e.obdRenk[2], false, 0);
             if (e.ariza) yazi(c, "! Arıza", sag, cy + 85, 16, EkranCizici.KIRMIZI, true, 0);
-        } else yazi(c, "OBD bağlı değil", sag, cy + 43, 15, 0xFF93A5B8, false, 0);
+        } else yazi(c, "OBD bağlı değil", sag, cy + 43, 15, r(0xFF93A5B8), false, 0);
         // yakıt halkaları
         float ry = orta.bottom + 68, ra = Math.min(100, orta.width() / 4);
         halkaCiz(c, 0, mx - ra, ry, e.lpg, e.lpgAz);
@@ -180,9 +202,9 @@ final class KadranCizici {
         String[] d = {e.yol + " km", e.bugun + " km", e.ay + " km", e.toplam + " km", e.tuketim[0].isEmpty() ? "–" : e.tuketim[0]};
         for (int i = 0; i < 5; i++) {
             float x = 14 + (W - 28) * SERIT_YER[i], en = (W - 28) * (SERIT_YER[i + 1] - SERIT_YER[i]);
-            if (i < 4 || e.tlKm[0].isEmpty()) { yazi(c, d[i], x + en / 2, seritY + 48, 20, 0xFFFFFFFF, true, en - 12); continue; }
-            yazi(c, d[i], x + en * .27f, seritY + 48, 20, 0xFFFFFFFF, true, en * .46f);      // LPG: tüketim ve km başına TL yan yana
-            yazi(c, e.tlKm[0], x + en * .74f, seritY + 48, 20, YAKIT_RENK[0][0], true, en * .46f);
+            if (i < 4 || e.tlKm[0].isEmpty()) { yazi(c, d[i], x + en / 2, seritY + 48, 20, r(0xFFFFFFFE), true, en - 12); continue; }
+            yazi(c, d[i], x + en * .27f, seritY + 48, 20, r(0xFFFFFFFE), true, en * .46f);      // LPG: tüketim ve km başına TL yan yana
+            yazi(c, e.tlKm[0], x + en * .74f, seritY + 48, 20, r(YAKIT_RENK[0][0]), true, en * .46f);
         }
         dugmeCiz(c);
         c.restore();
@@ -191,8 +213,8 @@ final class KadranCizici {
     private void hizCiz(Canvas c, float sol) {
         boolean asti = e.sinir > 0 && e.hiz > e.sinir;
         if (e.gps) ibre(c, sol, Math.max(0, Math.min(1, e.hiz / 200f)), asti);
-        yazi(c, e.gps ? "" + Math.round(e.hiz) : "--", sol, cy + 22, 70, asti ? EkranCizici.KIRMIZI : 0xFFFFFFFF, true, IC * 1.7f);
-        yazi(c, !e.gps ? "konum yok" : e.hizAd.contains("araçtan") ? "araçtan" : e.gpsAd, sol, cy + 50, 14, 0xFF93A5B8, false, 0);
+        yazi(c, e.gps ? "" + Math.round(e.hiz) : "--", sol, cy + 22, 70, asti ? EkranCizici.KIRMIZI : r(0xFFFFFFFE), true, IC * 1.7f);
+        yazi(c, !e.gps ? "konum yok" : e.hizAd.contains("araçtan") ? "araçtan" : e.gpsAd, sol, cy + 50, 14, r(0xFF93A5B8), false, 0);
     }
 
     /** Yalnız hız kadranı, ortası (0, 0); yuz: değişmeyen kısmı */
@@ -202,10 +224,10 @@ final class KadranCizici {
     }
 
     private void ibre(Canvas c, float cx, float o, boolean kirmizi) {
-        if (o > .002f) yay(c, cx, 0, o, kirmizi ? EkranCizici.KIRMIZI : CIZGI);
+        if (o > .002f) yay(c, cx, 0, o, kirmizi ? EkranCizici.KIRMIZI : r(CIZGI));
         double a = Math.toRadians(BAS + ACI * o);
         float co = (float) Math.cos(a), si = (float) Math.sin(a);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(4.5f); p.setColor(0xFFFF4438);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(4.5f); p.setColor(r(0xFFFF4438));
         c.drawLine(cx + co * IC * 1.04f, cy + si * IC * 1.04f, cx + co * R * .9f, cy + si * R * .9f, p);
     }
 
@@ -216,29 +238,29 @@ final class KadranCizici {
         t.set(-r, -r, r, r);
         c.save();
         c.translate(cx, y);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(12); p.setColor(0xFF26323F);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeWidth(12); p.setColor(r(0xFF26323F));
         c.drawArc(t, bas, aci, false, p);
         if (k != null) {
             float o = yuzde(k[1]) / 100f;
             if (o > .01f) {
-                if (az) p.setColor(EkranCizici.KIRMIZI); else { p.setColor(0xFFFFFFFF); p.setShader(halkaRenk[i]); }
+                if (az) p.setColor(EkranCizici.KIRMIZI); else { p.setColor(r(0xFFFFFFFF)); p.setShader(halkaRenk[i]); }
                 c.drawArc(t, bas, aci * o, false, p);
                 p.setShader(null);
             }
             boolean km = k[0].endsWith(" km");
-            yazi(c, km ? k[0].replace("~", "").replace(" km", "") : k[0], 0, 8, km ? 36 : 20, az ? EkranCizici.KIRMIZI : 0xFFFFFFFF, true, 84);
-            if (km) yazi(c, k[3].startsWith("Son ölçüm") ? "son ölçüm" : "kalan km", 0, 25, 13, SOLUK, false, 0);
-            yazi(c, ad + "  " + k[1] + " · " + k[2], 0, 78, 15, 0xFFFFFFFF, true, 142);
+            yazi(c, km ? k[0].replace("~", "").replace(" km", "") : k[0], 0, 8, km ? 36 : 20, az ? EkranCizici.KIRMIZI : r(0xFFFFFFFE), true, 84);
+            if (km) yazi(c, k[3].startsWith("Son ölçüm") ? "son ölçüm" : "kalan km", 0, 25, 13, r(SOLUK), false, 0);
+            yazi(c, ad + "  " + k[1] + " · " + k[2], 0, 78, 15, r(0xFFFFFFFE), true, 142);
         } else {
             boolean km = e.yakitKm[i] != null;
-            yazi(c, km ? e.yakitKm[i] : "–", 0, 8, 32, 0xFFFFFFFF, true, 84);
-            yazi(c, km ? "km önce alındı" : "Yakıt ekle", 0, 25, 13, SOLUK, false, 88);
-            yazi(c, ad, 0, 78, 15, 0xFFFFFFFF, true, 0);
+            yazi(c, km ? e.yakitKm[i] : "–", 0, 8, 32, r(0xFFFFFFFE), true, 84);
+            yazi(c, km ? "km önce alındı" : "Yakıt ekle", 0, 25, 13, r(SOLUK), false, 88);
+            yazi(c, ad, 0, 78, 15, r(0xFFFFFFFE), true, 0);
         }
-        if (!e.alim[i].isEmpty()) yazi(c, e.alim[i], 0, 96, 15, 0xFFD5DFE9, false, 142);
+        if (!e.alim[i].isEmpty()) yazi(c, e.alim[i], 0, 96, 15, r(0xFFD5DFE9), false, 142);
         // LPG'ninki ana ekranda şeritte yazar; W yalnız CarPlay panelinde 0'dır, orada halkanın altında kalır
-        if (!e.tlKm[i].isEmpty() && (i > 0 || W == 0)) yazi(c, e.tlKm[i], 0, e.alim[i].isEmpty() ? 98 : 114, 16, YAKIT_RENK[i][0], true, 142);
-        pompa(c, -9, 52, .95f, az && k != null ? EkranCizici.KIRMIZI : YAKIT_RENK[i][0]);
+        if (!e.tlKm[i].isEmpty() && (i > 0 || W == 0)) yazi(c, e.tlKm[i], 0, e.alim[i].isEmpty() ? 98 : 114, 16, r(YAKIT_RENK[i][0]), true, 142);
+        pompa(c, -9, 52, .95f, az && k != null ? EkranCizici.KIRMIZI : r(YAKIT_RENK[i][0]));
         c.restore();
     }
 
@@ -272,27 +294,27 @@ final class KadranCizici {
             e.harita.ciz(c, gercek, u, e.simdi);
             c.restore();
         } else {
-            p.setStyle(Paint.Style.FILL); p.setColor(0xFF0E1722);
+            p.setStyle(Paint.Style.FILL); p.setColor(r(0xFF0E1722));
             c.drawRoundRect(t, 16, 16, p);
             if (ok) okCiz(c);
-            else yazi(c, "Canlı harita kapalı", mx, orta.centerY() - 10, 17, SOLUK, false, orta.width() - 20);
+            else yazi(c, "Canlı harita kapalı", mx, orta.centerY() - 10, 17, r(SOLUK), false, orta.width() - 20);
         }
         // GPS
         String s = e.gps ? e.gpsAd : "GPS yok";
         p.setTypeface(e.ince); p.setTextSize(14);
         float w = p.measureText(s) + 34, x = orta.right - 10 - w;
-        kutu(c, x, orta.top + 10, x + w, orta.top + 36, 13, 0xCC070B11);
-        p.setColor(e.gps ? EkranCizici.YESIL : EkranCizici.KIRMIZI);
+        kutu(c, x, orta.top + 10, x + w, orta.top + 36, 13, r(0xCC070B11));
+        p.setColor(e.gps ? r(EkranCizici.YESIL) : EkranCizici.KIRMIZI);
         c.drawCircle(x + 14, orta.top + 23, 4, p);
-        solYazi(c, s, x + 23, orta.top + 28, 14, e.gps ? EkranCizici.YESIL : EkranCizici.KIRMIZI, false, 0);
+        solYazi(c, s, x + 23, orta.top + 28, 14, e.gps ? r(EkranCizici.YESIL) : EkranCizici.KIRMIZI, false, 0);
         // nereye
         float boy = e.hedef.length() > 10 ? 16 : 17, enc = ok ? orta.width() - 24 : orta.width() - 140;
         p.setTypeface(e.kalin); p.setTextSize(boy);
         float n = Math.min(enc, p.measureText(e.hedef) + 50), sx = orta.left + 12, sy = orta.bottom - 48;
         alan(EkranCizici.HEDEF, sx, sy - 4, sx + n, sy + 42);
-        kutu(c, sx, sy, sx + n, sy + 38, 19, e.basili == EkranCizici.HEDEF ? 0xFF3C82FF : 0xFF1F6BFF);
-        e.sekil(c, EkranCizici.HARITA, sx + 21, sy + 19, 9, 0xFFFFFFFF);
-        solYazi(c, e.hedef, sx + 36, sy + 25, boy, 0xFFFFFFFF, true, n - 48);
+        kutu(c, sx, sy, sx + n, sy + 38, 19, e.basili == EkranCizici.HEDEF ? r(0xFF3C82FF) : r(0xFF1F6BFF));
+        e.sekil(c, EkranCizici.HARITA, sx + 21, sy + 19, 9, r(0xFFFFFFFF));
+        solYazi(c, e.hedef, sx + 36, sy + 25, boy, r(0xFFFFFFFF), true, n - 48);
     }
     private final RectF gercek = new RectF();
 
@@ -302,14 +324,14 @@ final class KadranCizici {
         c.save();
         c.translate(ox, oy);
         c.scale(.84f, .84f);
-        p.setStyle(Paint.Style.FILL); p.setColor(0xFFFFFFFF); p.setShader(okRenk);
+        p.setStyle(Paint.Style.FILL); p.setColor(r(0xFFFFFFFF)); p.setShader(okRenk);
         ok(c, d.tur, d.cikis);
         p.setShader(null);
         c.restore();
         float x = orta.left + 148, en = orta.right - x - 12;
-        solYazi(c, e.donusYol, x, orta.top + 68, 36, 0xFFFFFFFF, true, en);
-        solYazi(c, d.yazi(), x, orta.top + 92, 18, 0xFFFFFFFF, true, en);
-        if (!d.ad.isEmpty()) solYazi(c, kisalt(d.ad, 16, en), x, orta.top + 113, 16, 0xFFB9C7D6, false, 0);
+        solYazi(c, e.donusYol, x, orta.top + 68, 36, r(0xFFFFFFFE), true, en);
+        solYazi(c, d.yazi(), x, orta.top + 92, 18, r(0xFFFFFFFE), true, en);
+        if (!d.ad.isEmpty()) solYazi(c, kisalt(d.ad, 16, en), x, orta.top + 113, 16, r(0xFFB9C7D6), false, 0);
     }
 
     private String kisalt(String s, float boy, float en) {
@@ -318,6 +340,12 @@ final class KadranCizici {
         int n = s.length();
         while (n > 1 && p.measureText(s.substring(0, n).trim() + "…") > en) n--;
         return s.substring(0, n).trim() + "…";
+    }
+
+    /** Dönüş oku istenen renkte, (0, 0) çevresinde */
+    void okRenkli(Canvas c, int tur, int cikis, int renk) {
+        p.setShader(null); p.setStyle(Paint.Style.FILL); p.setColor(renk);
+        ok(c, tur, cikis);
     }
 
     /** tur: 0 düz, ±1 hafif, ±2 tam, ±3 keskin (artı sağ), 4 geri, 5 dönel kavşak, 6 varış */
@@ -329,7 +357,7 @@ final class KadranCizici {
             c.drawCircle(0, -14, 34, p);
             yol.moveTo(-29, 4); yol.lineTo(29, 4); yol.lineTo(0, 56); yol.close();
             c.drawPath(yol, p);
-            p.setShader(null); p.setColor(0xFF0E1722); c.drawCircle(0, -14, 14, p);
+            p.setShader(null); p.setColor(r(0xFF0E1722)); c.drawCircle(0, -14, 14, p);
             return;
         }
         if (tur == 5) {                                         // dönel kavşak: çember ve çıkış numarası
@@ -340,7 +368,7 @@ final class KadranCizici {
             double a = Math.toRadians(-140);
             uc(c, 34 * (float) Math.cos(a), -12 + 34 * (float) Math.sin(a), -140 - 90, 21);
             p.setShader(null);
-            if (cikis > 0) yazi(c, "" + cikis, 0, 0, 34, 0xFFFFFFFF, true, 0);
+            if (cikis > 0) yazi(c, "" + cikis, 0, 0, 34, r(0xFFFFFFFF), true, 0);
             return;
         }
         if (tur < 0) c.scale(-1, 1);
@@ -384,32 +412,32 @@ final class KadranCizici {
 
     // ---- düğmeler ----
     private void dugmeCiz(Canvas c) {
-        int[] renk = {EkranCizici.YESIL, 0xFFFF5A4E, 0xFFFFB84D, 0xFF4CD964, 0xFFFF5FA2, -1, -1, -1, -1, -1};
+        int[] renk = {r(EkranCizici.YESIL), r(0xFFFF5A4E), r(0xFFFFB84D), r(0xFF4CD964), r(0xFFFF5FA2), r(0xFFFFFFFE), r(0xFFFFFFFE), r(0xFFFFFFFE), r(0xFFFFFFFE), r(0xFFFFFFFE)};
         for (int i = 0; i < DUGMELER.length; i++) {
             RectF r = dugme[i];
             int n = DUGMELER[i];
-            if (e.basili == n) kutu(c, r.left, r.top, r.right, r.bottom, 16, i == 0 ? 0xFF3AA468 : DUGME2);
+            if (e.basili == n) kutu(c, r.left, r.top, r.right, r.bottom, 16, i == 0 ? r(0xFF3AA468) : r(DUGME2));
             float x = r.centerX(), y = r.top + 34;
-            if (n >= EkranCizici.GERI && n <= EkranCizici.ILERI) { e.sekil(c, n, x, r.centerY(), 15, -1); continue; }
+            if (n >= EkranCizici.GERI && n <= EkranCizici.ILERI) { e.sekil(c, n, x, r.centerY(), 15, r(0xFFFFFFFE)); continue; }
             String ad = DUGME_AD[i];
             if (ad == null) {
                 int q = n - EkranCizici.KUTU;
                 ad = e.ad[q] == null ? "Ekle" : e.ad[q];
                 if (e.simge[q] != null) {
                     t.set(x - 20, y - 20, x + 20, y + 20);
-                    p.setColor(0xFFFFFFFF); p.setFilterBitmap(true);
+                    p.setColor(r(0xFFFFFFFF)); p.setFilterBitmap(true);
                     c.drawBitmap(e.simge[q], null, t, p);
                 } else {
-                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(4); p.setStrokeCap(Paint.Cap.ROUND); p.setColor(SOLUK);
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(4); p.setStrokeCap(Paint.Cap.ROUND); p.setColor(r(SOLUK));
                     c.drawLine(x - 12, y, x + 12, y, p); c.drawLine(x, y - 12, x, y + 12, p);
                 }
             } else e.sekil(c, n, x, y, n == EkranCizici.HARITA ? 17 : 16, renk[i]);
-            yazi(c, ad, x, r.top + 75, 15, 0xFFD5DFE9, false, r.width() - 8);
+            yazi(c, ad, x, r.top + 75, 15, r(0xFFD5DFE9), false, r.width() - 8);
         }
     }
 
     // ---- yardımcılar ----
-    private void dolgu(Shader s) { p.setStyle(Paint.Style.FILL); p.setColor(0xFFFFFFFF); p.setShader(s); }
+    private void dolgu(Shader s) { p.setStyle(Paint.Style.FILL); p.setColor(r(0xFFFFFFFF)); p.setShader(s); }
     void kutu(Canvas c, float a, float b, float d, float f, float r, int renk) {
         p.setShader(null); p.setStyle(Paint.Style.FILL); p.setColor(renk);
         t.set(a, b, d, f);

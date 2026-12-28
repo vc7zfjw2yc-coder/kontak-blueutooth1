@@ -62,6 +62,9 @@ class EkranCizici {
 
     void boyut(float w, float h) {
         W = w; H = h;
+        tasarimYer = tasarimVar() ? tasarim : 0;
+        if (tasarimYer > 0) { kd.birak(); ts.no = tasarimYer; ts.boyut(w, h); return; }
+        ts.birak();
         kadranYer = kadranVar();
         if (kadranYer) { if (w > 0 && h > 0) kd.boyut(w, h); return; }
         kd.birak();
@@ -120,6 +123,7 @@ class EkranCizici {
     final RectF haritaKart = new RectF();
 
     int bul(float x, float y) {
+        if (tasarimYer > 0) return ts.bul(x, y);
         if (kadranYer) return kd.bul(x, y);
         if (harita != null && alan[HEDEF].contains(x, y)) return HEDEF;
         if (obd != null && alan[OBD].contains(x, y)) return OBD;
@@ -142,7 +146,9 @@ class EkranCizici {
     }
 
     void ciz(Canvas c) {
-        if (kadranVar() != kadranYer) boyut(W, H);
+        if (kadranYer && kd.bos()) boyut(W, H);
+        if ((tasarimVar() ? tasarim : 0) != tasarimYer || kadranVar() != kadranYer && tasarimYer == 0) boyut(W, H);
+        if (tasarimYer > 0) { ts.ciz(c, (int) W, (int) H); return; }
         if (kadranYer) { kd.ciz(c, (int) W, (int) H); return; }
         if ((obd != null) != obdYer || (harita == null) != yuvarlak) { obdYer = obd != null; yuvarlak = harita == null; boyut(W, H); }
         c.drawColor(ZEMIN);
@@ -300,6 +306,12 @@ class EkranCizici {
     Rota.Donus donus;
     String donusYol = "";
     boolean okGizli;                     // dönüş oku yerine harita gösterilsin
+    /** 0: kadranlı ya da kartlı ekran, 1-30: hazır tasarım (Tasarimlar.ADLAR) */
+    int tasarim;
+    private final Tasarimlar ts = new Tasarimlar(this, kd);
+    private int tasarimYer;
+    void temaKoy(int n) { kd.temaKoy(n); }
+    boolean tasarimVar() { return tasarim > 0 && W >= H * 1.25f; }
     boolean kadranVar() { return kadranli && W >= H * 1.25f; }
 
     /** Göstergenin boş köşeleri: solda marka logosu, sağda araç adı ve plaka */

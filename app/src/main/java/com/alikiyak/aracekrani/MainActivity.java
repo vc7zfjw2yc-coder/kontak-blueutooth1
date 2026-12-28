@@ -81,7 +81,7 @@ public class MainActivity extends Activity {
         TrafikKaro.ben.acik = ayar.getBoolean("trafik", true);
         SurusServisi.harita.trafik = TrafikKaro.ben;
         SurusServisi.harita.kuzey = ayar.getBoolean("kuzey", false);
-        cz.kadranli = ayar.getBoolean("kadranli", true);
+        gorunumKoy(ayar, cz);
         cz.harita = acik ? SurusServisi.harita : null;
         ekran.invalidate();
     }
@@ -643,7 +643,7 @@ public class MainActivity extends Activity {
                 "OBD bilgileri (devir, su, akü, benzin): " + (ayar.getBoolean("obd", true) ? ObdOku.taze() != null ? "açık, bağlı" : "açık, " + ObdOku.durum : "kapalı"),
                 String.format(TR, "Kalan yol ayarı: LPG %.0f L, benzin %.0f L", lpgTank(this), benzinDepo(this)),
                 "Haritada trafik renkleri: " + (ayar.getBoolean("trafik", true) ? "açık" : "kapalı"),
-                "Ana ekran görünümü: " + (cz.kadranli ? "kadranlı" : "kartlı (eski)"),
+                "Ekran tasarımı: " + gorunumAd(gorunum(ayar)),
                 "Ekranın MENU tuşu Araç Ekranı'nı açsın: " + (!ayar.getBoolean("menuTusu", true) ? "kapalı" : MenuTusu.izin(this) ? "açık" : "açık (çalışmıyorsa dokun, izin ver)")};
         new AlertDialog.Builder(this).setTitle("Ayarlar  ·  Design: Ali Kıyak").setItems(m, (d, w) -> {
             switch (w) {
@@ -668,7 +668,7 @@ public class MainActivity extends Activity {
                 case 13: ayar.edit().putBoolean("obd", !ayar.getBoolean("obd", true)).apply(); ayarlar(); break;
                 case 14: benzinGir(); break;
                 case 15: ayar.edit().putBoolean("trafik", !ayar.getBoolean("trafik", true)).apply(); haritaAyarla(); ayarlar(); break;
-                case 16: ayar.edit().putBoolean("kadranli", !cz.kadranli).apply(); haritaAyarla(); ayarlar(); break;
+                case 16: tasarimSec(); break;
                 case 17:
                     boolean tus = ayar.getBoolean("menuTusu", true);
                     if (tus && !MenuTusu.izin(this)) {
@@ -775,8 +775,42 @@ public class MainActivity extends Activity {
     }
 
     /** Ana ekran görünümü */
+    // ---- ekran tasarımı ----
+    /** 0 kadranlı, 1-30 hazır tasarım, 31-34 kadranlı ekranın renk temaları, 35 kartlı (ilk ekran) */
+    private static final int GORUNUM = 36;
+    static int gorunum(SharedPreferences a) {
+        int n = a.getInt("tasarim", a.getBoolean("kadranli", true) ? 0 : 35);
+        return n < 0 || n >= GORUNUM ? 0 : n;
+    }
+    static void gorunumKoy(SharedPreferences a, EkranCizici z) {
+        int n = gorunum(a);
+        z.tasarim = n <= 30 ? n : 0;
+        z.kadranli = n != 35;
+        z.temaKoy(n > 30 && n < 35 ? n - 30 : 0);
+    }
+    private static String gorunumAd(int n) {
+        return n == 0 ? "Kadranlı (mavi-gri)" : n <= 30 ? n + ". " + Tasarimlar.ADLAR[n - 1] : n == 35 ? "Kartlı (ilk ekran)" : "Kadranlı, " + KadranCizici.TEMA_AD[n - 31];
+    }
+    private void gorunumSec(int n) {
+        ayar.edit().putInt("tasarim", n).apply();
+        gorunumKoy(ayar, cz);
+        ekran.invalidate();
+        if (gorunumYazi != null) gorunumYazi.cancel();
+        gorunumYazi = Toast.makeText(this, gorunumAd(n), Toast.LENGTH_SHORT);
+        gorunumYazi.show();
+    }
+    private Toast gorunumYazi;
+    private void tasarimSec() {
+        String[] a = new String[GORUNUM];
+        for (int i = 0; i < GORUNUM; i++) a[i] = gorunumAd(i);
+        new AlertDialog.Builder(this).setTitle("Ekran tasarımı (ekranı yana kaydırarak da değişir)")
+                .setSingleChoiceItems(a, gorunum(ayar), (d, i) -> { d.dismiss(); gorunumSec(i); })
+                .setNegativeButton("Kapat", null).show();
+    }
+
     private class Ekran extends View {
         private boolean uzunOldu;
+        private float ilkX, ilkY;
         private final Runnable uzunBas = () -> {
             int n = cz.basili;
             if (n < 0) return;
@@ -792,29 +826,37 @@ public class MainActivity extends Activity {
             boolean akiyor = Math.abs(f) > .3f;
             cz.hiz = akiyor ? cz.hiz + f * .15f : hedef;
             float g = devirHedef - cz.devir;
-            boolean doner = cz.kadranVar() && Math.abs(g) > 12;
+            boolean kd = cz.kadranVar() || cz.tasarimVar(), doner = kd && Math.abs(g) > 12;
             cz.devir = doner ? cz.devir + g * .3f : devirHedef;
             cz.simdi = android.os.SystemClock.elapsedRealtime();
             cz.ciz(c);
-            if (akiyor) postInvalidateDelayed(cz.kadranVar() ? 50 : 33);
+            if (akiyor) postInvalidateDelayed(kd ? 50 : 33);
             else if (doner) postInvalidateDelayed(66);
             else if (cz.harita != null && cz.harita.hareketli()) postInvalidateDelayed(66);
+            else if (cz.tasarim == 8 || cz.tasarim == 15 && cz.hiz > 1) postInvalidateDelayed(100);     // radar ve yol çizgileri
         }
         @Override public boolean onTouchEvent(MotionEvent e) {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     SurusServisi.acilisBirak();
                     uzunOldu = false;
+                    ilkX = e.getX(); ilkY = e.getY();
                     cz.basili = cz.bul(e.getX(), e.getY());
                     el.postDelayed(uzunBas, 700);
                     break;
                 case MotionEvent.ACTION_MOVE:
+                    if (Math.abs(e.getX() - ilkX) > getWidth() * .06f) el.removeCallbacks(uzunBas);
                     if (cz.basili >= 0 && cz.bul(e.getX(), e.getY()) != cz.basili) { cz.basili = -1; el.removeCallbacks(uzunBas); }
                     break;
                 case MotionEvent.ACTION_UP:
                     el.removeCallbacks(uzunBas);
                     int n = cz.basili;
                     cz.basili = -1;
+                    float dx = e.getX() - ilkX;
+                    if (!uzunOldu && Math.abs(dx) > getWidth() * .3f && Math.abs(e.getY() - ilkY) < getHeight() * .25f && e.getEventTime() - e.getDownTime() < 900) {
+                        gorunumSec((gorunum(ayar) + (dx < 0 ? 1 : GORUNUM - 1)) % GORUNUM);      // yana kaydırma: sıradaki tasarım
+                        break;
+                    }
                     if (n >= 0 && !uzunOldu) dokun(n);
                     break;
                 default:

@@ -17,9 +17,14 @@ class HaritaCizici {
     Karolar trafik;
     /** Çizilecek yol; hedef yoksa çizilmez */
     Rota rota;
+    /** Köşe yarıçapı (piksel), < 0: olağan; kaynak: verinin kaynağı burada mı yazılsın (yoksa çizen kendisi yazar) */
+    float kose = -1;
+    boolean kaynak = true;
     boolean kuzey;                       // true: kuzey hep üstte
     private double hx, hy;               // son GPS noktası (dünya pikseli)
     private double gx, gy;               // ekranda gösterilen nokta
+    /** Haritanın üst yönü, derece (0 kuzey) */
+    double ustYon() { return kuzey ? 0 : gosYon; }
     private double yon, gosYon, hizPx;   // derece, derece, piksel/sn
     private long zaman;
     private boolean var, goster;
@@ -69,7 +74,8 @@ class HaritaCizici {
 
     void ciz(Canvas c, RectF r, float u, long simdi) {
         kirp.reset();
-        kirp.addRoundRect(r, 22 * u, 22 * u, Path.Direction.CW);
+        float kr = kose < 0 ? 22 * u : kose;
+        kirp.addRoundRect(r, kr, kr, Path.Direction.CW);
         c.save();
         c.clipPath(kirp);
         p.setStyle(Paint.Style.FILL);
@@ -78,7 +84,7 @@ class HaritaCizici {
         boolean eksik = false;
         if (var) {
             ilerle(simdi);
-            float s = 1.3f * u, ox = r.centerX(), oy = r.top + Math.min(r.height() * .64f, r.height() - 84 * u);
+            float s = 1.3f * u, ox = r.centerX(), oy = r.top + (kose < 0 ? Math.min(r.height() * .64f, r.height() - 84 * u) : r.height() * .64f);
             float don = kuzey ? 0 : (float) -gosYon;
             c.save();
             c.translate(ox, oy);
@@ -139,8 +145,8 @@ class HaritaCizici {
         String m = !var ? "Konum bekleniyor" : eksik && karolar != null ? karolar.durum() : null;
         p.setStyle(Paint.Style.FILL);
         if (m != null) yazi(c, m, r.centerX(), r.top + 34 * u, 19 * u, 0xFFFFFFFF, Paint.Align.CENTER);
-        if (trafikVar) yazi(c, "Trafik © TomTom", r.right - 14 * u, r.bottom - 32 * u, 13 * u, 0xFFC3CEDB, Paint.Align.RIGHT);
-        yazi(c, "© OpenStreetMap", r.right - 14 * u, r.bottom - 10 * u, 13 * u, 0xFFC3CEDB, Paint.Align.RIGHT);
+        if (kaynak && trafikVar) yazi(c, "Trafik © TomTom", r.right - 14 * u, r.bottom - 32 * u, 13 * u, 0xFFC3CEDB, Paint.Align.RIGHT);
+        if (kaynak) yazi(c, "© OpenStreetMap", r.right - 14 * u, r.bottom - 10 * u, 13 * u, 0xFFC3CEDB, Paint.Align.RIGHT);
         c.restore();
     }
 
