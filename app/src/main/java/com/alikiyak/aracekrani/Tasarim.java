@@ -41,7 +41,8 @@ abstract class Tasarim {
     int suR;
     boolean asti;
     final String[] yk = new String[2], yn = new String[2], ya = new String[2], yl = new String[2], al = new String[2],
-            kis = new String[2];              // dar yerler: gün sayısı olmadan "26.12 · 42 km"
+            gi = new String[2], kis = new String[2],
+            gid = new String[2], yt = new String[2], ad2 = new String[2], yk2 = new String[2];   // "giden 42 km", "%84 · 27 L · 26.12", "LPG kalan", "kalan 220 km"              // dar yerler: gün sayısı olmadan "26.12 · 42 km"
     final int[] yy = new int[2];
     final boolean[] az = new boolean[2];
     static final String[] AD = {"LPG", "Benzin"};
@@ -120,7 +121,9 @@ abstract class Tasarim {
             String[] k = i == 0 ? e.lpg : e.benzin;
             az[i] = k != null && (i == 0 ? e.lpgAz : e.benzinAz);
             al[i] = e.alim[i].replace("Alım ", "");
-            kis[i] = al[i].replaceFirst(" · .* (?=\\S+ km$)", " · ");
+            gi[i] = e.yakitKm[i] == null || al[i].isEmpty() ? "" : e.yakitKm[i];
+            kis[i] = e.giden(i);
+            gid[i] = gi[i].isEmpty() ? "" : "giden " + gi[i] + " km";
             if (k == null) {
                 boolean km = e.yakitKm[i] != null;
                 yn[i] = km ? e.yakitKm[i] : "–"; yk[i] = km ? e.yakitKm[i] + " km" : "–";
@@ -130,6 +133,9 @@ abstract class Tasarim {
                 ya[i] = !k[0].endsWith(" km") ? "" : k[3].startsWith("Son ölçüm") ? "son ölçüm" : "kalan km";
                 yy[i] = KadranCizici.yuzde(k[1]); yl[i] = k[1] + " · " + k[2];
             }
+            boolean say = k != null && !ya[i].isEmpty();
+            ad2[i] = say ? AD[i] + " kalan" : AD[i]; yk2[i] = say ? "kalan " + yk[i] : yk[i];
+            yt[i] = yl[i] + (al[i].isEmpty() ? "" : " · " + al[i].replaceFirst(" · .*", ""));
         }
         kv[0] = e.yol + " km"; kv[1] = e.bugun + " km"; kv[2] = e.ay + " km"; kv[3] = e.toplam + " km";
         kv[4] = e.tuketim[0].isEmpty() ? "–" : e.tuketim[0]; kv[5] = e.tlKm[0].isEmpty() ? "–" : e.tlKm[0];
@@ -267,24 +273,34 @@ abstract class Tasarim {
         pompa(a - r * .15, b + r * .92, r / 60, hue(i));
         if (z > 0) {
             sig(AD[i] + "  " + yl[i], a, b + r + d1, z, r * 2.6, fg, O);
-            if (!al[i].isEmpty()) sii(r < 56 ? kis[i] : al[i], a, b + r + d1 + 18, z - 2, r * 2.5, dim, O);
+            if (!al[i].isEmpty()) sig(kis[i], a, b + r + d1 + 18, z - 1, r * 2.5, fg, O);
         }
         dyn = ilk;
     }
-    String yAlt(int i) { return yl[i] + (al[i].isEmpty() ? "" : " · " + al[i]); }
+    String yAlt(int i) { return yl[i] + (kis[i].isEmpty() ? "" : " · " + kis[i]); }
+    /** Tek satır: giden km iri ve parlak, arkasından yüzde, litre, tarih */
+    void yAlt2(int i, double a, double b, double z, double w) {
+        double x = a;
+        if (!gid[i].isEmpty()) { tx(gid[i], x, b, z + 2, fg, S); x += p.measureText(gid[i]); }
+        sii((x > a ? " · " : "") + yt[i], x, b, z, a + w - x, dim, S);
+    }
     /** dil > 0: dilimli çubuk */
     void yBar(int i, double a, double b, double w, double h, int dil) {
         boolean ilk = dyn;
         yer(EkranCizici.YAKIT, a - 6, b - 4, w + 12, h + 58);
-        tx(AD[i], a + 32, b + 19, 18, fg, S);
         double y = b + 32, e1 = dil > 0 ? w / dil : 0;
         if (dil == 0) rr(a, y, w, h, h / 2, line); else for (int q = 0; q < dil; q++) rr(a + q * e1, y, e1 - 4, h, 3, line);
         dyn = true;
-        pompa(a + 2, b + 18, 1.05, hue(i));
-        sig(yk[i], a + w, b + 20, 26, w * .5, az[i] ? red : fg, G);
+        boolean say = ya[i].equals("kalan km") || ya[i].equals("son ölçüm"), genis = say && w >= 250 && !gi[i].isEmpty();
+        if (genis) tx(AD[i], a, b + 19, 18, hue(i), S);       // iki km sığsın diye pompa simgesi yok
+        else { pompa(a + 2, b + 18, 1.05, hue(i)); tx(AD[i], a + 32, b + 19, 18, fg, S); }
+        double x = a + w;
+        sig(yk[i], x, b + 20, genis ? 23 : 26, w * .5, az[i] ? red : fg, G); x -= p.measureText(yk[i]) + 5;
+        if (say) { ti("kalan", x, b + 19, genis ? 13 : 14, dim, G); x -= p.measureText("kalan") + 9; }
+        if (genis) { tx(gi[i], x, b + 20, 23, hue(i), G); x -= p.measureText(gi[i]) + 5; ti("giden", x, b + 19, 13, fg, G); }
         if (dil == 0) { if (yy[i] > 0) rr(a, y, Math.max(h, w * yy[i] / 100), h, h / 2, hue(i)); }
         else for (int q = 0; q < dil && q < dil * yy[i] / 100.0; q++) rr(a + q * e1, y, e1 - 4, h, 3, hue(i));
-        sii(yAlt(i), a, y + h + 19, 14, w, dim, S);
+        if (genis) sii(yl[i] + " · " + al[i], a, y + h + 19, 14, w, dim, S); else yAlt2(i, a, y + h + 19, 14, w);
         dyn = ilk;
     }
     void kmS(double a, double b, double w, double h, int zem, double z, boolean ara, int... l) {

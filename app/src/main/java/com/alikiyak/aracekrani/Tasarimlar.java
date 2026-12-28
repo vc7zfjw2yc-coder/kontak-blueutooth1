@@ -112,7 +112,7 @@ final class Tasarimlar extends Tasarim {
             double a = i == 0 ? 438 : 586;
             cerceve5(a, 278, 56); yer(EkranCizici.YAKIT, a - 70, 210, 140, 180);
             Ko f = ko(); f.iz = f.dolu = f.say = false; f.w = 3; f.ib = true; f.i0 = -8; f.iw = 4; kad(a, 278, 56, 100, 50, 5, yy[i], f);
-            dyn = true; da(a, 278, 7, fg); sig(yk[i], a, 316, 15, 70, az[i] ? red : fg, O); sig(AD[i] + " · " + yl[i], a, 367, 15, 142, card, O); sii(al[i], a, 385, 13, 130, 0xFFE0CFA8, O); dyn = false;
+            dyn = true; da(a, 278, 7, fg); sii(ya[i].isEmpty() || yy[i] == 0 ? "" : "kalan", a, 268, 11, 50, 0xFF6B5A42, O); sig(yk[i], a, 316, 15, 70, az[i] ? red : fg, O); sig(AD[i] + " · " + yt[i], a, 367, 13, 142, card, O); sig(gid[i], a, 386, 16, 130, card, O); dyn = false;
         }
         rr(14, 414, 996, 68, 10, card); rs(14, 414, 996, 68, 10, 0xFF8D6A3D, 3); kmS(14, 416, 996, 62, 0, 19, true, 0, 1, 2, 3, 4, 5);
         dy(saatS, 512, 406, 20, card, O);
@@ -131,8 +131,8 @@ final class Tasarimlar extends Tasarim {
         egik(702, 66, 302, 250, card, K); harita(738, 160, 222, 142, 8); donus(730, 80, 1.02, acc, 0);
         for (int i = 0; i < 2; i++) {
             double a = i == 0 ? 20 : 506;
-            egik(a, 328, 498, 76, card, K); yer(EkranCizici.YAKIT, a, 328, 498, 76); tx(AD[i], a + 40, 361, 22, fg, S);
-            dyn = true; sii(yl[i], a + 40, 382, 13, 82, dim, S); if (!kis[i].isEmpty()) sii(kis[i], a + 34, 397, 13, 112, dim, S); sig(yk[i], a + 214, 371, 28, 82, az[i] ? red : fg, G); dyn = false;
+            egik(a, 328, 498, 76, card, K); yer(EkranCizici.YAKIT, a, 328, 498, 76); 
+            dyn = true; tx(AD[i], a + 42, 356, 20, fg, S); if (ad2[i] != AD[i]) ti("kalan", a + 214, 350, 14, dim, G); sii(yt[i], a + 38, 376, 13, 90, dim, S); if (!gid[i].isEmpty()) sig(gid[i], a + 34, 396, 16, 112, fg, S); sig(yk[i], a + 214, 376, 26, 78, az[i] ? red : fg, G); dyn = false;
             for (int q = 0; q < 20; q++) {
                 double X = a + 230 + q * 12.2; double[] n = {X + 7, 346, X + 16, 346, X + 4, 386, X - 5, 386};
                 pol(line, n); dyn = true; if (q < yy[i] / 5.0) pol(hue(i), n); dyn = false;
@@ -170,7 +170,7 @@ final class Tasarimlar extends Tasarim {
         for (int i = 0; i < 2; i++) {
             double q = i == 0 ? 176 : 724; yer(EkranCizici.YAKIT, q - 6, 290, 160, 124);
             rr(q, 300, 22, 110, 4, line); dyn = true; double h = 110 * yy[i] / 100.0; rr(q, 410 - h, 22, h, 4, hue(i));
-            ti(AD[i], q + 34, 318, 16, dim, S); sig(yk[i], q + 34, 348, 25, 112, hue(i), S); sig(yl[i], q + 34, 370, 14, 112, fg, S); sii(kis[i], q + 34, 390, 13, 112, dim, S); dyn = false;
+            ti(ad2[i], q + 34, 318, 16, dim, S); sig(yk[i], q + 34, 348, 25, 112, hue(i), S); sig(gid[i], q + 34, 370, 16, 112, fg, S); sii(yt[i], q + 34, 390, 13, 112, dim, S); dyn = false;
         }
         kmS(160, 430, 704, 60, 0, 18, true, 0, 1, 2, 3, 4, 5); br = 4; bs = line; sira(14, 502, 996, 84);
     }
@@ -192,7 +192,7 @@ final class Tasarimlar extends Tasarim {
         for (int i = 0; i < 2; i++) {
             double a = i == 0 ? 830 : 940; yer(EkranCizici.YAKIT, a - 52, 48, 104, 312);
             for (int q = 0; q < 16; q++) { rr(a - 36, 250 - q * 13, 72, 9, 1, line); dyn = true; if (q < 16 * yy[i] / 100.0) rr(a - 36, 250 - q * 13, 72, 9, 1, hue(i)); dyn = false; }
-            dyn = true; sig(yk[i], a, 290, 24, 104, az[i] ? red : fg, O); ti(AD[i], a, 312, 16, dim); sii(yl[i], a, 334, 14, 104, dim, O); sii(kis[i], a, 354, 13, 104, dim, O); dyn = false;
+            dyn = true; sig(yk[i], a, 290, 24, 104, az[i] ? red : fg, O); ti(ad2[i], a, 311, 15, dim); sig(gid[i], a, 334, 16, 104, fg, O); sii(yt[i], a, 354, 13, 106, dim, O); dyn = false;
         }
         saatT(885, 36, 26, O); donus(24, 382 - 4, .8, acc, 0);
         kmL(28, 440, 250, 62, 15, 0, 1); kmL(746, 376, 250, 124, 15, 2, 3, 4, 5); br = 4; bs = line; sira(14, 508, 996, 80);
@@ -238,10 +238,10 @@ final class Tasarimlar extends Tasarim {
         double[] R = {212, 176, 140, 104}, oran = {v / 200, rp / 7, yy[0] / 100.0, yy[1] / 100.0}; int[] K = {hr(acc), dr(M), hue(0), hue(1)};
         for (int i = 0; i < 4; i++) { dh(256, 240, R[i], 0xFF1A1A21, 28); dyn = true; if (oran[i] > .005) yay(256, 240, R[i], -90, -90 + 359.9 * oran[i], 28, K[i], true); dyn = false; }
         hiz(256, 268, 84, 160, fg); bir(256, 296, 16, dim); saatT(520, 58, 36, S);
-        String[] A = {"Hız", "Devir", "LPG", "Benzin"}, B = {hs + " km/sa", r3 + " /dk", yk[0] + " · " + yl[0], yk[1] + " · " + yl[1]};
+        String[] A = {"Hız", "Devir", "LPG", "Benzin"}, B = {hs + " km/sa", r3 + " /dk", yk2[0] + " · " + yl[0], yk2[1] + " · " + yl[1]};
         for (int i = 0; i < 4; i++) { double y = 100 + i * 44; ti(A[i], 552, y, 19, dim, S); dyn = true; da(530, y - 6, 9, K[i]); sig(B[i], 1000, y, 21, 340, i > 1 && az[i - 2] ? red : fg, G); dyn = false; }
         obdYer(520, 118, 484, 40); yer(EkranCizici.YAKIT, 520, 162, 484, 90);
-        dyn = true; sii("LPG " + al[0], 520, 259, 14, 260, dim, S); sii("Benzin " + al[1], 520, 276, 14, 260, dim, S); dyn = false; sa(1000, 268, 15, G, dim, 210);
+        dyn = true; sig("LPG " + kis[0], 520, 259, 15, 260, fg, S); sig("Benzin " + kis[1], 520, 277, 15, 260, fg, S); dyn = false; sa(1000, 268, 15, G, dim, 210);
         harita(520, 282, 484, 180, 22); donus(530, 290, .92, acc, 0xDB060608);
         kmS(14, 464, 996, 46, 0, 17, true, 0, 1, 2, 3, 4, 5); br = 37; bk = .95; bz = 12; sira(24, 516, 976, 74);
     }
@@ -290,7 +290,7 @@ final class Tasarimlar extends Tasarim {
         for (int i = 0; i < 2; i++) {
             double a = i == 0 ? 400 : 700; yer(EkranCizici.YAKIT, a - 6, 318, 282, 90); tx(i == 0 ? "LPG" : "BENZİN", a, 340, 17, dim, S);
             for (int q = 0; q < 18; q++) { rr(a + q * 15, 352, 11, 28, 1, line); dyn = true; if (q < 18 * yy[i] / 100.0) rr(a + q * 15, 352, 11, 28, 1, hue(i)); dyn = false; }
-            dyn = true; sig(yk[i], a + 270, 340, 22, 160, hue(i), G); sig(yAlt(i), a, 402, 15, 270, dim, S); dyn = false;
+            dyn = true; sig(yk2[i], a + 270, 340, 22, 190, hue(i), G); yAlt2(i, a, 402, 15, 270); dyn = false;
         }
         kmS(24, 420, 976, 60, 0, 19, true, 0, 1, 2, 3, 4, 5); br = 4; bs = line; sira(14, 500, 996, 88);
     }
@@ -304,8 +304,8 @@ final class Tasarimlar extends Tasarim {
         dy(r1, 168, 266, 44, dr(fg), O); ti("x1000 devir", 168, 290, 13, dim);
         yay(856, 250, 137, 150, 390, 12, line); yay(856, 250, 114, 150, 390, 12, line); yer(EkranCizici.YAKIT, 710, 104, 292, 292);
         dyn = true; yay(856, 250, 137, 150, 150 + 2.4 * yy[0], 12, hue(0)); yay(856, 250, 114, 150, 150 + 2.4 * yy[1], 12, hue(1));
-        sig("LPG " + yk[0], 856, 230, 21, 180, hue(0), O); sii(yl[0], 856, 249, 14, 180, dim, O); sii(al[0], 856, 266, 12, 180, dim, O);
-        sig("Benzin " + yk[1], 856, 296, 19, 180, hue(1), O); sii(yl[1], 856, 314, 14, 180, dim, O); sii(al[1], 856, 330, 12, 160, dim, O); dyn = false;
+        sig("LPG " + yk2[0], 856, 224, 19, 180, hue(0), O); sig(gid[0], 856, 245, 17, 180, fg, O); sii(yt[0], 856, 262, 13, 180, dim, O);
+        sig("Benzin " + yk2[1], 856, 292, 19, 180, hue(1), O); sig(gid[1], 856, 313, 17, 180, fg, O); sii(yt[1], 856, 330, 13, 160, dim, O); dyn = false;
         da(512, 222, 186, rg(512, 222, 186, rk(0xFF0B0C0E, 0xFF15171A, 0xFF2A2D33), 0, .7f, 1));
         Ko o = ko(); o.w = 8; o.izR = 0xFFE0162B; o.dolu = false; o.sz = 21; o.ib = true; o.i0 = 92; o.iw = 7; kad(512, 222, 186, 200, 20, 4, v, o);
         hiz(512, 250, 92, 170, fg); bir(512, 164, 16, dim); donus(424, 292, .74, fg, 0, 206);
@@ -331,7 +331,7 @@ final class Tasarimlar extends Tasarim {
         for (int i = 0; i < 2; i++) {
             double b = i == 0 ? 112 : 316;
             pol(Z, alti(656, b, 98)); altiDolu(656, b, 92, yy[i] / 100.0, (hue(i) & 0xFFFFFF) | 0x48000000); yer(EkranCizici.YAKIT, 572, b - 98, 168, 196);
-            dyn = true; pos(hue(i), 4, alti(656, b, 98)); ti(AD[i], 656, b - 38, 16, dim); sig(yk[i], 656, b + 4, 31, 140, az[i] ? red : fg, O); sig(yl[i], 656, b + 28, 14, 140, fg, O); sii(kis[i], 656, b + 48, 12, 110, dim, O); dyn = false;
+            dyn = true; pos(hue(i), 4, alti(656, b, 98)); ti(ad2[i], 656, b - 38, 15, dim); sig(yk[i], 656, b + 4, 31, 140, az[i] ? red : fg, O); sig(gid[i], 656, b + 27, 16, 140, fg, O); sii(yt[i], 656, b + 47, 12, 116, dim, O); dyn = false;
         }
         kendi = true; harita(756, 20, 254, 280, 0, new double[]{778, 20, 988, 20, 1010, 42, 1010, 278, 988, 300, 778, 300, 756, 278, 756, 42}, line, 2);
         atif(883, 294); donus(758, 312, 1.04, acc, 0); kmS(14, 424, 996, 60, Z, 19, true, 0, 1, 2, 3, 4, 5); bsek = 2; bs = line; sira(14, 496, 996, 96);
@@ -370,8 +370,8 @@ final class Tasarimlar extends Tasarim {
         cz(380, 30, 380, 460, 1.5, line); saatT(410, 72, 42, S); donus(404, 96, 1.16, acc2, 0); harita(410, 188, 280, 262, 12);
         cz(716, 30, 716, 460, 1.5, line);
         for (int i = 0; i < 2; i++) {
-            double b = i == 0 ? 60 : 170; yer(EkranCizici.YAKIT, 738, b - 20, 264, 100); ti(AD[i], 744, b, 17, dim, S); rr(744, b + 50, 252, 4, 0, line);
-            dyn = true; sig(yk[i], 744, b + 36, 34, 150, az[i] ? red : fg, S); sii(yl[i], 996, b + 34, 16, 100, dim, G); rr(744, b + 49, 252 * yy[i] / 100.0, 6, 0, hue(i)); if (!al[i].isEmpty()) ti("Alım " + al[i], 744, b + 74, 14, dim, S); dyn = false;
+            double b = i == 0 ? 60 : 170; yer(EkranCizici.YAKIT, 738, b - 20, 264, 100); rr(744, b + 50, 252, 4, 0, line);
+            dyn = true; ti(ad2[i], 744, b, 17, dim, S); sig(yk[i], 744, b + 36, 34, 150, az[i] ? red : fg, S); sii(yl[i], 996, b + 34, 16, 100, dim, G); rr(744, b + 49, 252 * yy[i] / 100.0, 6, 0, hue(i)); if (!gid[i].isEmpty()) { tx(gid[i], 744, b + 76, 18, fg, S); ti(al[i], 996, b + 75, 14, dim, G); } dyn = false;
         }
         kmL(744, 266, 252, 200, 15, 0, 1, 2, 3, 4, 5); cz(20, 484, 1004, 484, 1.5, line); bd = 1; bk = 1.1; sira(14, 492, 996, 96);
     }
@@ -411,7 +411,7 @@ final class Tasarimlar extends Tasarim {
             for (int q = 1; q < 10; q++) cz(X + 82, 20 + q * 33, X + 92, 20 + q * 33, 1.5, 0x66FFFFFF);
             dyn = true; sig(B[i], X + 48, 204, i == 0 ? 52 : 38, 84, BEY, O); sii(C[i], X + 48, 228, 15, 88, BEY, O); dyn = false; tx(A[i], X + 48, 376, 18, fg);
         }
-        for (int i = 0; i < 2; i++) { dyn = true; sii(yl[i], 292 + i * 112, 398, 14, 106, dim, O); sii(kis[i], 292 + i * 112, 416, 13, 106, dim, O); dyn = false; }
+        for (int i = 0; i < 2; i++) { dyn = true; sig(gid[i], 292 + i * 112, 399, 16, 106, fg, O); sii(yt[i], 292 + i * 112, 418, 13, 108, dim, O); dyn = false; }
         dyi(ak, 516, 398, 14, dim, O); if (e.ariza) dy("! Arıza", 516, 418, 15, red, O);
         yer(EkranCizici.YAKIT, 240, 20, 216, 400); obdYer(132, 20, 96, 370); obdYer(468, 20, 96, 400);
         saatT(600, 56, 34, S); harita(596, 76, 412, 220, 22); donus(604, 84, .92, acc, 0xDB070B0E); rr(596, 308, 412, 124, 22, card); kmL(612, 312, 180, 116, 14, 0, 1, 2); kmL(816, 312, 180, 116, 14, 3, 4, 5);
@@ -459,7 +459,7 @@ final class Tasarimlar extends Tasarim {
         } else donus(20, 160, .86, fg, 0, 222);
         for (int i = 0; i < 2; i++) {
             double a = i == 0 ? 250 : 540; yer(EkranCizici.YAKIT, a - 6, 326, 248, 76); ti(AD[i], a, 350, 18, dim, S);
-            dyn = true; sig(yk[i], a + 234, 350, 24, 150, az[i] ? red : fg, G); sii(yAlt(i), a, 396, 14, 234, dim, S); dyn = false;
+            dyn = true; sig(yk2[i], a + 234, 350, 22, 170, az[i] ? red : fg, G); yAlt2(i, a, 396, 14, 234); dyn = false;
             for (int q = 0; q < 20; q++) { rs(a + q * 11.8, 360, 8, 14, 0, line, 1); dyn = true; if (q < yy[i] / 5.0) rr(a + q * 11.8, 360, 8, 14, 0, hue(i)); dyn = false; }
         }
         kmS(20, 416, 984, 62, 0, 19, true, 0, 1, 2, 3, 4, 5); br = 6; bs = line; sira(14, 494, 996, 92);
@@ -527,7 +527,7 @@ final class Tasarimlar extends Tasarim {
         kure(220, 212, 196, v / 200, asti ? 0xFFFF6A5A : 0xFF3FE0FF, asti ? 0xFFB01010 : 0xFF0A5FD0); boolean es = asti; asti = false; hiz(220, 250, 146, 340, BEY); asti = es; bir(220, 290, 20, BEY);     // sıvı zaten kızarıyor, sayı beyaz kalsın
         kure(516, 104, 84, rp / 7, 0xFFFFC45A, 0xFFE06A10); dy(r3, 516, 112, 38, BEY, O); dyi("devir", 516, 136, 15, BEY, O); obdYer(432, 20, 168, 168);
         kure(488, 308, 90, yy[0] / 100.0, az[0] ? 0xFFFF6A5A : 0xFF5CC8FF, az[0] ? 0xFFB01010 : 0xFF1F5FE0); kure(678, 282, 80, yy[1] / 100.0, az[1] ? 0xFFFF6A5A : 0xFFFFD96A, az[1] ? 0xFFB01010 : 0xFFE09010);
-        dyn = true; for (int i = 0; i < 2; i++) { double a = i == 0 ? 488 : 678, b = i == 0 ? 304 : 272; sig(yk[i], a, b, 32, 140, BEY, O); sig(AD[i] + " " + yl[i], a, b + 22, 14, 142, BEY, O); sii(kis[i], a, b + 40, 13, 120, BEY, O); } dyn = false;
+        dyn = true; for (int i = 0; i < 2; i++) { double a = i == 0 ? 488 : 678, b = i == 0 ? 304 : 272; sig(ad2[i], a, b - 32, 14, 110, BEY, O); sig(yk[i], a, b, 32, 140, BEY, O); sig(gid[i], a, b + 23, 17, 142, BEY, O); sii(yt[i], a, b + 41, 13, 124, BEY, O); } dyn = false;
         yer(EkranCizici.YAKIT, 398, 218, 360, 180);
         harita(780, 16, 228, 196, 28); donus(774, 222, 1, acc, 0); saatT(894, 334, 28, O); sb(894, 370, O, 17); kmS(14, 420, 996, 64, card, 19, true, 0, 1, 2, 3, 4, 5); br = 46; sira(14, 496, 996, 92);
     }
@@ -603,8 +603,8 @@ final class Tasarimlar extends Tasarim {
             dyn = true; okCiz(872, 108, 1.1, fg); sig(e.donusYol, 872, 220, 36, 230, fg, O); sii(yolAd(), 872, 248, 16, 230, dim, O); yer(EkranCizici.HEDEF, 750, 30, 250, 230); dyn = false;
         } else donus(754, 90, 1, fg, 0, 244);
         for (int i = 0; i < 2; i++) {
-            double a = i == 0 ? 36 : 528; yer(EkranCizici.YAKIT, a - 6, 328, 470, 84); ti(AD[i], a, 356, 20, dim, S);
-            dyn = true; sig(yk[i], a + 190, 358, 28, 118, hue(i), G); sii(yAlt(i), a + 456, 356, 16, 250, dim, G); dyn = false;
+            double a = i == 0 ? 36 : 528; yer(EkranCizici.YAKIT, a - 6, 328, 470, 84); 
+            dyn = true; ti(ad2[i], a, 356, 18, dim, S); sig(yk[i], a + 218, 358, 28, 108, hue(i), G); if (!gid[i].isEmpty()) sig(gid[i], a + 344, 357, 18, 120, fg, G); sii(yt[i], a + 456, 356, 13, 108, dim, G); dyn = false;
             for (int q = 0; q < 38; q++) for (int j = 0; j < 3; j++) { da(a + 6 + q * 12, 374 + j * 12, 4.6, 0xFF1F1407); dyn = true; if (q < 38 * yy[i] / 100.0) da(a + 6 + q * 12, 374 + j * 12, 4.6, hue(i)); dyn = false; }
         }
         kmS(20, 414, 984, 66, 0, 19, true, 0, 1, 2, 3, 4, 5); br = 8; bs = line; sira(14, 500, 996, 88);

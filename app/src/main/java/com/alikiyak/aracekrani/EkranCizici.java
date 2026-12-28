@@ -310,6 +310,11 @@ class EkranCizici {
     int tasarim;
     private final Tasarimlar ts = new Tasarimlar(this, kd);
     private int tasarimYer;
+    /** Yakıtın altı: "giden 42 km · 26.12"; kayıt yoksa boş */
+    String giden(int i) {
+        String a = alim[i].replace("Alım ", "");
+        return a.isEmpty() || yakitKm[i] == null ? a : "giden " + yakitKm[i] + " km · " + a.replaceFirst(" · .*", "");
+    }
     void temaKoy(int n) { kd.temaKoy(n); }
     boolean tasarimVar() { return tasarim > 0 && W >= H * 1.25f; }
     boolean kadranVar() { return kadranli && W >= H * 1.25f; }

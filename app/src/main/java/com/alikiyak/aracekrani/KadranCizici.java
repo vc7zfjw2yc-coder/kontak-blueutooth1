@@ -257,7 +257,7 @@ final class KadranCizici {
             yazi(c, km ? "km önce alındı" : "Yakıt ekle", 0, 25, 13, r(SOLUK), false, 88);
             yazi(c, ad, 0, 78, 15, r(0xFFFFFFFE), true, 0);
         }
-        if (!e.alim[i].isEmpty()) yazi(c, e.alim[i].replace("Alım ", ""), 0, 96, 15, r(0xFFD5DFE9), false, 142);
+        if (!e.alim[i].isEmpty()) yazi(c, e.giden(i), 0, 97, 16, r(0xFFFFFFFE), true, 154);
         // LPG'ninki ana ekranda şeritte yazar; W yalnız CarPlay panelinde 0'dır, orada halkanın altında kalır
         if (!e.tlKm[i].isEmpty() && (i > 0 || W == 0)) yazi(c, e.tlKm[i], 0, e.alim[i].isEmpty() ? 98 : 114, 16, r(YAKIT_RENK[i][0]), true, 142);
         pompa(c, -9, 52, .95f, az && k != null ? EkranCizici.KIRMIZI : r(YAKIT_RENK[i][0]));

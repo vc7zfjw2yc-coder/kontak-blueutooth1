@@ -294,7 +294,7 @@ public class MainActivity extends Activity {
             double t = k.tuketim(i);
             cz.tuketim[i] = t > 0 ? String.format(TR, "%.1f L/100", t) : "";
             cz.tlKm[i] = t > 0 && f.tlKm > 0 ? String.format(TR, "%.2f ₺/km", f.tlKm) : "";
-            cz.alim[i] = f == null ? "" : "Alım " + gunAy.format(new Date(f.saat)) + " · " + gidilen(KmHesap.gunFarki(f.saat, n)) + cz.yakitKm[i] + " km";
+            cz.alim[i] = f == null ? "" : "Alım " + gunAy.format(new Date(f.saat)) + " · " + onceYaz(KmHesap.gunFarki(f.saat, n));
             cz.yakitAlt[i] = f == null ? "" : gunAy.format(new Date(f.saat)) + " · " + Bicim.km0(f.metre) + " km · " + gunYaz(KmHesap.gunFarki(f.saat, n));
         }
         String h = ayar.getString("harita", "");
@@ -343,8 +343,6 @@ public class MainActivity extends Activity {
         return f;
     }
     private static String onceYaz(long g) { return g <= 0 ? "bugün" : g == 1 ? "dün" : g + " gün"; }
-    /** Alımdan beri: "bugün 12 km", "dünden beri 42 km", "12 günde 312 km" */
-    private static String gidilen(long g) { return g <= 0 ? "bugün " : g == 1 ? "dünden beri " : g + " günde "; }
     private static String gunYaz(long g) { return g == 0 ? "bugün" : g + " gün"; }
 
     // ---- yakıt ----
