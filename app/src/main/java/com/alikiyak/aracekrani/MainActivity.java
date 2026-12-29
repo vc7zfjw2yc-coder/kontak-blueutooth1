@@ -285,6 +285,7 @@ public class MainActivity extends Activity {
         cz.ham = "GPS " + Bicim.km1(k.hamToplam) + " km · " + oranYazi(k);
         KmHesap.Yolculuk y = k.simdi;
         cz.yol = Bicim.km1(y == null ? 0 : y.metre);
+        cz.gunTl = tl(k.bugun(n) / 1000 * k.kmTl());
         cz.ayTl = tl(k.ay(n) / 1000 * k.kmTl());
         cz.yolTl = tl(k.tutar(y));
         cz.sure = y == null ? "0 dk" : Bicim.sure(y.son - y.bas);

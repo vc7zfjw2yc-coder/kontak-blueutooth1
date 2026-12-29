@@ -321,6 +321,9 @@ class EkranCizici {
     String yolTl = "";
     /** Bu ayki yolun yaklaşık yakıt tutarı */
     String ayTl = "";
+    /** Bugünkü yolun yaklaşık yakıt tutarı */
+    String gunTl = "";
+    String gunYazi() { return bugun + " km" + (gunTl.isEmpty() ? "" : " · " + gunTl); }
     String ayYazi() { return ay + " km" + (ayTl.isEmpty() ? "" : " · " + ayTl); }
     static final int PARA = 0xFF4ADE80;                      // tutarların rengi
     String yolYazi() { return yol + " km" + (yolTl.isEmpty() ? "" : " · " + yolTl); }

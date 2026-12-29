@@ -137,7 +137,7 @@ abstract class Tasarim {
             ad2[i] = say ? AD[i] + " kalan" : AD[i]; yk2[i] = say ? "kalan " + yk[i] : yk[i];
             yt[i] = yl[i] + (al[i].isEmpty() ? "" : " · " + al[i].replaceFirst(" · .*", ""));
         }
-        kv[0] = e.yolYazi(); kv[1] = e.bugun + " km"; kv[2] = e.ayYazi(); kv[3] = e.toplam + " km";
+        kv[0] = e.yolYazi(); kv[1] = e.gunYazi(); kv[2] = e.ayYazi(); kv[3] = e.toplam + " km";
         kv[4] = e.tuketim[0].isEmpty() ? "–" : e.tuketim[0]; kv[5] = e.tlKm[0].isEmpty() ? "–" : e.tlKm[0];
     }
 
