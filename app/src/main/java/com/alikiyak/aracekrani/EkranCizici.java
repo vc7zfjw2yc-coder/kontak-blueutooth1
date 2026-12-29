@@ -208,7 +208,7 @@ class EkranCizici {
         // yolculuk
         RectF y = yolKart;
         kart(c, y, basili == YOLCULUK ? KART2 : KART);
-        yazi(c, "Bu yolculuk", y.left + 24 * u, y.centerY() - 32 * u, 19, SOLUK, false, S, 0);
+        yazi(c, "Bu yolculuk" + (yolTl.isEmpty() ? "" : " · " + yolTl), y.left + 24 * u, y.centerY() - 32 * u, 19, SOLUK, false, S, 0);
         yazi(c, yol + " km", y.left + 24 * u, y.centerY() + 15 * u, 44, YAZI, true, S, y.width() * .42f);
         yazi(c, ham, y.left + 24 * u, y.centerY() + 42 * u, 17, SOLUK, false, S, y.width() * .44f);
         float ex = y.left + y.width() * .52f, dx = y.right - 24 * u;
@@ -317,6 +317,9 @@ class EkranCizici {
         String a = alim[i].replace("Alım ", "");
         return a.isEmpty() || yakitKm[i] == null ? a : "giden " + yakitKm[i] + " km · " + a.replaceFirst(" · .*", "");
     }
+    /** Bu yolculukta yakılanın yaklaşık tutarı, "28,5 ₺"; bilinmiyorsa boş */
+    String yolTl = "";
+    String yolYazi() { return yol + " km" + (yolTl.isEmpty() ? "" : " · " + yolTl); }
     void temaKoy(int n) { kd.temaKoy(n); }
     boolean tasarimVar() { return tasarim > 0 && W >= H * 1.25f; }
     boolean kadranVar() { return kadranli && W >= H * 1.25f; }

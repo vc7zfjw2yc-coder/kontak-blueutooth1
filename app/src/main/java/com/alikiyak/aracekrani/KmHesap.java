@@ -18,6 +18,7 @@ public class KmHesap {
     public static class Yolculuk {
         public long bas, son, hareketMs;
         public double metre, enYuksek;
+        public double tutar;             // bittiğinde yakılan yakıtın yaklaşık tutarı (₺), bilinmiyorsa 0
         public double ortalama() { return hareketMs < 1000 ? 0 : metre / (hareketMs / 1000.0) * 3.6; }
     }
 
@@ -52,6 +53,7 @@ public class KmHesap {
 
     /** hizMs &lt; 0: GPS hız vermedi. el: açılıştan beri ms, saat: gerçek saat ms */
     public void konum(double la, double lo, double hata, double hizMs, long el, long saat) {
+        elSon = el;
         if (hata > 50) return;
         molaKontrol(saat);
         if (!canli) {
@@ -102,13 +104,43 @@ public class KmHesap {
 
     /** Yolculuğa ve güne işler (gösterge değişmez) */
     private void yolaEkle(double m, long ms, double v, long saat) {
+        // Araç, OBD bağlanmadan yola çıkmış olabilir: durduğu sürede motor da çalışmıyorduysa bu yeni yolculuktur
+        if (simdi != null && motorSaat >= simdi.bas && durmus(saat) && gecen(saat, motorSaat, elSon, motorEl) >= STOP_MS) bitir();
         if (simdi == null) { simdi = new Yolculuk(); simdi.bas = saat - ms; }
+        yolEl = elSon;
         simdi.metre += m; simdi.hareketMs += ms; simdi.son = saat;
         if (v * 3.6 > simdi.enYuksek) simdi.enYuksek = v * 3.6;
         String g = gun(saat);
         Double e = gunler.get(g);
         gunler.put(g, (e == null ? 0 : e) + m);
     }
+
+    // ---- motor durup yeniden çalışınca yeni yolculuk ----
+    public static final long STOP_MS = 3 * 60 * 1000L;    // kısa istop (kapıda inip binme) yolculuğu bölmez
+    public long motorSaat, motorEl = -1;                  // motorun çalıştığı son an
+    public long yolEl = -1;                               // son yol eklenen an (açılıştan beri ms)
+    private long elSon = -1;
+    /** Geçen süre. Araç ekranının saati düzeltilince sıçrayabildiği için açılış sayacı esas, cihaz yeniden açıldıysa saat */
+    private static long gecen(long saat, long once, long el, long onceEl) { return onceEl >= 0 && el >= onceEl ? el - onceEl : saat - once; }
+    private boolean durmus(long saat) { return simdi != null && gecen(saat, simdi.son, elSon, yolEl) >= STOP_MS; }
+
+    /** Motor şu an çalışıyor (OBD devri) */
+    public void motor(long saat, long el) {
+        elSon = el;
+        if (motorSaat > 0 && gecen(saat, motorSaat, el, motorEl) >= STOP_MS && durmus(saat)) bitir();
+        motorSaat = saat; motorEl = el;
+    }
+    /** Cihaz (kontakla birlikte) bu kadar süre uyumuş */
+    public void uyandi(long sure, long saat, long el) {
+        elSon = el;
+        if (sure >= STOP_MS && durmus(saat)) bitir();
+    }
+    /** Yakılan yakıtın km başına ücreti: son LPG dolumundan, yoksa benzinden; bilinmiyorsa 0 */
+    public double kmTl() {
+        for (int i = 0; i < 2; i++) { Yakit f = sonYakit(i); if (f != null && f.tlKm > 0 && tuketim(i) > 0) return f.tlKm; }
+        return 0;
+    }
+    public double tutar(Yolculuk y) { return y == null ? 0 : y.metre / 1000 * kmTl(); }
 
     public void molaKontrol(long saat) {
         if (simdi != null && Math.abs(saat - simdi.son) > MOLA_MS) bitir();
@@ -122,6 +154,7 @@ public class KmHesap {
     public void bitir() {
         if (simdi == null) return;
         if (simdi.metre >= 300) {
+            simdi.tutar = tutar(simdi);
             gecmis.add(0, simdi);
             while (gecmis.size() > 500) gecmis.remove(gecmis.size() - 1);
             gecmisDegisti = true;
@@ -271,7 +304,7 @@ public class KmHesap {
 
     // ---- kayıt ----
     static String yolYaz(Yolculuk y) {
-        return y.bas + ";" + y.son + ";" + y.hareketMs + ";" + y.metre + ";" + y.enYuksek;
+        return y.bas + ";" + y.son + ";" + y.hareketMs + ";" + y.metre + ";" + y.enYuksek + ";" + y.tutar;
     }
     static Yolculuk yolOku(String s) {
         try {
@@ -279,6 +312,7 @@ public class KmHesap {
             Yolculuk y = new Yolculuk();
             y.bas = Long.parseLong(p[0]); y.son = Long.parseLong(p[1]); y.hareketMs = Long.parseLong(p[2]);
             y.metre = Double.parseDouble(p[3]); y.enYuksek = Double.parseDouble(p[4]);
+            if (p.length > 5) y.tutar = Double.parseDouble(p[5]);
             return y;
         } catch (RuntimeException e) { return null; }
     }

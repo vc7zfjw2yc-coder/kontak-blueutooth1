@@ -32,6 +32,9 @@ final class Depo {
         k.lat = say(p, "lat", 0);
         k.lon = say(p, "lon", 0);
         k.konumVar = p.contains("lat");
+        k.motorSaat = p.getLong("motorSaat", 0);
+        k.motorEl = p.getLong("motorEl", -1);
+        k.yolEl = p.getLong("yolEl", -1);
         k.simdi = KmHesap.yolOku(p.getString("simdi", ""));
         k.gunOku(p.getString("gunler", ""));
         k.yakitOku(p.getString("yakit", ""));
@@ -52,6 +55,7 @@ final class Depo {
                 .putString("sonAyar", "" + km.sonAyar).putString("hamBeri", "" + km.hamBeri)
                 .putString("hamToplam", "" + km.hamToplam)
                 .putString("simdi", km.simdi == null ? "" : KmHesap.yolYaz(km.simdi))
+                .putLong("motorSaat", km.motorSaat).putLong("motorEl", km.motorEl).putLong("yolEl", km.yolEl)
                 .putString("gunler", km.gunYaz())
                 .putString("yakit", km.yakitYaz())
                 .putString("elleFark", "" + km.elleFark).putLong("elleSaat", km.elleSaat)

@@ -285,6 +285,7 @@ public class MainActivity extends Activity {
         cz.ham = "GPS " + Bicim.km1(k.hamToplam) + " km · " + oranYazi(k);
         KmHesap.Yolculuk y = k.simdi;
         cz.yol = Bicim.km1(y == null ? 0 : y.metre);
+        cz.yolTl = tl(k.tutar(y));
         cz.sure = y == null ? "0 dk" : Bicim.sure(y.son - y.bas);
         cz.ort = Math.round(y == null ? 0 : y.ortalama()) + " km/sa";
         cz.enYuksek = enYuksekYazi(y);
@@ -623,20 +624,21 @@ public class MainActivity extends Activity {
         a.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, k));
     }
 
+    private static String tl(double t) { return t < .05 ? "" : String.format(TR, t < 100 ? "%.1f ₺" : "%.0f ₺", t); }
     private void yolculuklar() {
         final KmHesap k = Depo.km(this);
         SimpleDateFormat f = new SimpleDateFormat("d MMMM EEE, HH:mm", TR), s = new SimpleDateFormat("HH:mm", TR);
         f.setTimeZone(TimeZone.getTimeZone("Europe/Istanbul"));
         s.setTimeZone(TimeZone.getTimeZone("Europe/Istanbul"));
         List<String> l = new ArrayList<>();
-        l.add("Bu yolculuk: " + Bicim.km1(k.simdi == null ? 0 : k.simdi.metre) + " km\nGPS ile toplam (ham): " + Bicim.km1(k.hamToplam)
+        l.add("Bu yolculuk: " + Bicim.km1(k.simdi == null ? 0 : k.simdi.metre) + " km" + (k.tutar(k.simdi) >= .05 ? ", yakıt yaklaşık " + tl(k.tutar(k.simdi)) : "") + "\nGPS ile toplam (ham): " + Bicim.km1(k.hamToplam)
                 + " km\nTahmini km (gösterge): " + Bicim.km0(k.toplam) + " km\nDüzeltme oranı " + oranYazi(k)
                 + (ayar.contains("telefon") ? " (iPhone'dan)" : ""));
         for (KmHesap.Yolculuk y : k.gecmis)
             l.add(f.format(new Date(y.bas)) + "–" + s.format(new Date(y.son)) + "\n" + Bicim.km1(y.metre) + " km, "
-                    + Bicim.sure(y.son - y.bas) + ", ortalama " + Math.round(y.ortalama()) + ", en yüksek " + enYuksekYazi(y));
+                    + Bicim.sure(y.son - y.bas) + ", ortalama " + Math.round(y.ortalama()) + ", en yüksek " + enYuksekYazi(y) + (y.tutar >= .05 ? "\nYakıt yaklaşık " + tl(y.tutar) : ""));
         AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("Yolculuk takibi").setPositiveButton("Kapat", null);
-        if (k.gecmis.isEmpty()) l.add("Henüz biten yolculuk yok. Araç 10 dakika durunca yolculuk buraya kaydedilir.");
+        if (k.gecmis.isEmpty()) l.add("Henüz biten yolculuk yok. Motor 3 dakikadan uzun kapalı kalınca ya da araç 10 dakika durunca yolculuk buraya kaydedilir.");
         b.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, l), null);
         if (k.simdi != null) b.setNeutralButton("Bu yolculuğu bitir", (d, w) -> { k.bitir(); Depo.kaydet(this); doldur(); ekran.invalidate(); });
         b.show();

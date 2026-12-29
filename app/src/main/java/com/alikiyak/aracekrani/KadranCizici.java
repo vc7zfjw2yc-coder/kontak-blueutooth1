@@ -199,7 +199,7 @@ final class KadranCizici {
         halkaCiz(c, 0, mx - ra, ry, e.lpg, e.lpgAz);
         halkaCiz(c, 1, mx + ra, ry, e.benzin, e.benzinAz);
         // km şeridi
-        String[] d = {e.yol + " km", e.bugun + " km", e.ay + " km", e.toplam + " km", e.tuketim[0].isEmpty() ? "–" : e.tuketim[0]};
+        String[] d = {e.yolYazi(), e.bugun + " km", e.ay + " km", e.toplam + " km", e.tuketim[0].isEmpty() ? "–" : e.tuketim[0]};
         for (int i = 0; i < 5; i++) {
             float x = 14 + (W - 28) * SERIT_YER[i], en = (W - 28) * (SERIT_YER[i + 1] - SERIT_YER[i]);
             if (i < 4 || e.tlKm[0].isEmpty()) { yazi(c, d[i], x + en / 2, seritY + 48, 20, r(0xFFFFFFFE), true, en - 12); continue; }

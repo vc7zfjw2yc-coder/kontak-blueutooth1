@@ -180,6 +180,11 @@ public class SurusServisi extends Service implements LocationListener {
             if (!gpsVar()) km.bosluk = true;
             km.bostaKontrol(Saat.simdi());
             long n = SystemClock.elapsedRealtime();
+            // Kontak kapanınca cihaz uyur, uygulama da durur: bu sayaç o kadar süre yazılmamıştır
+            long canli = Depo.ayar(SurusServisi.this).getLong("canliEl", 0);
+            if (canli > 0 && n > canli) km.uyandi(n - canli, Saat.simdi(), n);
+            ObdOku.Deger od = ObdOku.taze();
+            if (od != null && od.devir > 200) km.motor(Saat.simdi(), n);
             // Saniyede bir çalışan sayaç uzun süre durmuşsa cihaz uyumuştur; bazı ekranlar bunu yayınla bildirmiyor
             if (sonTik > 0 && n - sonTik > 20000 && n - acilisT > 20000) acilis("uykudan uyandı, " + (n - sonTik) / 60000 + " dk uyumuş");
             sonTik = n;
