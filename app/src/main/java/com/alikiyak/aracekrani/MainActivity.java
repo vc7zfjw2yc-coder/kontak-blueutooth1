@@ -285,6 +285,7 @@ public class MainActivity extends Activity {
         cz.ham = "GPS " + Bicim.km1(k.hamToplam) + " km · " + oranYazi(k);
         KmHesap.Yolculuk y = k.simdi;
         cz.yol = Bicim.km1(y == null ? 0 : y.metre);
+        cz.ayTl = tl(k.ay(n) / 1000 * k.kmTl());
         cz.yolTl = tl(k.tutar(y));
         cz.sure = y == null ? "0 dk" : Bicim.sure(y.son - y.bas);
         cz.ort = Math.round(y == null ? 0 : y.ortalama()) + " km/sa";
@@ -624,7 +625,7 @@ public class MainActivity extends Activity {
         a.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, k));
     }
 
-    private static String tl(double t) { return t < .05 ? "" : String.format(TR, t < 100 ? "%.1f ₺" : "%.0f ₺", t); }
+    private static String tl(double t) { return t < .05 ? "" : String.format(TR, t < 100 ? "%.1f ₺" : "%,.0f ₺", t); }
     private void yolculuklar() {
         final KmHesap k = Depo.km(this);
         SimpleDateFormat f = new SimpleDateFormat("d MMMM EEE, HH:mm", TR), s = new SimpleDateFormat("HH:mm", TR);

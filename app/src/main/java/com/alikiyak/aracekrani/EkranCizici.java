@@ -319,6 +319,10 @@ class EkranCizici {
     }
     /** Bu yolculukta yakılanın yaklaşık tutarı, "28,5 ₺"; bilinmiyorsa boş */
     String yolTl = "";
+    /** Bu ayki yolun yaklaşık yakıt tutarı */
+    String ayTl = "";
+    String ayYazi() { return ay + " km" + (ayTl.isEmpty() ? "" : " · " + ayTl); }
+    static final int PARA = 0xFF4ADE80;                      // tutarların rengi
     String yolYazi() { return yol + " km" + (yolTl.isEmpty() ? "" : " · " + yolTl); }
     void temaKoy(int n) { kd.temaKoy(n); }
     boolean tasarimVar() { return tasarim > 0 && W >= H * 1.25f; }

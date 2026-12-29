@@ -60,7 +60,7 @@ final class UstteCizici {
         boolean o = e.obd != null;
         kd.yazi(c, o ? e.obd[0] + " devir" : "OBD yok", 78, 262 + 2 * ek, 17, o ? e.obdRenk[0] : KadranCizici.SOLUK, true, 138);
         kd.yazi(c, o ? "Su " + e.obd[1] : "Su –", 224, 262 + 2 * ek, 17, o ? e.obdRenk[1] : KadranCizici.SOLUK, true, 138);
-        kd.yazi(c, e.yolYazi(), 78, 313 + 2 * ek, 21, -1, true, 138);
+        kd.ikili(c, e.yolYazi(), 78, 313 + 2 * ek, 21, -1, EkranCizici.PARA, 138);
         kd.yazi(c, e.bugun + " km", 224, 313 + 2 * ek, 21, -1, true, 138);
         kd.halkaCiz(c, 0, 78, 391 + 3 * ek, e.lpg, e.lpgAz);
         kd.halkaCiz(c, 1, 224, 391 + 3 * ek, e.benzin, e.benzinAz);

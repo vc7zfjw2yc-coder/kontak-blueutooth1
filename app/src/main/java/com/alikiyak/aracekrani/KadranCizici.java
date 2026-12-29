@@ -199,10 +199,10 @@ final class KadranCizici {
         halkaCiz(c, 0, mx - ra, ry, e.lpg, e.lpgAz);
         halkaCiz(c, 1, mx + ra, ry, e.benzin, e.benzinAz);
         // km şeridi
-        String[] d = {e.yolYazi(), e.bugun + " km", e.ay + " km", e.toplam + " km", e.tuketim[0].isEmpty() ? "–" : e.tuketim[0]};
+        String[] d = {e.yolYazi(), e.bugun + " km", e.ayYazi(), e.toplam + " km", e.tuketim[0].isEmpty() ? "–" : e.tuketim[0]};
         for (int i = 0; i < 5; i++) {
             float x = 14 + (W - 28) * SERIT_YER[i], en = (W - 28) * (SERIT_YER[i + 1] - SERIT_YER[i]);
-            if (i < 4 || e.tlKm[0].isEmpty()) { yazi(c, d[i], x + en / 2, seritY + 48, 20, r(0xFFFFFFFE), true, en - 12); continue; }
+            if (i < 4 || e.tlKm[0].isEmpty()) { ikili(c, d[i], x + en / 2, seritY + 48, 20, r(0xFFFFFFFE), Tasarim.ters(r(0xFFFFFFFE)) == -1 ? 0xFF15803D : EkranCizici.PARA, en - 12); continue; }
             yazi(c, d[i], x + en * .27f, seritY + 48, 20, r(0xFFFFFFFE), true, en * .46f);      // LPG: tüketim ve km başına TL yan yana
             yazi(c, e.tlKm[0], x + en * .74f, seritY + 48, 20, r(YAKIT_RENK[0][0]), true, en * .46f);
         }
@@ -445,6 +445,16 @@ final class KadranCizici {
     }
     void yazi(Canvas c, String s, float x, float y, float boy, int renk, boolean k, float en) { yaz(c, s, x, y, boy, renk, k, en, Paint.Align.CENTER); }
     void solYazi(Canvas c, String s, float x, float y, float boy, int renk, boolean k, float en) { yaz(c, s, x, y, boy, renk, k, en, Paint.Align.LEFT); }
+    /** "5,4 km · 28,5 ₺": tutar ayrı renkte, ortalı */
+    void ikili(Canvas c, String s, float x, float y, float boy, int renk, int renkT, float en) {
+        int n = s.indexOf(" · ");
+        if (n < 0) { yazi(c, s, x, y, boy, renk, true, en); return; }
+        p.setTypeface(e.kalin); p.setTextSize(boy);
+        float w = p.measureText(s) + boy * .2f;
+        if (w > en) { boy *= en / w; w = en; p.setTextSize(boy); }
+        solYazi(c, s.substring(0, n + 2), x - w / 2, y, boy, renk, true, 0);
+        yaz(c, s.substring(n + 3), x + w / 2, y, boy, renkT, true, 0, Paint.Align.RIGHT);
+    }
     private void yaz(Canvas c, String s, float x, float y, float boy, int renk, boolean k, float en, Paint.Align a) {
         p.setShader(null); p.setStyle(Paint.Style.FILL); p.setColor(renk); p.setTypeface(k ? e.kalin : e.ince); p.setTextAlign(a); p.setTextSize(boy);
         float w = p.measureText(s);

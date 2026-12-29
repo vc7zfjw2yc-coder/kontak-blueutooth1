@@ -137,7 +137,7 @@ abstract class Tasarim {
             ad2[i] = say ? AD[i] + " kalan" : AD[i]; yk2[i] = say ? "kalan " + yk[i] : yk[i];
             yt[i] = yl[i] + (al[i].isEmpty() ? "" : " · " + al[i].replaceFirst(" · .*", ""));
         }
-        kv[0] = e.yolYazi(); kv[1] = e.bugun + " km"; kv[2] = e.ay + " km"; kv[3] = e.toplam + " km";
+        kv[0] = e.yolYazi(); kv[1] = e.bugun + " km"; kv[2] = e.ayYazi(); kv[3] = e.toplam + " km";
         kv[4] = e.tuketim[0].isEmpty() ? "–" : e.tuketim[0]; kv[5] = e.tlKm[0].isEmpty() ? "–" : e.tlKm[0];
     }
 
@@ -164,6 +164,22 @@ abstract class Tasarim {
     double ti(String s, double a, double b, double z, int r) { return yaz(s, a, b, z, r, O, false, 0); }
     double sig(String s, double a, double b, double z, double en, int r, int h) { return yaz(s, a, b, z, r, h, true, en); }
     double sii(String s, double a, double b, double z, double en, int r, int h) { return yaz(s, a, b, z, r, h, false, en); }
+    /** Tutarların yeşili; açık zeminde koyusu */
+    int para() { return ters(fg) == -1 ? 0xFF15803D : EkranCizici.PARA; }
+    /** Km satırı: "903,6 km · 4.762 ₺" ise tutar rT renginde; dar yerde önce km'nin ondalığı atılır, sonra yazı küçülür */
+    void deger(int j, double a, double b, double z, double en, int r, int rT, int h) {
+        String s = kv[j];
+        int n = s.indexOf(" · ");
+        if (n < 0 || j > 3) { sig(s, a, b, z, en, j == 5 ? lpg : r, h); return; }
+        p.setTypeface(e.kalin); p.setTextSize((float) z);
+        if (j == 2 && p.measureText(s) > en) { s = s.replaceFirst(",\\d km", " km"); n = s.indexOf(" · "); }
+        float w = p.measureText(s) + (float) z * .2f;
+        if (w * .82 > en) { s = s.replaceFirst(" km", ""); n = s.indexOf(" · "); w = p.measureText(s) + (float) z * .2f; }   // çok dar: "903 · 4.762 ₺"
+        if (w > en) { z *= en / w; w = (float) en; }
+        double x = h == O ? a - w / 2 : h == G ? a - w : a;
+        tx(s.substring(0, n + 2), x, b, z, r, S);
+        tx(s.substring(n + 3), x + w, b, z, rT, G);
+    }
     private double yaz(String s, double a, double b, double z, int r, int h, boolean k, double en) {
         p.setShader(null); p.setStyle(Paint.Style.FILL); p.setColor(r); p.setTypeface(k ? e.kalin : e.ince); p.setTextSize((float) z);
         p.setTextAlign(h == O ? Paint.Align.CENTER : h == S ? Paint.Align.LEFT : Paint.Align.RIGHT);
@@ -314,7 +330,7 @@ abstract class Tasarim {
             if (l[j] > 3) yer(EkranCizici.YAKIT, a + e1 * j, b, e1, h);
         }
         dyn = true;
-        for (int j = 0; j < l.length; j++) sig(kv[l[j]], a + e1 * (j + .5), b + h * .8, z, e1 - 10, l[j] == 5 ? lpg : fg, O);
+        for (int j = 0; j < l.length; j++) deger(l[j], a + e1 * (j + .5), b + h * .8, z, e1 - 8, fg, para(), O);
         dyn = ilk;
     }
     void kmL(double a, double b, double w, double h, double z, int... l) {
@@ -327,7 +343,10 @@ abstract class Tasarim {
             if (l[j] > 3) yer(EkranCizici.YAKIT, a - 6, b + e1 * j, w + 12, e1);
         }
         dyn = true;
-        for (int j = 0; j < l.length; j++) sig(kv[l[j]], a + w, b + e1 * (j + .5) + 6, z + 3, w * .56, l[j] == 5 ? lpg : fg, G);
+        for (int j = 0; j < l.length; j++) {
+            double y = b + e1 * (j + .5) + 6;
+            deger(l[j], a + w, y, z + 3, w - sii(KA[l[j]], -999, y, z, 0, 0, S) - 8, fg, para(), G);
+        }
         dyn = ilk;
     }
 
