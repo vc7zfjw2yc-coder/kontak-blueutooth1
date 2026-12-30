@@ -97,7 +97,10 @@ final class KadranCizici {
     int bul(float x, float y) {
         if (e.alan[EkranCizici.HEDEF].contains(x, y)) return EkranCizici.HEDEF;
         if (halka.contains(x, y)) return EkranCizici.YAKIT;
-        if (e.donus != null && orta.contains(x / u, y / u)) return EkranCizici.GECIS;
+        if (orta.contains(x / u, y / u)) {
+            if (e.donus != null && (!e.okGizli || e.harita == null)) return EkranCizici.GECIS;      // ok -> harita -> büyük harita
+            if (e.harita != null) return EkranCizici.BUYUT;
+        }
         for (int i = 0; i < EkranCizici.HEDEF; i++) if (e.alan[i].contains(x, y)) return i;
         return e.obd != null && e.alan[EkranCizici.OBD].contains(x, y) ? EkranCizici.OBD : -1;
     }

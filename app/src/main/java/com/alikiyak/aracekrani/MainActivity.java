@@ -132,7 +132,10 @@ public class MainActivity extends Activity {
         Depo.kaydet(this);
     }
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) tamEkran(); }
-    @Override public void onBackPressed() { moveTaskToBack(true); }
+    @Override public void onBackPressed() {
+        if (cz.buyukVar()) { cz.buyukDegis(); yenile(); return; }
+        moveTaskToBack(true);
+    }
 
     @SuppressWarnings("deprecation")
     private void tamEkran() {
@@ -594,6 +597,7 @@ public class MainActivity extends Activity {
     private void dokun(int n) {
         if (n == EkranCizici.HEDEF) Hedefler.ac(this);
         else if (n == EkranCizici.GECIS) cz.okGizli = !cz.okGizli;
+        else if (n == EkranCizici.BUYUT) cz.buyukDegis();
         else if (n == EkranCizici.OBD) obdPencere();
         else if (n == EkranCizici.HARITA) {
             String h = ayar.getString("harita", "");
@@ -614,7 +618,7 @@ public class MainActivity extends Activity {
         }
     }
     private void uzun(int n) {
-        if (n == EkranCizici.HEDEF || n == EkranCizici.OBD || n == EkranCizici.GECIS) dokun(n);
+        if (n == EkranCizici.HEDEF || n == EkranCizici.OBD || n == EkranCizici.GECIS || n == EkranCizici.BUYUT) dokun(n);
         else if (n == EkranCizici.HARITA) uygSec("Araç ekranındaki CarPlay uygulaması hangisi?", "harita");
         else if (n == EkranCizici.MUZIK) uygSec("YouTube Music hangi uygulamayla açılsın?", "ytmuzik");
         else if (n == EkranCizici.YAKIT || n == EkranCizici.VIDEO) dokun(n);
@@ -875,7 +879,7 @@ public class MainActivity extends Activity {
                     int n = cz.basili;
                     cz.basili = -1;
                     float dx = e.getX() - ilkX;
-                    if (!uzunOldu && Math.abs(dx) > getWidth() * .3f && Math.abs(e.getY() - ilkY) < getHeight() * .25f && e.getEventTime() - e.getDownTime() < 900) {
+                    if (!uzunOldu && !cz.buyukVar() && Math.abs(dx) > getWidth() * .3f && Math.abs(e.getY() - ilkY) < getHeight() * .25f && e.getEventTime() - e.getDownTime() < 900) {
                         gorunumSec(sira((siradaki(gorunum(ayar)) + (dx < 0 ? 1 : GORUNUM - 1)) % GORUNUM));      // yana kaydırma: sıradaki tasarım
                         break;
                     }

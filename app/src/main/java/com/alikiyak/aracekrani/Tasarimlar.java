@@ -16,7 +16,21 @@ final class Tasarimlar extends TasarimlarEk {
 
     Tasarimlar(EkranCizici e, KadranCizici kd) { super(e, kd); }
 
+    /** Haritaya basınca açılan tam ekran harita */
+    static final int BUYUK = 99;
+    private void buyukHarita() {
+        int K = 0xF0121316;
+        kendi = true; harita(0, 0, 1024, 600, 0, null, 0, 0); atif(512, 590);
+        donus(16, 16, 1.35, -1, K);
+        dyn = true;
+        rr(16, 452, 176, 132, 16, K); hiz(104, 538, 84, 156, fg); bir(104, 568, 17, dim);
+        rr(740, 16, 124, 58, 16, K); tx(saatS, 802, 55, 29, fg);
+        rr(876, 16, 132, 58, 16, e.basili == EkranCizici.BUYUT ? line : K); tx("Küçült", 942, 53, 23, fg);
+        dyn = false;
+    }
+
     @Override void tasarim(int n) {
+        if (n == BUYUK) { buyukHarita(); return; }
         switch (n) {
             case 1: t1(); break; case 2: t2(); break; case 3: t3(); break; case 4: t4(); break; case 5: t5(); break;
             case 6: t6(); break; case 7: t7(); break; case 8: t8(); break; case 9: t9(); break; case 10: t10(); break;

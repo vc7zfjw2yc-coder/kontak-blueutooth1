@@ -9,7 +9,7 @@ import android.graphics.Typeface;
 
 /** Ana ekranı çizer. Bütün ölçüler ekrana göre oranlanır. */
 class EkranCizici {
-    static final int HARITA = 0, YOLCULUK = 1, UYGULAMA = 2, AYAR = 3, GERI = 4, OYNAT = 5, ILERI = 6, KUTU = 7, YAKIT = 11, MUZIK = 12, VIDEO = 13, HEDEF = 14, OBD = 15, GECIS = 16, ADET = 17;
+    static final int HARITA = 0, YOLCULUK = 1, UYGULAMA = 2, AYAR = 3, GERI = 4, OYNAT = 5, ILERI = 6, KUTU = 7, YAKIT = 11, MUZIK = 12, VIDEO = 13, HEDEF = 14, OBD = 15, GECIS = 16, BUYUT = 17, ADET = 18;
 
     // gösterilecek değerler
     String gpsAd = "GPS";
@@ -125,10 +125,12 @@ class EkranCizici {
     final RectF haritaKart = new RectF();
 
     int bul(float x, float y) {
+        if (buyukVar()) return tb.bul(x, y);
         if (tasarimYer > 0) return ts.bul(x, y);
         if (kadranYer) return kd.bul(x, y);
         if (harita != null && alan[HEDEF].contains(x, y)) return HEDEF;
         if (obd != null && alan[OBD].contains(x, y)) return OBD;
+        if (harita != null && haritaYer.contains(x, y)) return BUYUT;
         if (haritaKart.contains(x, y)) return HARITA;
         if (yolKart.contains(x, y)) return YOLCULUK;
         for (int i = 0; i < HEDEF; i++) if (alan[i].contains(x, y)) return i;
@@ -147,7 +149,16 @@ class EkranCizici {
         c.drawText(s, x, y, p);
     }
 
+    /** Haritaya basınca harita bütün ekranı kaplar, yeniden basınca küçülür */
+    boolean buyuk;
+    boolean buyukVar() { return buyuk && harita != null; }
+    void buyukDegis() {
+        buyuk = !buyuk;
+        if (!buyuk) { okGizli = false; tb.birak(); }
+    }
+
     void ciz(Canvas c) {
+        if (buyukVar()) { tb.no = Tasarimlar.BUYUK; tb.boyut2(W, H); tb.ciz(c, (int) W, (int) H); return; }
         if (kadranYer && kd.bos()) boyut(W, H);
         if ((tasarimVar() ? tasarim : 0) != tasarimYer || kadranVar() != kadranYer && tasarimYer == 0) boyut(W, H);
         if (tasarimYer > 0) { ts.ciz(c, (int) W, (int) H); return; }
@@ -310,7 +321,7 @@ class EkranCizici {
     boolean okGizli;                     // dönüş oku yerine harita gösterilsin
     /** 0: kadranlı ya da kartlı ekran, 1-30: hazır tasarım (Tasarimlar.ADLAR) */
     int tasarim;
-    private final Tasarimlar ts = new Tasarimlar(this, kd);
+    private final Tasarimlar ts = new Tasarimlar(this, kd), tb = new Tasarimlar(this, kd);
     private int tasarimYer;
     /** Yakıtın altı: "giden 42 km · 26.12"; kayıt yoksa boş */
     String giden(int i) {

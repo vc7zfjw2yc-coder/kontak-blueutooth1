@@ -67,6 +67,8 @@ abstract class Tasarim {
         }
         zemin = null;
     }
+    /** Ölçü değişmediyse hazır resmi atmaz */
+    void boyut2(float w, float h) { if (zemin == null || zemin.getWidth() != (int) w || zemin.getHeight() != (int) h) boyut(w, h); }
     void birak() { zemin = null; }
 
     int bul(float x, float y) {
@@ -401,7 +403,7 @@ abstract class Tasarim {
     /** n: köşeler (yoksa yuvarlak köşeli kutu); altı kırpılan biçimlerde kaynak yazısı ayrıca atif() ile yazılır */
     void harita(double a, double b, double w, double h, double r, double[] n, int cer, double cw) {
         boolean ilk = dyn; dyn = true;
-        yer(EkranCizici.HARITA, a, b, w, h);
+        yer(e.harita == null ? EkranCizici.HARITA : EkranCizici.BUYUT, a, b, w, h);
         if (!yok()) {
             c.save();
             kirp(a, b, w, h, r, n);
