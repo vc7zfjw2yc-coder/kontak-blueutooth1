@@ -40,6 +40,8 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <activity android:name=".YolculukEkran" android:exported="false" android:label="Yolculuklarım"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density" />
         <activity android:name=".ObdDeneme" android:exported="false" android:label="OBD denemesi"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density" />
         <activity android:name=".YoutubeEkran" android:exported="false" android:label="YouTube"

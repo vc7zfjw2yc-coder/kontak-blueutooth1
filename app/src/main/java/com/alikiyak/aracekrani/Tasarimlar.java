@@ -492,7 +492,7 @@ final class Tasarimlar extends TasarimlarEk {
         dyn = true; double y = 490 * (1 - v / 200); if (asti) rr(0, 0, 440, 490, 0, 0xFFB01010); rr(0, y, 440, 490 - y, 0, 0x1EFFFFFF); cz(0, y, 440, y, 3, BEY); sig(hs, 220, 300, 280, 400, BEY, O); dyn = false;
         bir(220, 344, 26, 0xFFFFE3D6); dy(r3 + " devir", 30, 46, 22, BEY, S);
         dyn = true; sig(suAk, 410, 46, 18, 200, 0xFFFFE3D6, G); dyn = false; cub(30, 60, 380, 8, rp / 7, BEY, 0x40000000); obdYer(0, 0, 440, 90);
-        dyn = true; for (int i = 0; i < 3; i++) { ti(KA[i], 76 + i * 144, 430, 15, 0xFFFFE3D6); deger(i, 76 + i * 144, 458, 21, 136, BEY, 0xFFFFE680, O); } dyn = false; yer(EkranCizici.YOLCULUK, 0, 400, 440, 90);
+        dyn = true; for (int i = 0; i < 3; i++) { ti(ka(i, false), 76 + i * 144, 430, 15, 0xFFFFE3D6); deger(i, 76 + i * 144, 458, 21, 136, BEY, 0xFFFFE680, O); } dyn = false; yer(EkranCizici.YOLCULUK, 0, 400, 440, 90);
         harita(440, 0, 584, 250, 0, null, 0, 0); donus(450, 10, 1, acc, 0xE0111418); dyn = true; rr(780, 14, 230, 50, 25, 0xE0111418); dyn = false; saatT(895, 49, 28, O);
         yHal(0, 538, 330, 58, 14, 26); yHal(1, 700, 330, 58, 14, 26); kmL(800, 266, 204, 204, 16, 3, 4, 5); rr(0, 490, 1024, 110, 0, 0xFF0B0D10); br = 0; bg = 3; sira(14, 500, 996, 88);
     }

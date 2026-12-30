@@ -49,7 +49,7 @@ final class UstteCizici {
             kd.kutu(z, 0, 0, 2, H + 1, 0, 0xFF2A3746);
             kadran(z, ek, true);
             String[] a = {"Bu yolculuk", "Bugün"};
-            for (int i = 0; i < 2; i++) kd.yazi(z, a[i], 78 + i * 146, 290 + 2 * ek, 14, KadranCizici.SOLUK, false, 130);
+            for (int i = 1; i < 2; i++) kd.yazi(z, a[i], 78 + i * 146, 290 + 2 * ek, 14, KadranCizici.SOLUK, false, 130);
         }
         t.set(0, 0, w, h);
         p.setStyle(Paint.Style.FILL); p.setColor(-1);
@@ -60,6 +60,7 @@ final class UstteCizici {
         boolean o = e.obd != null;
         kd.yazi(c, o ? e.obd[0] + " devir" : "OBD yok", 78, 262 + 2 * ek, 17, o ? e.obdRenk[0] : KadranCizici.SOLUK, true, 138);
         kd.yazi(c, o ? "Su " + e.obd[1] : "Su –", 224, 262 + 2 * ek, 17, o ? e.obdRenk[1] : KadranCizici.SOLUK, true, 138);
+        kd.yazi(c, e.yolAd(true), 78, 290 + 2 * ek, 14, KadranCizici.SOLUK, false, 130);
         kd.ikili(c, e.yolYazi(), 78, 313 + 2 * ek, 21, -1, EkranCizici.PARA, 138);
         kd.ikili(c, e.gunYazi(), 224, 313 + 2 * ek, 21, -1, EkranCizici.PARA, 138);
         kd.halkaCiz(c, 0, 78, 391 + 3 * ek, e.lpg, e.lpgAz);

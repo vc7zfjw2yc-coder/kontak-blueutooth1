@@ -319,13 +319,16 @@ abstract class Tasarim {
         if (genis) sii(yl[i] + " · " + al[i], a, y + h + 19, 14, w, dim, S); else yAlt2(i, a, y + h + 19, 14, w);
         dyn = ilk;
     }
+    String ka(int i, boolean kisa) { return i == 0 ? e.yolAd(kisa) : KA[i]; }
     void kmS(double a, double b, double w, double h, int zem, double z, boolean ara, int... l) {
         boolean ilk = dyn;
         double e1 = w / l.length;
         if (zem != 0) rr(a, b, w, h, 14, zem);
         yer(EkranCizici.YOLCULUK, a, b, w, h);
         for (int j = 0; j < l.length; j++) {
-            sii(KA[l[j]], a + e1 * (j + .5), b + h * .38, 14, e1 - 8, dim, O);
+            dyn = ilk || l[j] == 0;                                  // süre değişir
+            sii(ka(l[j], e1 < 150), a + e1 * (j + .5), b + h * .38, 14, e1 - 8, dim, O);
+            dyn = ilk;
             if (j > 0 && ara) cz(a + e1 * j, b + h * .2, a + e1 * j, b + h * .8, 1.2, line);
             if (l[j] > 3) yer(EkranCizici.YAKIT, a + e1 * j, b, e1, h);
         }
@@ -338,14 +341,16 @@ abstract class Tasarim {
         double e1 = h / l.length;
         yer(EkranCizici.YOLCULUK, a - 6, b, w + 12, h);
         for (int j = 0; j < l.length; j++) {
-            ti(KA[l[j]], a, b + e1 * (j + .5) + 6, z, dim, S);
+            dyn = ilk || l[j] == 0;
+            ti(ka(l[j], w < 300), a, b + e1 * (j + .5) + 6, z, dim, S);
+            dyn = ilk;
             if (j > 0) cz(a, b + e1 * j, a + w, b + e1 * j, 1, line);
             if (l[j] > 3) yer(EkranCizici.YAKIT, a - 6, b + e1 * j, w + 12, e1);
         }
         dyn = true;
         for (int j = 0; j < l.length; j++) {
             double y = b + e1 * (j + .5) + 6;
-            deger(l[j], a + w, y, z + 3, w - sii(KA[l[j]], -999, y, z, 0, 0, S) - 8, fg, para(), G);
+            deger(l[j], a + w, y, z + 3, w - sii(ka(l[j], w < 300), -999, y, z, 0, 0, S) - 8, fg, para(), G);
         }
         dyn = ilk;
     }

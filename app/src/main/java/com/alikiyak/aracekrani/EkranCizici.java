@@ -326,6 +326,8 @@ class EkranCizici {
     String gunYazi() { return bugun + " km" + (gunTl.isEmpty() ? "" : " · " + gunTl); }
     String ayYazi() { return ay + " km" + (ayTl.isEmpty() ? "" : " · " + ayTl); }
     static final int PARA = 0xFF4ADE80;                      // tutarların rengi
+    /** Yolculuk etiketi: yoldayken süresiyle */
+    String yolAd(boolean kisa) { return yol.equals("0,0") || sure.isEmpty() || sure.equals("0 dk") ? "Bu yolculuk" : (kisa ? "Yolculuk " : "Bu yolculuk · ") + sure; }
     String yolYazi() { return yol + " km" + (yolTl.isEmpty() ? "" : " · " + yolTl); }
     void temaKoy(int n) { kd.temaKoy(n); }
     boolean tasarimVar() { return tasarim > 0 && W >= H * 1.25f; }

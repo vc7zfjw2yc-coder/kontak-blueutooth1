@@ -19,6 +19,12 @@ public class KmHesap {
         public long bas, son, hareketMs;
         public double metre, enYuksek;
         public double tutar;             // bittiğinde yakılan yakıtın yaklaşık tutarı (₺), bilinmiyorsa 0
+        public long sureMs;              // yola çıkıştan son harekete kadar, beklemeler dahil
+        public long trafikMs;            // bunun trafikte geçeni; -1: ölçülmedi (eski kayıt)
+        long blokMs; double blokM;       // henüz sınıflanmamış son dilim
+        long durMs; int durSay;          // o dilimde beklenen süre ve duruş sayısı
+        long adayMs; boolean sikisik;    // önceki dilim: tek duruşlu yavaş dilim / trafik
+        long bekMs; double bekM;         // trafik sayılacak ama ardından yeterince yol gidilmemiş süre (park ediyor olabilir)
         public double ortalama() { return hareketMs < 1000 ? 0 : metre / (hareketMs / 1000.0) * 3.6; }
     }
 
@@ -106,13 +112,56 @@ public class KmHesap {
     private void yolaEkle(double m, long ms, double v, long saat) {
         // Araç, OBD bağlanmadan yola çıkmış olabilir: durduğu sürede motor da çalışmıyorduysa bu yeni yolculuktur
         if (simdi != null && motorSaat >= simdi.bas && durmus(saat) && gecen(saat, motorSaat, elSon, motorEl) >= esik()) bitir();
+        long gecti = ms;
         if (simdi == null) { simdi = new Yolculuk(); simdi.bas = saat - ms; }
+        else gecti = Math.max(0, Math.min(MOLA_MS, gecen(saat, simdi.son, elSon, yolEl)));      // aradaki bekleme de süredir
         yolEl = elSon;
+        simdi.sureMs += gecti;
+        simdi.blokMs += gecti; simdi.blokM += m;
+        long dur = Math.max(0, gecti - ms);
+        simdi.durMs += dur;
+        if (dur >= 5000) simdi.durSay++;
         simdi.metre += m; simdi.hareketMs += ms; simdi.son = saat;
+        if (simdi.blokMs >= DILIM_MS) dilimKapat(simdi);
         if (v * 3.6 > simdi.enYuksek) simdi.enYuksek = v * 3.6;
         String g = gun(saat);
         Double e = gunler.get(g);
         gunler.put(g, (e == null ? 0 : e) + m);
+    }
+
+    // ---- trafikte geçen süre ----
+    /**
+     * Yol iki dakikalık dilimlere bölünür. Trafik, dur-kalktır: dilimin ortalaması 15 km/sa'ten az, üçte biri bekleyerek geçmiş
+     * ve arka arkaya en az iki duruş var. Yavaş ama durmadan gidilen dar sokak, tek kırmızı ışık ve birini beklemek trafik değildir.
+     * Yolculuğun ilk ve son 300 metresi (sokaktan çıkış, park yeri arama) sayılmaz.
+     */
+    static final long DILIM_MS = 120000;
+    static final double TRAFIK_KMH = 15, UC_METRE = 300;
+    private static void dilimKapat(Yolculuk y) {
+        boolean yavas = y.trafikMs >= 0 && y.blokMs >= 30000 && y.blokM / y.blokMs * 3600 < TRAFIK_KMH && y.durMs * 3 >= y.blokMs && y.metre >= UC_METRE;
+        y.bekM = y.bekMs > 0 ? y.bekM + y.blokM : y.blokM;
+        if (yavas && (y.sikisik || y.adayMs > 0 || y.durSay >= 2)) {
+            y.bekMs += y.blokMs + y.adayMs;
+            y.adayMs = 0; y.sikisik = true;
+        } else { y.adayMs = yavas ? y.blokMs : 0; y.sikisik = false; }
+        if (y.bekMs > 0 && y.bekM > UC_METRE) { y.trafikMs += y.bekMs; y.bekMs = 0; }
+        y.blokMs = y.durMs = 0; y.blokM = 0; y.durSay = 0;
+    }
+    /** Süren yolculukta motor çalışırken beklenen an */
+    private long bekleme(Yolculuk y) {
+        return y != simdi || durdu || motorEl < 0 || yolEl < 0 || elSon - motorEl > 5000 || elSon < yolEl ? 0 : Math.min(MOLA_MS, elSon - yolEl);
+    }
+    public long sure(Yolculuk y) { return y == null ? 0 : y.sureMs + bekleme(y); }
+    /** Trafikte geçen süre; ölçülmediyse -1 */
+    public long trafik(Yolculuk y) {
+        if (y == null) return 0;
+        if (y.trafikMs < 0) return -1;
+        Yolculuk g = yolOku(yolYaz(y));                       // son dilim ve bekleme eklenmiş geçici kopya
+        long b = bekleme(y);
+        g.blokMs += b; g.durMs += b;
+        if (b >= 5000) g.durSay++;
+        dilimKapat(g);
+        return g.trafikMs + g.bekMs;
     }
 
     // ---- motor durup yeniden çalışınca yeni yolculuk ----
@@ -160,6 +209,8 @@ public class KmHesap {
         if (simdi == null) return;
         if (simdi.metre >= 300) {
             simdi.tutar = tutar(simdi);
+            dilimKapat(simdi);
+            simdi.bekMs = 0;
             gecmis.add(0, simdi);
             while (gecmis.size() > 500) gecmis.remove(gecmis.size() - 1);
             gecmisDegisti = true;
@@ -309,7 +360,9 @@ public class KmHesap {
 
     // ---- kayıt ----
     static String yolYaz(Yolculuk y) {
-        return y.bas + ";" + y.son + ";" + y.hareketMs + ";" + y.metre + ";" + y.enYuksek + ";" + y.tutar;
+        return y.bas + ";" + y.son + ";" + y.hareketMs + ";" + y.metre + ";" + y.enYuksek + ";" + y.tutar
+                + ";" + y.sureMs + ";" + y.trafikMs + ";" + y.blokMs + ";" + y.blokM
+                + ";" + y.durMs + ";" + y.durSay + ";" + y.adayMs + ";" + (y.sikisik ? 1 : 0) + ";" + y.bekMs + ";" + y.bekM;
     }
     static Yolculuk yolOku(String s) {
         try {
@@ -318,6 +371,9 @@ public class KmHesap {
             y.bas = Long.parseLong(p[0]); y.son = Long.parseLong(p[1]); y.hareketMs = Long.parseLong(p[2]);
             y.metre = Double.parseDouble(p[3]); y.enYuksek = Double.parseDouble(p[4]);
             if (p.length > 5) y.tutar = Double.parseDouble(p[5]);
+            if (p.length > 9) { y.sureMs = Long.parseLong(p[6]); y.trafikMs = Long.parseLong(p[7]); y.blokMs = Long.parseLong(p[8]); y.blokM = Double.parseDouble(p[9]); }
+            if (p.length > 15) { y.durMs = Long.parseLong(p[10]); y.durSay = Integer.parseInt(p[11]); y.adayMs = Long.parseLong(p[12]); y.sikisik = p[13].equals("1"); y.bekMs = Long.parseLong(p[14]); y.bekM = Double.parseDouble(p[15]); }
+            if (p.length <= 9) { y.sureMs = Math.max(0, y.son - y.bas); y.trafikMs = -1; }
             return y;
         } catch (RuntimeException e) { return null; }
     }

@@ -113,7 +113,7 @@ final class KadranCizici {
         kadranYuz(c, sol, 200, 20, 4, 200, 15);
         cerceve(c, 14, seritY, W - 14, seritY + 60, 14, rd(SERIT));
         for (int i = 0; i < dugme.length; i++) cerceve(c, dugme[i].left, dugme[i].top, dugme[i].right, dugme[i].bottom, 16, i == 0 ? rd(YESIL_DUGME) : rd(DUGME));
-        String[] a = {"Bu yolculuk", "Bugün", "Bu ay", "Gösterge", "LPG tüketimi"};
+        String[] a = {"", "Bugün", "Bu ay", "Gösterge", "LPG tüketimi"};
         for (int i = 0; i < 5; i++) {
             float x = 14 + (W - 28) * SERIT_YER[i], en = (W - 28) * (SERIT_YER[i + 1] - SERIT_YER[i]);
             yazi(c, a[i], x + en / 2, seritY + 23, 14, r(SOLUK), false, en - 10);
@@ -199,6 +199,7 @@ final class KadranCizici {
         halkaCiz(c, 0, mx - ra, ry, e.lpg, e.lpgAz);
         halkaCiz(c, 1, mx + ra, ry, e.benzin, e.benzinAz);
         // km şeridi
+        yazi(c, e.yolAd(false), 14 + (W - 28) * SERIT_YER[1] / 2, seritY + 23, 15, r(SOLUK), false, (W - 28) * SERIT_YER[1] - 12);
         String[] d = {e.yolYazi(), e.gunYazi(), e.ayYazi(), e.toplam + " km", e.tuketim[0].isEmpty() ? "–" : e.tuketim[0]};
         for (int i = 0; i < 5; i++) {
             float x = 14 + (W - 28) * SERIT_YER[i], en = (W - 28) * (SERIT_YER[i + 1] - SERIT_YER[i]);
