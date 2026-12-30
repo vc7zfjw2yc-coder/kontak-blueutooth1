@@ -188,6 +188,12 @@ class TelefonEs extends Thread {
         if (dg != null && dg.depo >= 0) dp.put("y", dg.depo);
         int dy = MainActivity.depoSimdi(c);
         if (dy >= 0) dp.put("k", MainActivity.benzinYol(c, dy, km.sonYakit(KmHesap.BENZIN)));
+        // Bugünün ve son yolculuğun süresi, trafikte geçeni
+        long sn = Saat.simdi();
+        long[] gs = km.gunSure(km.gun(sn));
+        dp.put("gd", new JSONObject().put("g", km.gun(sn)).put("m", Math.round(km.bugun(sn))).put("s", gs[0]).put("t", gs[1]));
+        KmHesap.Yolculuk sy = km.simdi != null ? km.simdi : km.gecmis.isEmpty() ? null : km.gecmis.get(0);
+        if (sy != null) dp.put("sy", new JSONObject().put("b", sy.bas).put("e", sy.son).put("s", km.sure(sy)).put("t", km.trafik(sy)));
         y.put("depo", dp);
         if (o.has("trafik")) {
             List<String> t = TrafikKaro.ben.istek();

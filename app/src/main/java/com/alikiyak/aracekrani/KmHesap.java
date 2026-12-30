@@ -182,6 +182,17 @@ public class KmHesap {
         return g.trafikMs + g.bekMs;
     }
 
+    /** O günün yolculuklarının {süresi, trafikte geçeni}; trafiği ölçülmemiş yolculuklar sayılmaz */
+    public long[] gunSure(String g) {
+        long[] t = new long[2];
+        for (int i = -1; i < gecmis.size(); i++) {
+            Yolculuk y = i < 0 ? simdi : gecmis.get(i);
+            if (y == null || trafik(y) < 0 || !gun(y.bas).equals(g)) continue;
+            t[0] += sure(y); t[1] += trafik(y);
+        }
+        return t;
+    }
+
     // ---- motor durup yeniden çalışınca yeni yolculuk ----
     public static final long STOP_MS = 60 * 1000L;        // motorun durduğu biliniyorsa (devir 0 ya da kontakla birlikte uyku)
     public static final long KOPUK_MS = 3 * 60 * 1000L;   // yalnız OBD ya da uygulama kesilmişse: ışıkta beklerken bağlantı kopması yolculuğu bölmesin
