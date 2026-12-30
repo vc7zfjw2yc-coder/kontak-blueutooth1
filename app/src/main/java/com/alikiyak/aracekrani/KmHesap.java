@@ -66,10 +66,12 @@ public class KmHesap {
             // Kontak açılıp GPS bulunana kadar gidilen yol: son park yerine kuş uçuşu
             if (konumVar && !telTamam) {
                 double d = mesafe(lat, lon, la, lo);
-                if (d > 150 && d < 5000) ekle(d, (long) (d / 8.3 * 1000), 0, saat);   // süre bilinmiyor, 30 km/sa say
+                double kalan = d - boslukM;                                          // OBD hızıyla sayılan bölüm bir daha eklenmez
+                if (d > 150 && d < 5000 && kalan > 0) ekle(kalan, (long) (kalan / 8.3 * 1000), 0, saat);   // süre bilinmiyor, 30 km/sa say
             }
             canli = true;
             telTamam = false;
+            boslukM = 0;
             yaz(la, lo, el, hizMs >= 1 && hizMs < 45 ? hizMs : 0);
             return;
         }
@@ -90,11 +92,27 @@ public class KmHesap {
         else {                                                      // tünel vb. boşluk
             // Dururken kopup gelen GPS'in kayması yol değildir: boşluktan önce ya da sonra araç gidiyor olmalı
             boolean gidiyordu = sonHiz >= 3 || (hizMs >= 3);
-            m = !telTamam && gidiyordu && d > Math.max(30, hata) && d / dt < 60 ? d : 0;
+            m = !telTamam && gidiyordu && d > Math.max(30, hata) && d / dt < 60 ? Math.max(0, d - boslukM) : 0;
             telTamam = false;
+            boslukM = 0;
         }
         if (m > 0) ekle(m, (long) (dt * 1000), v, saat);
         yaz(la, lo, el, v);
+    }
+
+    private double boslukM, obdV;      // GPS yokken OBD hızıyla sayılan yol (m), son OBD hızı (m/sn)
+    private long obdEl = -1;
+    /** GPS henüz bulunmamış ya da kesilmişse yol, aracın kendi hızından sayılır; saniyede bir çağrılır */
+    public void obdHiz(double kmh, long el, long saat) {
+        elSon = Math.max(elSon, el);
+        if (canli && el - sonEl <= 3500) { obdEl = -1; return; }
+        double v = Math.max(0, kmh) / 3.6;
+        long dt = el - obdEl;
+        if (obdEl >= 0 && dt > 0 && dt <= 3000 && v < EN_HIZLI) {
+            double m = (v + obdV) / 2 * dt / 1000;
+            if (m > 0) { boslukM += m; ekle(m, dt, v, saat); }
+        }
+        obdEl = el; obdV = v;
     }
 
     private void yaz(double la, double lo, long el, double v) {

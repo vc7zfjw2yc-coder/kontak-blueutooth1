@@ -186,6 +186,7 @@ public class SurusServisi extends Service implements LocationListener {
             ObdOku.Deger od = ObdOku.taze();
             if (od != null && od.devir > 200) { long t = ObdOku.sonT; km.motor(Saat.simdi() - (n - t), t); }
             else if (od != null && od.devir == 0) km.motorDurdu();
+            if (ObdOku.hiz() >= 0) km.obdHiz(ObdOku.hiz(), n, Saat.simdi());
             // Saniyede bir çalışan sayaç uzun süre durmuşsa cihaz uyumuştur; bazı ekranlar bunu yayınla bildirmiyor
             if (sonTik > 0 && n - sonTik > 20000 && n - acilisT > 20000) acilis("uykudan uyandı, " + (n - sonTik) / 60000 + " dk uyumuş");
             sonTik = n;

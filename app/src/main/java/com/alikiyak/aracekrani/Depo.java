@@ -16,7 +16,8 @@ final class Depo {
         if (km != null) return km;
         SharedPreferences p = kayit(c);
         sonSaat = p.getLong("saat", 0);
-        Saat.sonBilinen(sonSaat, System.currentTimeMillis());
+        if (p.contains("dogruSaat")) Saat.hatirla(p.getLong("dogruSaat", 0), p.getLong("dogruEl", -1), android.os.SystemClock.elapsedRealtime(), System.currentTimeMillis());
+        else Saat.sonBilinen(sonSaat, System.currentTimeMillis());
         KmHesap k = new KmHesap();
         k.toplam = say(p, "toplam", 0);
         k.oran = say(p, "oran", 1);
@@ -69,7 +70,7 @@ final class Depo {
 
     static void kaydet(Context c) {
         if (km == null) return;
-        sonSaat = Math.max(sonSaat, Saat.simdi());
+        sonSaat = Saat.dogrulandi ? Saat.simdi() : Math.max(sonSaat, Saat.simdi());     // yanlışlıkla ileri yazılmış saat kalıcı olmasın
         SharedPreferences.Editor e = kayit(c).edit().putLong("saat", sonSaat)
                 .putString("toplam", "" + km.toplam).putString("oran", "" + km.oran)
                 .putString("sonAyar", "" + km.sonAyar).putString("hamBeri", "" + km.hamBeri)
@@ -81,6 +82,7 @@ final class Depo {
                 .putString("elleFark", "" + km.elleFark).putLong("elleSaat", km.elleSaat)
                 .putString("ayBas", "" + km.ayBas).putString("ayAd", km.ayAd)
                 .putString("telEl", "" + km.telEl).putBoolean("elleGirildi", km.elleGirildi);
+        if (Saat.dogrulandi) e.putLong("dogruSaat", Saat.simdi()).putLong("dogruEl", android.os.SystemClock.elapsedRealtime());
         if (km.konumVar) e.putString("lat", "" + km.lat).putString("lon", "" + km.lon);
         e.apply();
         if (km.gecmisDegisti) {
