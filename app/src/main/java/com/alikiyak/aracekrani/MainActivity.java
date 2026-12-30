@@ -652,7 +652,7 @@ public class MainActivity extends Activity {
                 "Haritada trafik renkleri: " + (ayar.getBoolean("trafik", true) ? "açık" : "kapalı"),
                 "Ekran tasarımı: " + gorunumAd(gorunum(ayar)),
                 "Ekranın MENU tuşu Araç Ekranı'nı açsın: " + (!ayar.getBoolean("menuTusu", true) ? "kapalı" : MenuTusu.izin(this) ? "açık" : "açık (çalışmıyorsa dokun, izin ver)")};
-        new AlertDialog.Builder(this).setTitle("Ayarlar  ·  Design: Ali Kıyak").setItems(m, (d, w) -> {
+        new AlertDialog.Builder(this).setTitle("Ayarlar  ·  Yönetici: Ali Kıyak").setItems(m, (d, w) -> {
             switch (w) {
                 case 0: kmGir(); break;
                 case 1: uygSec("Araç ekranındaki CarPlay uygulaması hangisi?", "harita"); break;
