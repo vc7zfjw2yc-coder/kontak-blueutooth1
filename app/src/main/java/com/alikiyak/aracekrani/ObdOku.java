@@ -18,7 +18,7 @@ final class ObdOku extends Thread {
     }
     /** Son okunan değerler; bağlantı yoksa null */
     static volatile Deger son;
-    private static volatile long sonT = -1000000;
+    static volatile long sonT = -1000000;
     /** Deneme sayfası açıkken cihaz ona bırakılır */
     private static volatile boolean birak;
     private static volatile ObdOku ben;

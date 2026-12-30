@@ -182,9 +182,10 @@ public class SurusServisi extends Service implements LocationListener {
             long n = SystemClock.elapsedRealtime();
             // Kontak kapanınca cihaz uyur, uygulama da durur: bu sayaç o kadar süre yazılmamıştır
             long canli = Depo.ayar(SurusServisi.this).getLong("canliEl", 0);
-            if (canli > 0 && n > canli) km.uyandi(n - canli, Saat.simdi(), n);
+            if (canli > 0 && n > canli) km.uyandi(n - canli, n - canli - (SystemClock.uptimeMillis() - Depo.ayar(SurusServisi.this).getLong("canliUp", 0)), Saat.simdi(), n);
             ObdOku.Deger od = ObdOku.taze();
-            if (od != null && od.devir > 200) km.motor(Saat.simdi(), n);
+            if (od != null && od.devir > 200) { long t = ObdOku.sonT; km.motor(Saat.simdi() - (n - t), t); }
+            else if (od != null && od.devir == 0) km.motorDurdu();
             // Saniyede bir çalışan sayaç uzun süre durmuşsa cihaz uyumuştur; bazı ekranlar bunu yayınla bildirmiyor
             if (sonTik > 0 && n - sonTik > 20000 && n - acilisT > 20000) acilis("uykudan uyandı, " + (n - sonTik) / 60000 + " dk uyumuş");
             sonTik = n;

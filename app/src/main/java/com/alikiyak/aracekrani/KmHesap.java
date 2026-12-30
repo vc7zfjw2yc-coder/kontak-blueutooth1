@@ -105,7 +105,7 @@ public class KmHesap {
     /** Yolculuğa ve güne işler (gösterge değişmez) */
     private void yolaEkle(double m, long ms, double v, long saat) {
         // Araç, OBD bağlanmadan yola çıkmış olabilir: durduğu sürede motor da çalışmıyorduysa bu yeni yolculuktur
-        if (simdi != null && motorSaat >= simdi.bas && durmus(saat) && gecen(saat, motorSaat, elSon, motorEl) >= STOP_MS) bitir();
+        if (simdi != null && motorSaat >= simdi.bas && durmus(saat) && gecen(saat, motorSaat, elSon, motorEl) >= esik()) bitir();
         if (simdi == null) { simdi = new Yolculuk(); simdi.bas = saat - ms; }
         yolEl = elSon;
         simdi.metre += m; simdi.hareketMs += ms; simdi.son = saat;
@@ -116,24 +116,29 @@ public class KmHesap {
     }
 
     // ---- motor durup yeniden çalışınca yeni yolculuk ----
-    public static final long STOP_MS = 3 * 60 * 1000L;    // kısa istop (kapıda inip binme) yolculuğu bölmez
+    public static final long STOP_MS = 60 * 1000L;        // motorun durduğu biliniyorsa (devir 0 ya da kontakla birlikte uyku)
+    public static final long KOPUK_MS = 3 * 60 * 1000L;   // yalnız OBD ya da uygulama kesilmişse: ışıkta beklerken bağlantı kopması yolculuğu bölmesin
+    private boolean durdu;                                // son okunan devir 0
     public long motorSaat, motorEl = -1;                  // motorun çalıştığı son an
     public long yolEl = -1;                               // son yol eklenen an (açılıştan beri ms)
     private long elSon = -1;
     /** Geçen süre. Araç ekranının saati düzeltilince sıçrayabildiği için açılış sayacı esas, cihaz yeniden açıldıysa saat */
     private static long gecen(long saat, long once, long el, long onceEl) { return onceEl >= 0 && el >= onceEl ? el - onceEl : saat - once; }
+    private long esik() { return durdu ? STOP_MS : KOPUK_MS; }
     private boolean durmus(long saat) { return simdi != null && gecen(saat, simdi.son, elSon, yolEl) >= STOP_MS; }
 
     /** Motor şu an çalışıyor (OBD devri) */
     public void motor(long saat, long el) {
-        elSon = el;
-        if (motorSaat > 0 && gecen(saat, motorSaat, el, motorEl) >= STOP_MS && durmus(saat)) bitir();
-        motorSaat = saat; motorEl = el;
+        elSon = Math.max(elSon, el);
+        if (motorSaat > 0 && gecen(saat, motorSaat, el, motorEl) >= esik() && durmus(saat)) bitir();
+        motorSaat = saat; motorEl = el; durdu = false;
     }
-    /** Cihaz (kontakla birlikte) bu kadar süre uyumuş */
-    public void uyandi(long sure, long saat, long el) {
+    /** Kontak açık, motor çalışmıyor (devir 0) */
+    public void motorDurdu() { durdu = true; }
+    /** Uygulama sure kadar çalışmamış; uyku: bunun ne kadarında cihaz (kontakla birlikte) uyumuş */
+    public void uyandi(long sure, long uyku, long saat, long el) {
         elSon = el;
-        if (sure >= STOP_MS && durmus(saat)) bitir();
+        if (sure >= (uyku > 15000 ? STOP_MS : KOPUK_MS) && durmus(saat)) bitir();
     }
     /** Yakılan yakıtın km başına ücreti: son LPG dolumundan, yoksa benzinden; bilinmiyorsa 0 */
     public double kmTl() {

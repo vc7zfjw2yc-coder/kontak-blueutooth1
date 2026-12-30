@@ -640,7 +640,7 @@ public class MainActivity extends Activity {
             l.add(f.format(new Date(y.bas)) + "–" + s.format(new Date(y.son)) + "\n" + Bicim.km1(y.metre) + " km, "
                     + Bicim.sure(y.son - y.bas) + ", ortalama " + Math.round(y.ortalama()) + ", en yüksek " + enYuksekYazi(y) + (y.tutar >= .05 ? "\nYakıt yaklaşık " + tl(y.tutar) : ""));
         AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("Yolculuk takibi").setPositiveButton("Kapat", null);
-        if (k.gecmis.isEmpty()) l.add("Henüz biten yolculuk yok. Motor 3 dakikadan uzun kapalı kalınca ya da araç 10 dakika durunca yolculuk buraya kaydedilir.");
+        if (k.gecmis.isEmpty()) l.add("Henüz biten yolculuk yok. Motor 1 dakikadan uzun kapalı kalınca ya da araç 10 dakika durunca yolculuk buraya kaydedilir.");
         b.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, l), null);
         if (k.simdi != null) b.setNeutralButton("Bu yolculuğu bitir", (d, w) -> { k.bitir(); Depo.kaydet(this); doldur(); ekran.invalidate(); });
         b.show();
