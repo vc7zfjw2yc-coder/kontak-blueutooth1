@@ -6,7 +6,8 @@ import android.graphics.Shader;
 /** 31-43 arası hazır ekranlar ve bütün tasarımların kısa yolları */
 abstract class TasarimlarEk extends Tasarim {
     static final String[] EK_ADLAR = {"Cam kartlar", "Beyaz, yolda araban", "Siyah, büyük harita", "Siyah, araban ortada",
-            "Açık gri, araban önde", "En sade", "Füme, yolda araban", "Vitrin", "Gece stüdyosu", "Araç durumu", "Halkanın içinde araban", "Haritada araban", "Gün batımı"};
+            "Açık gri, araban önde", "En sade", "Füme, yolda araban", "Vitrin", "Gece stüdyosu", "Araç durumu", "Halkanın içinde araban", "Haritada araban", "Gün batımı",
+            "Düzenli yan menü", "Düzenli, büyük harita"};
 
     TasarimlarEk(EkranCizici e, KadranCizici kd) { super(e, kd); }
 
@@ -22,10 +23,10 @@ abstract class TasarimlarEk extends Tasarim {
         switch (n) {
             case 31: t31(); break; case 32: t32(); break; case 33: t33(); break; case 34: t34(); break;
             case 35: t35(); break; case 36: t36(); break; case 37: t37(); break; case 38: t38(); break;
-            case 39: t39(); break; case 40: t40(); break; case 41: t41(); break; case 42: t42(); break; default: t43();
+            case 39: t39(); break; case 40: t40(); break; case 41: t41(); break; case 42: t42(); break; case 43: t43(); break; case 44: t44(); break; default: t45();
         }
     }
-    static final int ADET = 43;
+    static final int ADET = 45;
     /** Ekranın kullandığı araç fotoğrafı (EkranCizici.araba sırası), yoksa -1 */
     static int arabaNo(int n) { return n == 32 || n == 34 || n == 37 || n == 42 ? 0 : n == 35 || n == 40 ? 1 : n == 41 ? 2 : n == 43 ? 3 : n == 38 ? 4 : n == 39 ? 5 : -1; }
     /** Yolu akan ekranlar */
@@ -276,5 +277,102 @@ abstract class TasarimlarEk extends Tasarim {
         rr(598, 14, 412, 476, 16, 0xE8121316); saatT(616, 50, 28, S); sa(992, 48, 16, G, fg, 190);
         harita(612, 64, 384, 164, 10, null, 0, 0); yBar(0, 616, 236, 376, 7, 0); yBar(1, 616, 304, 376, 7, 0); kmS(604, 374, 400, 54, 0, 17, false, 0, 1, 2); kmS(604, 430, 400, 54, 0, 17, false, 3, 4, 5);
         altSerit(0xFF000000);
+    }
+
+    // ---- Düzenli ekranlar: km'ler alt alta, tek hizada; yüzde, litre, tarih ve devir yok ----
+    private static final String[] YOL_AD = {"Bu yolculuk", "Bugün", "Bu ay", "Gösterge"};
+    /** Km sütunu ve yanında yeşil tutar sütunu; km'lerin sağı aynı hizada */
+    private void yolListe(double a, double b, double w, double h, double z) {
+        double sat = h / 4, tl = z * 4.1, x = a + w - tl;
+        String[] km = {e.yol, e.bugun, e.ay, e.toplam}, t = {e.yolTl, e.gunTl, e.ayTl, ""};
+        yer(EkranCizici.YOLCULUK, a - 8, b, w + 16, h);
+        boolean ilk = dyn;
+        for (int i = 0; i < 4; i++) {
+            double y = b + sat * (i + .5) + z * .36;
+            if (i > 0) cz(a, b + sat * i, a + w, b + sat * i, 1, line);
+            ti(YOL_AD[i], a, y, z * .74, dim, S);
+            ti("km", i == 3 ? a + w : x, y, z * .66, dim, G);
+            dyn = true;
+            sig(km[i], (i == 3 ? a + w : x) - z * 1.2, y, z, w * .5, fg, G);
+            if (!t[i].isEmpty()) tx(t[i], a + w, y, z * .86, para(), G);
+            dyn = ilk;
+        }
+    }
+    private boolean kalanVar(int i) { return ya[i].equals("kalan km") || ya[i].equals("son ölçüm") || az[i]; }
+    private String yuzde(int i) { return yl[i].startsWith("%") || yl[i].startsWith("~%") ? yl[i].replaceFirst(" .*", "") : ""; }
+    /** Yakıtın alındığı gün ve o günkü gösterge: "Alım 26.12 · 216.376 km" */
+    private String alim(int i) {
+        String a = e.yakitAlt[i];
+        if (a == null || a.isEmpty()) return "";
+        String[] k = a.split(" · ");
+        return "Alım " + k[0] + (k.length > 1 ? " · " + k[1] : "");
+    }
+    private static int saydam(int r, int a) { return r & 0xFFFFFF | a << 24; }
+    /** Yüzde halkanın ortasında, altında hizalı kalan ve giden */
+    private void yakitHalka(int i, double a, double b, double r, double w) {
+        yer(EkranCizici.YAKIT, a - w / 2 - 8, b - r - 14, w + 16, r * 2 + 134);
+        double k = r * .2, x1 = a - w / 2, x2 = a + w / 2, y1 = b + r + 40, y2 = y1 + 32;
+        dh(a, b, r, line, k);
+        ti("Kalan", x1, y1, 19, dim, S); ti("Giden", x1, y2, 19, dim, S);
+        boolean ilk = dyn; dyn = true;
+        double son = -90 + 360 * Math.min(100, yy[i]) / 100.0;
+        if (yy[i] > 0) { yay(a, b, r, -90, son, k * 1.9, saydam(hue(i), 0x30), true); yay(a, b, r, -90, son, k, hue(i), true); }
+        String s = yuzde(i);
+        sig(s.isEmpty() ? "–" : s, a, b + r * .16, r * .62, r * 1.4, az[i] ? red : fg, O);
+        tx(AD[i], a, b + r * .5, r * .29, hue(i));
+        sig(kalanVar(i) ? yk[i] : "–", x2, y1, 26, w - 58, az[i] ? red : fg, G);
+        sig(gi[i].isEmpty() ? "–" : gi[i] + " km", x2, y2, 23, w - 58, fg, G);
+        sii(alim(i), a, y2 + 31, 16.5, w + 4, 0xFFC3CEDB, O);
+        dyn = ilk;
+    }
+    /** Kalın depo çubuğu: içinde yüzde, üstünde giden ve kalan */
+    private void yakitDepo(int i, double a, double b, double w, double h) {
+        yer(EkranCizici.YAKIT, a - 8, b, w + 16, h);
+        double u = b + 33, r = 13.5;
+        rr(a, u, w, 2 * r, r, line);
+        boolean ilk = dyn; dyn = true;
+        tx(AD[i], a, b + 26, 21, hue(i), S);
+        double x = a + w;
+        sig(kalanVar(i) ? yk[i] : "–", x, b + 26, 26, w * .4, az[i] ? red : fg, G); x -= p.measureText(kalanVar(i) ? yk[i] : "–") + 6;
+        ti("kalan", x, b + 26, 16, dim, G); x = a + w * .5;
+        if (!gi[i].isEmpty()) { ti("giden", x - 26, b + 26, 16, dim, G); tx(gi[i], x - 20, b + 26, 22, fg, S); }
+        ti(alim(i), a, u + 2 * r + 19, 16, 0xFFC3CEDB, S);
+        double en = w * Math.min(100, yy[i]) / 100;
+        if (yy[i] > 0) rr(a, u, Math.max(2 * r, en), 2 * r, r, lg(a, u, a, u + 2 * r, hue(i), kis(hue(i))));
+        String s = yuzde(i);
+        if (!s.isEmpty()) {
+            double z = r * 1.35, ty = u + r + z * .36;
+            if (en > w * .24) tx(s, a + en - r * .8, ty, z, 0xFF0A1018, G); else tx(s, a + Math.max(2 * r, en) + 10, ty, z, fg, S);
+        }
+        dyn = ilk;
+    }
+    private static int kis(int r) { return 0xFF000000 | (r >> 16 & 255) * 4 / 5 << 16 | (r >> 8 & 255) * 4 / 5 << 8 | (r & 255) * 4 / 5; }
+    /** Yalnız sorun varsa: su sıcak, akü zayıf ya da arıza lambası */
+    private void uyari(double a, double b, double z, double en) {
+        if (suR == EkranCizici.KIRMIZI || e.ariza) { boolean i = dyn; dyn = true; sig(suAk, a, b, z, en, red, O); dyn = i; }
+    }
+
+    // Yan menülü ekranın düzenlisi
+    private void t44() {
+        acc = acc2 = 0xFF4F8CFF; card = 0xFF171B26; line = 0xFF2C3345;
+        zem(0xFF0D1018); rr(0, 0, 214, 600, 0, 0xFF141826); int[] L = {0, 1, 2, 3, 4, 8, 9};
+        for (int i = 0; i < 7; i++) { double y = 84 + i * 62; if (i == 0) rr(12, y, 190, 54, 14, acc2); sim(L[i], 44, y + 27, .95, i == 0 ? -1 : renk(L[i])); sig(dad(L[i]), 76, y + 34, 19, 118, -1, S); basYer(L[i], 12, y, 190, 54, 14); }
+        saatT(107, 54, 32, O);
+        for (int i = 0; i < 3; i++) { rr(12 + i * 65, 530, 60, 56, 14, card); sim(5 + i, 42 + i * 65, 558, 1, -1); basYer(5 + i, 12 + i * 65, 530, 60, 56, 14); }
+        Ko o = ko(); o.w = 22; o.izR = 0xFF1D2333; o.yuv = true; o.ciz = o.say = false; o.renk = hr(acc); kad(400, 186, 160, 200, 20, 2, v, o);
+        hiz(400, 222, 132, 236, fg); bir(400, 256, 20, dim); uyari(400, 322, 17, 250); obdYer(260, 40, 280, 290);
+        harita(586, 16, 422, 308, 22); donus(596, 26, 1.0, acc, 0xF00D1018);
+        rr(230, 338, 388, 248, 22, card); yolListe(248, 348, 352, 228, 28);
+        rr(630, 338, 378, 248, 22, card); yakitHalka(0, 726, 413, 56, 164); yakitHalka(1, 912, 413, 56, 164); cz(819, 360, 819, 566, 1, line);
+    }
+
+    // Solda hız ve iki liste, sağda büyük harita
+    private void t45() {
+        sadeTema(true); zem(0xFF000000);
+        kendi = true; harita(400, 0, 624, 502, 0, null, 0, 0); atif(954, 492); donus(416, 14, 1.2, -1, 0xF0121316);
+        dyn = true; rr(884, 14, 126, 54, 16, 0xF0121316); dyn = false; saat(947, 52, 30, O);
+        hiz(170, 110, 120, 250, fg); bir(342, 108, 20, dim); uyari(200, 138, 16, 360); obdYer(20, 10, 360, 134);
+        yolListe(24, 148, 352, 164, 25); cz(24, 314, 376, 314, 1, line); yakitDepo(0, 24, 316, 352, 88); yakitDepo(1, 24, 408, 352, 88);
+        altSerit(0xFF101114);
     }
 }
