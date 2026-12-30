@@ -43,6 +43,26 @@ final class Depo {
         return k;
     }
 
+    // ---- iPhone'un bulduğu yolculuk yerleri ----
+    private static YolYerleri yerler;
+    static YolYerleri yolYerleri(Context c) {
+        if (yerler != null) return yerler;
+        YolYerleri y = new YolYerleri();
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(c.getSharedPreferences("yolyer", Context.MODE_PRIVATE).getString("liste", "[]"));
+            for (int i = 0; i < Math.min(a.length(), 300); i++) {
+                org.json.JSONArray s = a.optJSONArray(i);
+                if (s != null && s.length() == 6) y.ekle(s.optLong(0) * 1000, s.optLong(1) * 1000, s.optString(2), s.optString(3), s.optString(4), s.optString(5));
+            }
+        } catch (org.json.JSONException ignored) { }
+        return yerler = y;
+    }
+    static void yolYerleriAl(Context c, org.json.JSONArray a, String iz) {
+        c.getSharedPreferences("yolyer", Context.MODE_PRIVATE).edit().putString("liste", a.toString()).putString("iz", iz).apply();
+        yerler = null;
+    }
+    static boolean yolYerleriEski(Context c, String iz) { return !iz.isEmpty() && !iz.equals(c.getSharedPreferences("yolyer", Context.MODE_PRIVATE).getString("iz", "")); }
+
     private static double say(SharedPreferences p, String a, double v) {
         try { return Double.parseDouble(p.getString(a, String.valueOf(v))); } catch (RuntimeException e) { return v; }
     }

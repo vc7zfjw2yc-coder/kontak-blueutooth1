@@ -104,7 +104,7 @@ class TelefonEs extends Thread {
     private boolean tanidik(JSONObject o) {
         String kim = o.optString("kim"), kayitli = Depo.ayar(c).getString("telefon", "");
         if (!"araclarim".equals(o.optString("app")) || kim.length() < 8) return false;
-        return kayitli.isEmpty() ? !o.has("karolar") && !o.has("simge") && !o.has("logo") && !o.has("yolSonuc") && !o.has("trafikKaro") : kayitli.equals(kim);
+        return kayitli.isEmpty() ? !o.has("karolar") && !o.has("simge") && !o.has("logo") && !o.has("yolSonuc") && !o.has("trafikKaro") && !o.has("yolYer") : kayitli.equals(kim);
     }
 
     /** {"x_y": png(base64)} */
@@ -129,6 +129,11 @@ class TelefonEs extends Thread {
         if (o.has("simge")) return new JSONObject().put("app", "aracekrani").put("simge", Pano.simgeler(c)).toString();
         if (o.has("yolSonuc")) { Hedefler.sonuc(o.getJSONObject("yolSonuc")); return new JSONObject().put("app", "aracekrani").toString(); }
         if (o.has("logo")) { AracKart.logoAl(c, o); return new JSONObject().put("app", "aracekrani").toString(); }
+        if (o.has("yolYer")) {
+            JSONArray yl = o.optJSONArray("yolYer");
+            if (yl != null) Depo.yolYerleriAl(c, yl, o.optString("yolIz"));
+            return new JSONObject().put("app", "aracekrani").toString();
+        }
         if (o.has("trafikKaro")) return new JSONObject().put("app", "aracekrani").toString();
         if (o.has("karolar")) {
             // Az önce gelenler henüz işlenmemiş olabilir, yeniden isteme
@@ -194,6 +199,7 @@ class TelefonEs extends Thread {
         if (yi != null) y.put("yol", yi);
         if (yi != null || Hedefler.acik) y.put("acele", true);
         if (AracKart.al(c, o)) y.put("logoIste", true);
+        if (Depo.yolYerleriEski(c, o.optString("yolIz"))) y.put("yolIste", true);
         if (kmt != null) y.put("kmdOk", kmt);
         if (o.has("pano")) y.put("ekran", Pano.ekran(c));
         return y.toString();

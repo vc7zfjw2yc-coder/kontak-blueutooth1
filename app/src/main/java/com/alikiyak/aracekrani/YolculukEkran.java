@@ -62,7 +62,7 @@ public class YolculukEkran extends Activity {
                 }
             });
         }
-        void doldur() { cz.veri(Depo.km(YolculukEkran.this), Saat.simdi()); invalidate(); }
+        void doldur() { cz.veri(Depo.km(YolculukEkran.this), Saat.simdi(), Depo.yolYerleri(YolculukEkran.this)); invalidate(); }
         @Override public void computeScroll() {
             if (!at.computeScrollOffset()) return;
             int y = at.getCurrY();
