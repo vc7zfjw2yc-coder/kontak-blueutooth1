@@ -215,6 +215,18 @@ class TelefonEs extends Thread {
         if (AracKart.al(c, o)) y.put("logoIste", true);
         if (Depo.yolYerleriEski(c, o.optString("yolIz"))) y.put("yolIste", true);
         if (kmt != null) y.put("kmdOk", kmt);
+        // Biten yolculuklar: telefondaki Yolculuklarım sayfası trafik süresini ve kendisinde olmayan yolculukları buradan alır
+        if (o.has("gecIz")) {
+            String iz = km.gecmis.isEmpty() ? "0" : km.gecmis.size() + "_" + km.gecmis.get(0).bas + "_" + km.gecmis.get(km.gecmis.size() - 1).bas;
+            if (!iz.equals(o.optString("gecIz"))) {
+                JSONArray gl = new JSONArray();
+                for (int i = 0; i < Math.min(400, km.gecmis.size()); i++) {
+                    KmHesap.Yolculuk x = km.gecmis.get(i);
+                    gl.put(new JSONArray().put(x.bas / 1000).put(x.son / 1000).put(Math.round(x.metre)).put(km.sure(x) / 1000).put(x.trafikMs < 0 ? -1 : km.trafik(x) / 1000));
+                }
+                y.put("gec", gl).put("gecIz", iz);
+            }
+        }
         if (o.has("pano")) y.put("ekran", Pano.ekran(c));
         return y.toString();
     }

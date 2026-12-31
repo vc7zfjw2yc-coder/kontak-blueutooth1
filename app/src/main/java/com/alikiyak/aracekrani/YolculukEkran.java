@@ -22,8 +22,8 @@ public class YolculukEkran extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setContentView(g = new Gorunum(this));
     }
-    @Override protected void onResume() { super.onResume(); yenile.run(); }
-    @Override protected void onPause() { g.removeCallbacks(yenile); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); SurusServisi.onde(true); yenile.run(); }
+    @Override protected void onPause() { g.removeCallbacks(yenile); SurusServisi.onde(false); super.onPause(); }
     @Override public void onWindowFocusChanged(boolean o) {
         super.onWindowFocusChanged(o);
         if (o) getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
