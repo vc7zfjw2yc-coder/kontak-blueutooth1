@@ -11,6 +11,8 @@ final class UstteCizici {
     static final float KUTU_EN = 250, KUTU_BOY = 92, PANEL_EN = 442;       // panel, CarPlay'de haritanın bittiği yere kadar gelir
     /** Panelin iki sütununun ortası */
     private static final float[] ST = {114, 330};
+    /** Yolculuk, bugün, bu ay */
+    private static final float[] UC = {PANEL_EN / 6, PANEL_EN / 2, PANEL_EN * 5 / 6};
     static final int GIZLE = 1, ANA = 2;
     final EkranCizici e = new EkranCizici();
     private final KadranCizici kd = new KadranCizici(e);
@@ -50,8 +52,9 @@ final class UstteCizici {
             kd.kutu(z, 0, 0, PANEL_EN + 1, H + 1, 0, 0xFF0B121B);
             kd.kutu(z, 0, 0, 2, H + 1, 0, 0xFF2A3746);
             kadran(z, ek, true);
-            String[] a = {"Bu yolculuk", "Bugün"};
-            for (int i = 1; i < 2; i++) kd.yazi(z, a[i], ST[i], 291 + 2 * ek, 16, KadranCizici.SOLUK, false, 190);
+            String[] a = {"", "Bugün", "Bu ay"};
+            for (int i = 1; i < 3; i++) kd.yazi(z, a[i], UC[i], 268 + 2 * ek, 16, KadranCizici.SOLUK, false, 140);
+            for (int i = 1; i < 3; i++) kd.kutu(z, PANEL_EN / 3 * i, 256 + 2 * ek, PANEL_EN / 3 * i + 1.5f, 320 + 2 * ek, 0, 0xFF2A3746);
         }
         t.set(0, 0, w, h);
         p.setStyle(Paint.Style.FILL); p.setColor(-1);
@@ -59,15 +62,17 @@ final class UstteCizici {
         c.save();
         c.scale(u, u);
         kadran(c, ek, false);
-        boolean o = e.obd != null;
-        kd.yazi(c, o ? e.obd[0] + " devir" : "OBD yok", 58, 252 + 2 * ek, 18, o ? e.obdRenk[0] : KadranCizici.SOLUK, true, 108);
-        kd.yazi(c, o ? "Su " + e.obd[1] : "Su –", PANEL_EN - 56, 252 + 2 * ek, 18, o ? e.obdRenk[1] : KadranCizici.SOLUK, true, 104);
-        kd.yazi(c, e.yolAd(true), ST[0], 291 + 2 * ek, 16, KadranCizici.SOLUK, false, 190);
-        kd.ikili(c, e.yolYazi(), ST[0], 319 + 2 * ek, 27, -1, EkranCizici.PARA, 200);
-        kd.ikili(c, e.gunYazi(), ST[1], 319 + 2 * ek, 27, -1, EkranCizici.PARA, 200);
+        // Aracın toplam km'si, göstergenin altındaki boş kuşakta
+        if (!e.toplam.isEmpty()) kd.yazi(c, e.toplam + " km", PANEL_EN / 2 + 1, 220 + ek, 18, -1, true, 130);
+        kd.yazi(c, e.yolAd(true), UC[0], 268 + 2 * ek, 16, KadranCizici.SOLUK, false, 140);
+        String[] km = {e.yol, e.bugun, e.ay}, tl = {e.yolTl, e.gunTl, e.ayTl};
+        for (int i = 0; i < 3; i++) {
+            kd.yazi(c, km[i] + " km", UC[i], 295 + 2 * ek, 25, -1, true, 138);
+            kd.yazi(c, tl[i], UC[i], 320 + 2 * ek, 22, EkranCizici.PARA, true, 138);
+        }
         for (int i = 0; i < 2; i++) {
             c.save();
-            c.translate(ST[i], 401 + 3 * ek);
+            c.translate(ST[i], 403 + 3 * ek);
             c.scale(1.05f, 1.05f);
             kd.halkaCiz(c, i, 0, 0, i == 0 ? e.lpg : e.benzin, i == 0 ? e.lpgAz : e.benzinAz);
             c.restore();
@@ -82,8 +87,8 @@ final class UstteCizici {
 
     private void kadran(Canvas c, float ek, boolean yuz) {
         c.save();
-        c.translate(PANEL_EN / 2 + 1, 134 + ek);
-        c.scale(.8f, .8f);
+        c.translate(PANEL_EN / 2 + 1, 120 + ek);
+        c.scale(.73f, .73f);
         kd.tekHiz(c, yuz);
         c.restore();
     }

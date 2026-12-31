@@ -218,7 +218,13 @@ final class KadranCizici {
         boolean asti = e.sinir > 0 && e.hiz > e.sinir;
         if (e.gps) ibre(c, sol, Math.max(0, Math.min(1, e.hiz / 200f)), asti);
         yazi(c, e.gps ? "" + Math.round(e.hiz) : "--", sol, cy + 22, 70, asti ? EkranCizici.KIRMIZI : r(0xFFFFFFFE), true, IC * 1.7f);
-        yazi(c, !e.gps ? "konum yok" : e.hizAd.contains("araçtan") ? "araçtan" : e.gpsAd, sol, cy + 50, 14, r(0xFF93A5B8), false, 0);
+        if (W == 0 && e.gps && e.obd != null) {                 // CarPlay paneli: su sıcaklığı ve akü kadranın içinde
+            for (int i = 1; i < 3; i++) {
+                float x = sol + (i == 1 ? -37 : 37);
+                yazi(c, e.obd[i], x, cy + 55, 23, e.obdRenk[i], true, 68);
+                yazi(c, i == 1 ? "su" : "akü", x * .9f, cy + 73, 15, r(SOLUK), false, 0);
+            }
+        } else yazi(c, !e.gps ? "konum yok" : e.hizAd.contains("araçtan") ? "araçtan" : e.gpsAd, sol, cy + 50, 14, r(0xFF93A5B8), false, 0);
     }
 
     /** Yalnız hız kadranı, ortası (0, 0); yuz: değişmeyen kısmı */
