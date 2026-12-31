@@ -195,6 +195,13 @@ class TelefonEs extends Thread {
         dp.put("gd", new JSONObject().put("g", km.gun(sn)).put("m", Math.round(km.bugun(sn))).put("s", gs[0]).put("t", gs[1]));
         KmHesap.Yolculuk sy = km.simdi != null ? km.simdi : km.gecmis.isEmpty() ? null : km.gecmis.get(0);
         if (sy != null) dp.put("sy", new JSONObject().put("b", sy.bas).put("e", sy.son).put("s", km.sure(sy)).put("t", km.trafik(sy)));
+        // Son yolculuklar: telefonun yolculuğu araçtakiyle aynı yerde bölünmemiş olabilir, süreyi kendisi toplar
+        JSONArray sl = new JSONArray();
+        for (int i = km.simdi != null ? -1 : 0; i < Math.min(6, km.gecmis.size()); i++) {
+            KmHesap.Yolculuk x = i < 0 ? km.simdi : km.gecmis.get(i);
+            sl.put(new JSONObject().put("b", x.bas).put("e", x.son).put("s", km.sure(x)).put("t", km.trafik(x)));
+        }
+        dp.put("sl", sl);
         y.put("depo", dp);
         if (o.has("trafik")) {
             List<String> t = TrafikKaro.ben.istek();
