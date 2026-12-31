@@ -42,17 +42,37 @@ final class Pano {
         if (z.obd != null) o.put("obd", new JSONArray(java.util.Arrays.asList(z.obd))).put("ariza", z.ariza);
         o.put("hizAd", z.hizAd);
         if (k.konumVar) o.put("lat", yuv(k.lat, 1e6)).put("lon", yuv(k.lon, 1e6)).put("yon", Math.round(SurusServisi.harita.yon()));
-        JSONArray y = new JSONArray();
-        for (int i = 0; i < Math.min(20, k.gecmis.size()); i++) {
-            KmHesap.Yolculuk g = k.gecmis.get(i);
-            y.put(new JSONArray().put(g.bas).put(g.son).put(Math.round(g.metre)).put(Math.round(g.ortalama())).put(g.enYuksek > 200 ? 0 : Math.round(g.enYuksek)));
-        }
+        // Tutar ve trafik: bu yolculuk ve bugün; süreler ms, ölçülmediyse trafik -1
+        long n = Saat.simdi();
+        long[] gs = k.gunSure(k.gun(n));
+        KmHesap.Yolculuk sy = k.simdi != null ? k.simdi : k.gecmis.isEmpty() ? null : k.gecmis.get(0);
+        o.put("yolTl", z.yolTl).put("gunTl", z.gunTl).put("ayTl", z.ayTl).put("gunTr", new JSONArray().put(gs[0]).put(gs[1]));
+        if (k.simdi != null) o.put("yolTr", new JSONArray().put(k.sure(k.simdi)).put(k.trafik(k.simdi)));
+        // Biten yolculuklar değişmez: panel saniyede bir bakarken yeniden hesaplanmasın
+        String iz = k.gecmis.size() + "_" + (sy == null ? 0 : sy.bas) + "_" + k.kmTl();
+        if (yollar == null || !iz.equals(yolIz) || Math.abs(n - yolT) > 60_000) { yollar = yollar(c, k); yolIz = iz; yolT = n; }
+        JSONArray y = yollar;
         JSONArray f = new JSONArray();
         for (int i = 0; i < Math.min(8, k.yakitlar.size()); i++) {
             KmHesap.Yakit g = k.yakitlar.get(i);
             f.put(new JSONArray().put(g.tur).put(g.saat).put(Math.round(g.metre / 1000)).put(yuv(g.litre, 100)));
         }
         return o.put("yollar", y).put("yakitlar", f);
+    }
+
+    private static JSONArray yollar;
+    private static String yolIz;
+    private static long yolT;
+    /** {başlangıç, bitiş, metre, ortalama, en yüksek, süre, trafikte, tutar, kalkış yeri, varış yeri} */
+    private static JSONArray yollar(Context c, KmHesap k) throws JSONException {
+        YolYerleri yy = Depo.yolYerleri(c);
+        JSONArray l = new JSONArray();
+        for (int i = 0; i < Math.min(20, k.gecmis.size()); i++) {
+            KmHesap.Yolculuk g = k.gecmis.get(i);
+            l.put(new JSONArray().put(g.bas).put(g.son).put(Math.round(g.metre)).put(Math.round(g.ortalama())).put(g.enYuksek > 200 ? 0 : Math.round(g.enYuksek))
+                    .put(k.sure(g)).put(k.trafik(g)).put(yuv(k.tutar(g), 10)).put(YolYerleri.yazi(yy.bas(g), true)).put(YolYerleri.yazi(yy.son(g), true)));
+        }
+        return l;
     }
 
     /** Seçili dört uygulamanın simgesi, 72 piksel PNG */
