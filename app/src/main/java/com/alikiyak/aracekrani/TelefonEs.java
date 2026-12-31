@@ -63,6 +63,7 @@ class TelefonEs extends Thread {
     }
 
     @Override public void run() {
+        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
         while (!dur) {
             try (ServerSocket s = new ServerSocket(KAPI)) {
                 ss = s;

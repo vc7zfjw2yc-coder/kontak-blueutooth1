@@ -162,7 +162,7 @@ public class SurusServisi extends Service implements LocationListener {
         String e = new java.text.SimpleDateFormat("dd.MM HH:mm:ss", java.util.Locale.US).format(new java.util.Date(Saat.simdi())) + "  " + s;
         String[] l = (Depo.ayar(c).getString("acilisKayit", "") + "\n" + e).trim().split("\n");
         StringBuilder b = new StringBuilder();
-        for (int i = Math.max(0, l.length - 8); i < l.length; i++) b.append(l[i]).append('\n');
+        for (int i = Math.max(0, l.length - 12); i < l.length; i++) b.append(l[i]).append('\n');
         Depo.ayar(c).edit().putString("acilisKayit", b.toString().trim()).apply();
     }
 
@@ -174,6 +174,7 @@ public class SurusServisi extends Service implements LocationListener {
         } catch (SecurityException | IllegalArgumentException ignored) { }
     }
 
+    private boolean onceOnde = true;
     private final Runnable tik = new Runnable() {
         @Override public void run() {
             dinle();
@@ -183,6 +184,10 @@ public class SurusServisi extends Service implements LocationListener {
             // Kontak kapanınca cihaz uyur, uygulama da durur: bu sayaç o kadar süre yazılmamıştır
             long canli = Depo.ayar(SurusServisi.this).getLong("canliEl", 0);
             if (canli > 0 && n > canli) km.uyandi(n - canli, n - canli - (SystemClock.uptimeMillis() - Depo.ayar(SurusServisi.this).getLong("canliUp", 0)), Saat.simdi(), n);
+            else if (canli > n) { km.yenidenAcildi(); Nabiz.yaz(SurusServisi.this); }
+            if (km.bitisNeden != null) { kayit(SurusServisi.this, km.bitisNeden); km.bitisNeden = null; }
+            // CarPlay öndeyken onun sesi ve görüntüsü önceliklidir
+            if (onceOnde != ekranOnde) { onceOnde = ekranOnde; android.os.Process.setThreadPriority(ekranOnde ? android.os.Process.THREAD_PRIORITY_DEFAULT : android.os.Process.THREAD_PRIORITY_BACKGROUND); }
             ObdOku.Deger od = ObdOku.taze();
             if (od != null && od.devir > 200) { long t = ObdOku.sonT; km.motor(Saat.simdi() - (n - t), t); }
             else if (od != null && od.devir == 0) km.motorDurdu();

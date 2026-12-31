@@ -35,7 +35,10 @@ class HaritaKaro implements HaritaCizici.Karolar {
     private final File yer;
     private final Runnable hazir;
     private final Handler ana = new Handler(Looper.getMainLooper());
-    private final ExecutorService is = Executors.newFixedThreadPool(2);
+    private final ExecutorService is = Executors.newFixedThreadPool(2, r -> new Thread(() -> {
+        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);      // CarPlay'in sesi beklemesin
+        r.run();
+    }));
     private final LruCache<Long, Bitmap> bellek = new LruCache<>(36);   // 565, yaklaşık 4,5 MB
     private final Set<Long> bekleyen = new HashSet<>();
     private final Map<Long, Long> hatali = new HashMap<>();

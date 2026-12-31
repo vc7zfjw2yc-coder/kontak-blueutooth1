@@ -128,10 +128,13 @@ public class KmHesap {
 
     /** Yolculuğa ve güne işler (gösterge değişmez) */
     private void yolaEkle(double m, long ms, double v, long saat) {
+        saatBak(m, saat);
         // Araç, OBD bağlanmadan yola çıkmış olabilir: durduğu sürede motor da çalışmıyorduysa bu yeni yolculuktur
-        if (simdi != null && motorSaat >= simdi.bas && durmus(saat) && gecen(saat, motorSaat, elSon, motorEl) >= esik()) bitir();
+        if (simdi != null && motorSaat >= simdi.bas && durmus(saat) && gecen(saat, motorSaat, elSon, motorEl) >= esik()) bitir("araç durmuştu, motor bilgisi yoktu");
+        durdu = false;
+        if (v >= 3) { motorSaat = saat; motorEl = elSon; }        // araç gidiyorsa motor çalışıyordur; OBD kopuk olsa da
         long gecti = ms;
-        if (simdi == null) { simdi = new Yolculuk(); simdi.bas = saat - ms; }
+        if (simdi == null) { simdi = new Yolculuk(); simdi.bas = saat - ms; saatYol = true; }
         else gecti = Math.max(0, Math.min(MOLA_MS, gecen(saat, simdi.son, elSon, yolEl)));      // aradaki bekleme de süredir
         yolEl = elSon;
         simdi.sureMs += gecti;
@@ -146,6 +149,30 @@ public class KmHesap {
         Double e = gunler.get(g);
         gunler.put(g, (e == null ? 0 : e) + m);
     }
+
+    private long saatFarki = Long.MIN_VALUE; // gerçek saat - açılış sayacı; değişirse saat düzeltilmiştir
+    private double saatM; private String saatGun = "";
+    /** Açılışta saat yanlış olabilir: düzelince süren yolculuğun saati kaydırılır, o ana kadarki yol doğru güne taşınır */
+    private void saatBak(double m, long saat) {
+        if (elSon < 0) return;
+        long f = saat - elSon, kay = f - saatFarki;
+        if (saatFarki == Long.MIN_VALUE) { saatFarki = f; saatM = 0; }
+        else if (Math.abs(kay) > 60_000) {
+            saatFarki = f;
+            if (simdi != null && saatYol) { simdi.bas += kay; simdi.son += kay; }
+            motorSaat += motorSaat > 0 ? kay : 0;
+            String g = gun(saat);
+            Double e = gunler.get(saatGun), h = gunler.get(g);
+            if (saatM > 0 && !g.equals(saatGun) && e != null) {
+                if (e - saatM < 1) gunler.remove(saatGun); else gunler.put(saatGun, e - saatM);
+                gunler.put(g, (h == null ? 0 : h) + saatM);
+            }
+        }
+        String g = gun(saat);
+        if (!g.equals(saatGun)) { if (Math.abs(kay) <= 60_000) saatM = 0; saatGun = g; }
+        saatM += m;
+    }
+    private boolean saatYol;                 // süren yolculuk bu açılışta başladı
 
     // ---- trafikte geçen süre ----
     /**
@@ -187,7 +214,7 @@ public class KmHesap {
         long[] t = new long[2];
         for (int i = -1; i < gecmis.size(); i++) {
             Yolculuk y = i < 0 ? simdi : gecmis.get(i);
-            if (y == null || trafik(y) < 0 || !gun(y.bas).equals(g)) continue;
+            if (y == null || y.trafikMs < 0 || !gun(y.bas).equals(g)) continue;
             t[0] += sure(y); t[1] += trafik(y);
         }
         return t;
@@ -208,7 +235,7 @@ public class KmHesap {
     /** Motor şu an çalışıyor (OBD devri) */
     public void motor(long saat, long el) {
         elSon = Math.max(elSon, el);
-        if (motorSaat > 0 && gecen(saat, motorSaat, el, motorEl) >= esik() && durmus(saat)) bitir();
+        if (motorSaat > 0 && gecen(saat, motorSaat, el, motorEl) >= esik() && durmus(saat)) bitir(durdu ? "motor durup çalıştı" : "motor bilgisi 3 dk kesildi, araç duruyordu");
         motorSaat = saat; motorEl = el; durdu = false;
     }
     /** Kontak açık, motor çalışmıyor (devir 0) */
@@ -216,7 +243,7 @@ public class KmHesap {
     /** Uygulama sure kadar çalışmamış; uyku: bunun ne kadarında cihaz (kontakla birlikte) uyumuş */
     public void uyandi(long sure, long uyku, long saat, long el) {
         elSon = el;
-        if (sure >= (uyku > 15000 ? STOP_MS : KOPUK_MS) && durmus(saat)) bitir();
+        if (sure >= (uyku > 15000 ? STOP_MS : KOPUK_MS) && durmus(saat)) bitir("kontak " + sure / 1000 + " sn kapalı kaldı");
     }
     /** Yakılan yakıtın km başına ücreti: son LPG dolumundan, yoksa benzinden; bilinmiyorsa 0 */
     public double kmTl() {
@@ -226,14 +253,22 @@ public class KmHesap {
     public double tutar(Yolculuk y) { return y == null ? 0 : y.metre / 1000 * kmTl(); }
 
     public void molaKontrol(long saat) {
-        if (simdi != null && Math.abs(saat - simdi.son) > MOLA_MS) bitir();
+        if (simdi != null && (yolEl >= 0 && elSon >= yolEl ? elSon - yolEl : Math.abs(saat - simdi.son)) > MOLA_MS) bitir("10 dk durdu");
     }
 
     /** GPS beklemeden biten yolculuğu kapatır; saat geri kalmışsa (açılışta tarih yanlış olabilir) dokunmaz */
     public void bostaKontrol(long saat) {
-        if (simdi != null && saat - simdi.son > MOLA_MS) bitir();
+        if (simdi != null && gecen(saat, simdi.son, elSon, yolEl) > MOLA_MS) bitir("10 dk durdu");
     }
 
+    /** Cihaz kapanıp yeniden açılmış: açılış sayacı sıfırlandı, eski yolculuk sürmüyordur */
+    public void yenidenAcildi() { bitir("ekran kapanıp açıldı"); yolEl = motorEl = -1; }
+    /** Son yolculuğun neden bittiği; okuyan siler */
+    public String bitisNeden;
+    private void bitir(String neden) {
+        if (simdi != null) bitisNeden = String.format(java.util.Locale.US, "yolculuk bitti (%.1f km): %s", simdi.metre / 1000, neden);
+        bitir();
+    }
     public void bitir() {
         if (simdi == null) return;
         if (simdi.metre >= 300) {
