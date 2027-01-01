@@ -68,9 +68,9 @@ final class Pano {
         YolYerleri yy = Depo.yolYerleri(c);
         JSONArray l = new JSONArray();
         for (int i = 0; i < Math.min(20, k.gecmis.size()); i++) {
-            KmHesap.Yolculuk g = k.gecmis.get(i);
+            KmHesap.Yolculuk g = k.gecmis.get(i), onceki = i + 1 < k.gecmis.size() ? k.gecmis.get(i + 1) : null, sonraki = i > 0 ? k.gecmis.get(i - 1) : k.simdi;
             l.put(new JSONArray().put(g.bas).put(g.son).put(Math.round(g.metre)).put(Math.round(g.ortalama())).put(g.enYuksek > 200 ? 0 : Math.round(g.enYuksek))
-                    .put(k.sure(g)).put(k.trafik(g)).put(yuv(k.tutar(g), 10)).put(YolYerleri.yazi(yy.bas(g), true)).put(YolYerleri.yazi(yy.son(g), true)));
+                    .put(k.sure(g)).put(k.trafik(g)).put(yuv(k.tutar(g), 10)).put(YolYerleri.yazi(yy.bas(g, onceki), true)).put(YolYerleri.yazi(yy.son(g, sonraki), true)));
         }
         return l;
     }

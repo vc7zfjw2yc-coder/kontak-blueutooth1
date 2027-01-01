@@ -20,8 +20,9 @@ final class YolYerleri {
     }
     private static String[] dolu(String[] s) { return s[0].isEmpty() && s[1].isEmpty() ? null : s; }
 
-    /** Telefon yolculuğu CarPlay bağlanınca başlatır, araç ise hareket edince: birkaç dakika fark olur. Bilinmiyorsa null. */
-    String[] bas(KmHesap.Yolculuk y) {
+    /** Telefon yolculuğu CarPlay bağlanınca başlatır, araç ise hareket edince: birkaç dakika fark olur. Bilinmiyorsa null.
+     *  onceki: araçtaki bir önceki yolculuk. Telefon onu kaçırdıysa eldeki son yer eskidir, yazılmaz. */
+    String[] bas(KmHesap.Yolculuk y, KmHesap.Yolculuk onceki) {
         Yol once = null, en = null;
         for (Yol p : l) {
             if (p.bas > y.bas - 10 * DK && p.bas < y.bas + 4 * DK && p.son > y.bas && p.bas < y.son) {
@@ -29,9 +30,9 @@ final class YolYerleri {
             } else if (p.bas < y.bas) once = p;
         }
         if (en != null) return dolu(en.a);
-        return once != null && once.son <= y.bas + DK ? dolu(once.b) : null;       // araç en son nerede durduysa oradan kalkar
+        return once != null && once.son <= y.bas + DK && (onceki == null || onceki.son < once.son + 10 * DK) ? dolu(once.b) : null;       // araç en son nerede durduysa oradan kalkar
     }
-    String[] son(KmHesap.Yolculuk y) {
+    String[] son(KmHesap.Yolculuk y, KmHesap.Yolculuk sonraki) {
         Yol sonra = null, en = null;
         for (int i = l.size() - 1; i >= 0; i--) {
             Yol p = l.get(i);
@@ -40,7 +41,7 @@ final class YolYerleri {
             } else if (p.son > y.son) sonra = p;
         }
         if (en != null) return dolu(en.b);
-        return sonra != null && sonra.bas >= y.son - DK ? dolu(sonra.a) : null;
+        return sonra != null && sonra.bas >= y.son - DK && (sonraki == null || sonraki.bas > sonra.bas - 10 * DK) ? dolu(sonra.a) : null;
     }
     /** "Tuzluçayır, Mamak" + "645. Sokak" -> uzun: "Tuzluçayır · 645. Sokak", kısa: "Tuzluçayır" */
     static String yazi(String[] a, boolean uzun) {

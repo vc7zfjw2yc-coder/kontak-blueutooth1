@@ -75,8 +75,8 @@ final class YolcuCizici {
             double pr = suren ? k.tutar(y) : y.tutar;
             Satir r = new Satir();
             r.suren = suren;
-            r.bas = yer.bas(y);
-            r.son = suren ? null : yer.son(y);
+            r.bas = yer.bas(y, i + 1 < l.size() ? l.get(i + 1) : null);
+            r.son = suren ? null : yer.son(y, i > 0 ? l.get(i - 1) : null);
             r.saat = s.format(new Date(y.bas)) + " – " + (suren ? "sürüyor" : s.format(new Date(y.son)));
             r.km = Bicim.km1(y.metre) + " km";
             r.tl = tl(pr);
