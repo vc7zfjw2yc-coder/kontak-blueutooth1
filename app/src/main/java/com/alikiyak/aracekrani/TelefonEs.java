@@ -156,6 +156,9 @@ class TelefonEs extends Thread {
             y.metre = f.optDouble("km", 0) * 1000;
             y.l100 = Math.max(0, f.optDouble("l", 0));
             y.tlKm = Math.max(0, f.optDouble("c", 0));
+            y.litre = Math.max(0, f.optDouble("m", 0));
+            y.yarim = f.optInt("yr", 0) == 1;
+            y.eksik = f.optDouble("ek", -1);
             if (y.metre > 0 && y.saat > 0) l.add(y);
         }
         if (o.has("saat")) Saat.ogren(o.optLong("saat"));
@@ -192,6 +195,7 @@ class TelefonEs extends Thread {
         // Bugünün ve son yolculuğun süresi, trafikte geçeni
         long sn = Saat.simdi();
         long[] gs = km.gunSure(km.gun(sn));
+        dp.put("ab", new JSONObject().put("a", km.gun(sn).substring(0, 7)).put("k", (km.toplam - km.ay(sn)) / 1000));      // ayın başladığı km
         dp.put("gd", new JSONObject().put("g", km.gun(sn)).put("m", Math.round(km.bugun(sn))).put("s", gs[0]).put("t", gs[1]));
         KmHesap.Yolculuk sy = km.simdi != null ? km.simdi : km.gecmis.isEmpty() ? null : km.gecmis.get(0);
         if (sy != null) dp.put("sy", new JSONObject().put("b", sy.bas).put("e", sy.son).put("s", km.sure(sy)).put("t", km.trafik(sy)));
