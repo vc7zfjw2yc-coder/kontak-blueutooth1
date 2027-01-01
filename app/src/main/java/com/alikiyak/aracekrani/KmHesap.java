@@ -67,17 +67,17 @@ public class KmHesap {
             if (konumVar && !telTamam) {
                 double d = mesafe(lat, lon, la, lo);
                 double kalan = d - boslukM;                                          // OBD hızıyla sayılan bölüm bir daha eklenmez
-                if (d > 150 && d < 5000 && kalan > 0) ekle(kalan, (long) (kalan / 8.3 * 1000), 0, saat);   // süre bilinmiyor, 30 km/sa say
+                if (d > 150 && d < 5000 && kalan > (boslukM > 0 ? Math.max(100, d * .15) : 0)) ekle(kalan, (long) (kalan / 8.3 * 1000), 0, saat);   // süre bilinmiyor, 30 km/sa say
             }
             canli = true;
             telTamam = false;
-            boslukM = 0;
+            boslukM = telM = 0;
             yaz(la, lo, el, hizMs >= 1 && hizMs < 45 ? hizMs : 0);
             return;
         }
         double dt = (el - sonEl) / 1000.0;
         if (dt <= 0) return;
-        double d = mesafe(lat, lon, la, lo);
+        double d = mesafe(gLat, gLon, la, lo), sayilan = boslukM + telM;   // telefon arada yerimizi değiştirmiş olabilir: son GPS noktasından ölç
         double v = hizMs >= 0 ? hizMs : d / dt;
         // GPS çipi bazen olmayacak bir hız verir (60'la giderken 247): araba bu kadar çabuk hızlanamaz, son hızı koru
         if (v > EN_HIZLI || v > sonHiz + 6 * dt + 2) {
@@ -88,35 +88,43 @@ public class KmHesap {
         } else supheSay = 0;
         if (v < (hizMs >= 0 ? 1.5 : 2.5)) v = 0;
         double m;
-        if (dt <= 3) m = (sonHiz + v) / 2 * dt;
+        boolean obd = obdAktif(el);
+        // Araç kendi hızını veriyorsa yolu yalnız o sayar; GPS yalnız onun saymadığı süreyi ekler
+        if (dt <= 3) m = obd ? 0 : (sonHiz + v) / 2 * Math.max(0, el - Math.max(sayEl, sonEl - (sayEl > 0 && sonEl - sayEl < 4000 ? 4000 : 0))) / 1000;
         else {                                                      // tünel vb. boşluk
             // Dururken kopup gelen GPS'in kayması yol değildir: boşluktan önce ya da sonra araç gidiyor olmalı
             boolean gidiyordu = sonHiz >= 3 || (hizMs >= 3);
-            m = !telTamam && gidiyordu && d > Math.max(30, hata) && d / dt < 60 ? Math.max(0, d - boslukM) : 0;
+            m = gidiyordu && d > Math.max(30, hata) && d / dt < 60 ? Math.max(0, d - sayilan) : 0;
+            if (sayilan > 0 && (obd && obdBas <= sonEl + 3000 || m < Math.max(60, d * .15))) m = 0;      // boşluğu OBD ya da telefon zaten saymış
             telTamam = false;
-            boslukM = 0;
         }
-        if (m > 0) ekle(m, (long) (dt * 1000), v, saat);
+        boslukM = telM = 0;
+        if (!obd) sayEl = Math.max(sayEl, el);
+        if (m > 0) { kay[0] += m; ekle(m, (long) (dt * 1000), v, saat); }
         yaz(la, lo, el, v);
     }
 
-    private double boslukM, obdV;      // GPS yokken OBD hızıyla sayılan yol (m), son OBD hızı (m/sn)
-    private long obdEl = -1;
-    /** GPS henüz bulunmamış ya da kesilmişse yol, aracın kendi hızından sayılır; saniyede bir çağrılır */
+    private double boslukM, obdV;      // son GPS noktasından beri OBD hızıyla sayılan yol (m), son OBD hızı (m/sn)
+    private final double[] kay = new double[3];   // yolculukta GPS, OBD ve telefonun saydığı yol (m); kayıtta görünür
+    private double telM, gLat, gLon;   // son GPS noktasından beri telefonun eklediği yol; o nokta
+    private long obdEl = -1, obdBas;   // OBD'nin son okunduğu ve kesintisiz okunmaya başladığı an
+    private long sayEl = -1;           // yolun sayıldığı son an: aynı süre iki kaynaktan birden sayılmaz
+    private boolean obdAktif(long el) { return obdEl >= 0 && el - obdEl <= 3000; }
+    /** Yol, aracın kendi hızından sayılır; OBD bağlıyken saniyede bir çağrılır. OBD yoksa GPS, o da yoksa telefon sayar */
     public void obdHiz(double kmh, long el, long saat) {
         elSon = Math.max(elSon, el);
-        if (canli && el - sonEl <= 3500) { obdEl = -1; return; }
         double v = Math.max(0, kmh) / 3.6;
         long dt = el - obdEl;
-        if (obdEl >= 0 && dt > 0 && dt <= 3000 && v < EN_HIZLI) {
-            double m = (v + obdV) / 2 * dt / 1000;
-            if (m > 0) { boslukM += m; ekle(m, dt, v, saat); }
-        }
-        obdEl = el; obdV = v;
+        if (obdEl >= 0 && dt > 0 && dt <= 10000 && v < EN_HIZLI) {
+            long sure = el - Math.max(obdEl, sayEl);
+            double m = (v + obdV) / 2 * sure / 1000;
+            if (sure > 0 && m > 0) { boslukM += m; kay[1] += m; ekle(m, sure, v, saat); }
+        } else obdBas = el;
+        obdEl = el; obdV = v; sayEl = Math.max(sayEl, el);
     }
 
     private void yaz(double la, double lo, long el, double v) {
-        lat = la; lon = lo; konumVar = true; sonEl = el; sonHiz = v; hiz = v;
+        lat = gLat = la; lon = gLon = lo; konumVar = true; sonEl = el; sonHiz = v; hiz = v;
     }
 
     private void ekle(double ham, long ms, double v, long saat) {
@@ -266,7 +274,7 @@ public class KmHesap {
     /** Son yolculuğun neden bittiği; okuyan siler */
     public String bitisNeden;
     private void bitir(String neden) {
-        if (simdi != null) bitisNeden = String.format(java.util.Locale.US, "yolculuk bitti (%.1f km): %s", simdi.metre / 1000, neden);
+        if (simdi != null) bitisNeden = String.format(java.util.Locale.US, "yolculuk bitti %.1f km (GPS %.1f, OBD %.1f, telefon %.1f): %s", simdi.metre / 1000, kay[0] / 1000, kay[1] / 1000, kay[2] / 1000, neden);
         bitir();
     }
     public void bitir() {
@@ -280,6 +288,7 @@ public class KmHesap {
             gecmisDegisti = true;
         }
         simdi = null;
+        kay[0] = kay[1] = kay[2] = 0;
     }
 
     public String gun(long saat) { return gunBicim.format(new Date(saat)); }
@@ -328,10 +337,13 @@ public class KmHesap {
             // Telefon düzeltmeyi henüz öğrenmemiş olabilir: eski, yüksek km'yi yeniden yollarsa alma
             boolean eskiKm = !telElle && elleFark > 50 && Math.abs(saat - elleSaat) < ELLE_MS
                     && Math.abs(fark * 1000 - elleFark) < Math.min(300, elleFark / 2);
-            if (!aracElle && !eskiKm && (toplam < 1e6 || telElle || fark > 0.5 || fark < -1000 || (bosluk && fark > 0))) {
+            if (!aracElle && !eskiKm && (toplam < 1e6 || telElle || fark > 0.5 || fark < -1000
+                    // Telefonun konumu birkaç saniye geriden gelir: yolu araç sayarken onun küçük farkı aynı yolun tekrarıdır
+                    || (bosluk && !obdAktif(elSon) && fark > (gpsVar ? 0.1 : 0)))) {
                 if (toplam >= 1e6 && !telElle && fark > 0 && fark <= 30) {
                     molaKontrol(saat);
                     double m = fark * 1000;
+                    telM += m; kay[2] += m;
                     yolaEkle(m, Math.min(gecenMs, (long) (m / 2 * 1000)), hizKmh / 3.6, saat);
                 }
                 if (!gpsVar) telTamam = true;
@@ -365,8 +377,24 @@ public class KmHesap {
             if (r > 0.9 && r < 1.1) oneri = r;
         }
         elleFark = toplam - m; elleSaat = Saat.simdi();
+        fazlaDus(elleFark, elleSaat);
         toplam = m; sonAyar = m; hamBeri = 0; elleGirildi = true;
         return oneri;
+    }
+
+    /** Gösterge geri alındı: fazla yol bugün yazıldıysa bugünden ve bugünkü yolculuklardan da düşülür */
+    private void fazlaDus(double f, long saat) {
+        String g = gun(saat);
+        double b = bugun(saat);
+        if (f < 200 || f > b * .6) return;                  // fark bugüne ait değil
+        double k = (b - f) / b;
+        gunler.put(g, b - f);
+        for (int i = -1; i < gecmis.size(); i++) {
+            Yolculuk y = i < 0 ? simdi : gecmis.get(i);
+            if (y == null || !gun(y.bas).equals(g)) continue;
+            y.metre *= k; y.blokM *= k; y.tutar *= k;
+            gecmisDegisti |= i >= 0;
+        }
     }
 
     // ---- yakıt ----
